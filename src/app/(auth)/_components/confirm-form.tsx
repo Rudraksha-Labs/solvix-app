@@ -11,7 +11,8 @@ import { confirmForm } from "@/lib/forms/accounts";
 import { confirmEmail, sendCodeAgain } from "../actions";
 import styles from "./auth-form.module.css";
 import { Notice } from "./notice";
-import { problemOf, useCheckedForm } from "./use-checked-form";
+import { refusalText } from "./refusal";
+import { useCheckedForm } from "./use-checked-form";
 
 const PROBLEMS: Readonly<Record<string, string>> = {
   wrong: "That code is not right. Check the email, or send the code again.",
@@ -19,25 +20,28 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   "too-many": "Too many tries with this code. Send the code again for a new one.",
   "no-email": "We do not know which email to confirm. Create your account or log in again.",
 };
-const SOMETHING_WRONG = "Something went wrong. Please try again.";
 
 /** "Send the code again" (story 5): a new code, and the old one stops working. */
 function SendAgain({ email }: Readonly<{ email: string }>): ReactNode {
   const [state, send, pending] = useActionState(sendCodeAgain, null);
+  const refusal = refusalText(state, PROBLEMS);
   return (
     <form action={send} className={styles["again"]}>
       <span>No email?</span>
       <Button type="submit" variant="link" disabled={pending}>
         {pending ? "Sending…" : "Send the code again"}
       </Button>
-      {state?.ok === true ? <Notice kind="ok">We sent a new code to {email}.</Notice> : null}
+      {refusal === null ? null : <Notice kind="bad">{refusal}</Notice>}
+      {state?.ok === true && refusal === null ? (
+        <Notice kind="ok">We sent a new code to {email}.</Notice>
+      ) : null}
     </form>
   );
 }
 
 function CodeForm({ email }: Readonly<{ email: string }>): ReactNode {
   const form = useCheckedForm(confirmForm.schema, confirmEmail);
-  const problem = problemOf(form.state);
+  const refusal = refusalText(form.state, PROBLEMS);
   return (
     <form className={styles["form"]} noValidate onSubmit={form.onSubmit} action={form.action}>
       <div className={styles["head"]}>
@@ -46,7 +50,7 @@ function CodeForm({ email }: Readonly<{ email: string }>): ReactNode {
           We sent a 6-digit code to <b>{email}</b>. It works for 30 minutes.
         </p>
       </div>
-      {problem === null ? null : <Notice kind="bad">{PROBLEMS[problem] ?? SOMETHING_WRONG}</Notice>}
+      {refusal === null ? null : <Notice kind="bad">{refusal}</Notice>}
       <TextField
         id="cf-code"
         name="code"

@@ -52,20 +52,3 @@ export function useCheckedForm<R>(schema: z.ZodObject, action: FormAction<R>): C
   const [errors, setErrors] = useState<Errors>({});
   return { state, pending, errors, onSubmit: submitter(schema, setErrors, send), action: send };
 }
-
-/** The server refused the form: a safe error, or a problem it named. */
-export function isRefused(state: FormState<unknown>): boolean {
-  if (state === null) return false;
-  if (!state.ok) return true;
-  const data = state.data;
-  return typeof data === "object" && data !== null && "problem" in data;
-}
-
-/** The problem the server named, if any (for a form that words each one). */
-export function problemOf(state: FormState<unknown>): string | null {
-  if (state === null) return null;
-  if (!state.ok) return "server_error";
-  const data = state.data;
-  if (typeof data !== "object" || data === null || !("problem" in data)) return null;
-  return String(data.problem);
-}

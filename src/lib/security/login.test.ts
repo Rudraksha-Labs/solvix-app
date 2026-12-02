@@ -5,12 +5,17 @@ describe("which addresses need a login", () => {
     expect(needsLogin(path)).toBe(true);
   });
 
-  it.each(["/signup", "/login", "/confirm-email", "/api/health", "/admin", "/admin/students"])(
-    "%s does not (admin addresses answer for themselves, ticket 08)",
-    (path) => {
-      expect(needsLogin(path)).toBe(false);
-    },
-  );
+  it.each([
+    "/signup",
+    "/login",
+    "/confirm-email",
+    "/forgot-password",
+    "/api/health",
+    "/admin",
+    "/admin/students",
+  ])("%s does not (admin addresses answer for themselves, ticket 08)", (path) => {
+    expect(needsLogin(path)).toBe(false);
+  });
 });
 
 describe("the log-in address for a page", () => {

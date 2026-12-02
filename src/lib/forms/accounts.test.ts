@@ -3,9 +3,11 @@ import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 import {
   confirmForm,
   fieldMessages,
+  forgotForm,
   logInForm,
   PASSWORD_MIN_LENGTH,
   passwordRule,
+  resetForm,
   safeNext,
   signUpForm,
 } from "./accounts";
@@ -136,8 +138,50 @@ describe("where to go after logging in", () => {
     ["tests", "/"],
     ["/login", "/"],
     ["/signup?x=1", "/"],
+    ["/forgot-password", "/"],
     ["/ tests", "/"],
   ])("goes to %j as %j", (next, expected) => {
     expect(safeNext(next)).toBe(expected);
+  });
+});
+
+describe("the forgot password forms (story 12)", () => {
+  it("asks only for the email, trimmed and in lower case", () => {
+    expect(forgotForm.check({ email: " Sita@Example.com" })).toEqual({
+      ok: true,
+      data: { email: "sita@example.com" },
+    });
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["no email", {}],
+    ["an email that is not one", { email: "sita" }],
+    ["an unknown field", { email: "sita@example.com", next: "/" }],
+    ...HOSTILE_STRINGS.map((hostile): [string, Record<string, unknown>] => [
+      `the email ${hostile}`,
+      { email: hostile },
+    ]),
+  ])("refuses %s", (_case, input) => {
+    expect(forgotForm.check(input).ok).toBe(false);
+  });
+
+  it("takes the code, spaces dropped, and a new password of at least 10 characters", () => {
+    expect(resetForm.check({ code: "305 118", password: "brand-new-horse-2" })).toEqual({
+      ok: true,
+      data: { code: "305118", password: "brand-new-horse-2" },
+    });
+  });
+
+  it.each([
+    ["a short password", { code: "305118", password: "short" }],
+    ["an over-long password", { code: "305118", password: "a".repeat(129) }],
+    ["a code that is not 6 digits", { code: "30511", password: "brand-new-horse-2" }],
+    [
+      "an email (it is not asked here)",
+      { code: "305118", password: "x".repeat(10), email: "a@b.c" },
+    ],
+  ])("refuses %s, saying which field", (_case, input) => {
+    expect(resetForm.check(input).ok).toBe(false);
+    expect(Object.keys(fieldMessages(resetForm.schema, input)).length).toBeGreaterThan(0);
   });
 });

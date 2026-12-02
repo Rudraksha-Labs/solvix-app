@@ -12,7 +12,10 @@ import { signUpForm } from "@/lib/forms/accounts";
 import { signUp } from "../actions";
 import styles from "./auth-form.module.css";
 import { Notice } from "./notice";
-import { isRefused, useCheckedForm } from "./use-checked-form";
+import { refusalText } from "./refusal";
+import { useCheckedForm } from "./use-checked-form";
+
+const PROBLEMS = { invalid: "Check the fields below and try again." };
 
 type Errors = Readonly<Record<string, string>>;
 
@@ -55,14 +58,13 @@ function SignUpFields({ errors }: Readonly<{ errors: Errors }>): ReactNode {
  */
 export function SignUpForm(): ReactNode {
   const form = useCheckedForm(signUpForm.schema, signUp);
+  const refusal = refusalText(form.state, PROBLEMS);
   return (
     <form className={styles["form"]} noValidate onSubmit={form.onSubmit} action={form.action}>
       <div className={styles["head"]}>
         <h1>Create your account</h1>
       </div>
-      {isRefused(form.state) ? (
-        <Notice kind="bad">Check the fields below and try again.</Notice>
-      ) : null}
+      {refusal === null ? null : <Notice kind="bad">{refusal}</Notice>}
       <SignUpFields errors={form.errors} />
       <Button type="submit" wide disabled={form.pending}>
         {form.pending ? "Creating your account…" : "Create my account"}

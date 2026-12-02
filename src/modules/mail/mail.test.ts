@@ -268,10 +268,26 @@ describe("the emails of signing up (ticket 06)", () => {
   it.each(["12345", "1234567", "12a456", " 123456", "<b>1</b>"])(
     "refuses a code that is not 6 digits: %j",
     (code) => {
-      const raw = { to: ADDRESS, message: { template: "confirm-code", data: { code } } };
-      expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+      for (const template of ["confirm-code", "reset-code"]) {
+        const raw = { to: ADDRESS, message: { template, data: { code } } };
+        expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+      }
     },
   );
+});
+
+describe("the email of a forgotten password (ticket 07)", () => {
+  it("sends the 6-digit reset code, valid for 30 minutes, and says what to do if it was not you", async () => {
+    await queued({ to: ADDRESS, message: { template: "reset-code", data: { code: "305118" } } });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Solvix password reset code: 305118");
+    expect(sent?.text).toContain("305118");
+    expect(sent?.text).toContain("30 minutes");
+    expect(sent?.text).toContain("did not ask");
+    expect(sent?.html).toContain("305118");
+    expect(memory.text()).not.toContain("305118");
+  });
 });
 
 describe("a request that is not well formed is refused, and nothing is recorded", () => {

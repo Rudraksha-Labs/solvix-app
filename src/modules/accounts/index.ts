@@ -7,21 +7,25 @@
  *
  * Interface, in words: Create an account; confirm; who is this request; log out other devices;
  * set the Goal; should the Partner Code pop-up show, and record that it was shown; invite and
- * deactivate an Admin. Built so far (ticket 06): sign up, confirm with the code and send it
- * again, log in, log out, who is this request, and may this person start a test.
+ * deactivate an Admin. Built so far (tickets 06 and 07): sign up, confirm with the code and send
+ * it again, log in, log out, who is this request, may this person start a test, and reset a
+ * forgotten password with a code; every try is slowed down when there are too many.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
 export { createAccounts, mayStartTests } from "./accounts";
+export type { AccountUser, Accounts, Role } from "./accounts";
 export type {
-  AccountUser,
-  Accounts,
   CodeResult,
   LogInResult,
-  Role,
+  ResetRequestResult,
+  ResetResult,
+  SendCodeResult,
   SignUpResult,
-} from "./accounts";
+} from "./results";
+export { ACCOUNT_LIMITS } from "./limits";
+export type { SlowDown } from "./limits";
 export { CODE_SECONDS, CODE_TRIES, COOKIE_PREFIX, SESSION_SECONDS } from "./auth";
 export type { AccountMail, AccountMailer, AccountsDeps } from "./auth";
 export { memoryCookieJar } from "./cookies";

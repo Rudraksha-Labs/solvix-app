@@ -141,7 +141,11 @@ sent.
 - Every change (any method but GET, HEAD and OPTIONS) is refused unless it comes from `APP_URL`'s
   origin, in the proxy and again in the helpers.
 - A rate-limit helper (`src/lib/rate-limit`): fixed windows counted in PostgreSQL (or in memory
-  for tests), keys hashed so no address or email is stored.
+  for tests), keys hashed so no address or email is stored. Every kind of try is limited by
+  network address and by account with `checkTries(limiter, limit, { address, account })`, where
+  `limit` names its two windows; Accounts' limits are in `src/modules/accounts/limits.ts`. The
+  address is `clientAddress(headers)` (`src/lib/security/address.ts`): Cloudflare's
+  `cf-connecting-ip`, which is trusted because the app is reached only through the tunnel.
 - Cookies are always secure, HTTP-only and same-site (`src/lib/security/cookies.ts`).
 - The logger (`src/lib/logger`) writes the standard JSON line (`level, timestamp, source,
 thread, thread_id, correlation_id, message`) and hides passwords, codes, tokens, keys,

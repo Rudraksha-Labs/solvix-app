@@ -3,8 +3,8 @@ import { z } from "zod";
 import { defineForm } from "@/lib/entry";
 
 /**
- * The forms of signing up, confirming an email and logging in (ticket 06; stories 1, 5, 7 and
- * 9). One schema each, used by the page to show field messages at once and by the server, which
+ * The forms of signing up, confirming an email, logging in and resetting a forgotten password
+ * (tickets 06 and 07; stories 1, 5, 7, 9 and 12). One schema each, used by the page to show field messages at once and by the server, which
  * checks again (ADR 0010). Safe to import in the browser: nothing here touches the server.
  */
 
@@ -15,7 +15,8 @@ export const EMAIL_MAX_LENGTH = 254;
 const NEXT_MAX_LENGTH = 512;
 const PERCENT = 100;
 
-const email = z
+/** An email address as typed: trimmed and kept in lower case. */
+export const emailField = z
   .string("Type an email address, like you@example.com.")
   .trim()
   .toLowerCase()
@@ -39,6 +40,13 @@ const currentPassword = z
   .min(1, "Type your password.")
   .max(PASSWORD_MAX_LENGTH, "Use at most 128 characters.");
 
+const email = emailField;
+
+const code = z
+  .string("Type the 6 digits from the email.")
+  .transform((typed) => typed.replace(/\s/g, ""))
+  .pipe(z.string().regex(/^\d{6}$/, "Type the 6 digits from the email."));
+
 export const signUpForm = defineForm(z.strictObject({ name, email, password: newPassword }));
 
 export const logInForm = defineForm(
@@ -49,14 +57,13 @@ export const logInForm = defineForm(
   }),
 );
 
-export const confirmForm = defineForm(
-  z.strictObject({
-    code: z
-      .string("Type the 6 digits from the email.")
-      .transform((code) => code.replace(/\s/g, ""))
-      .pipe(z.string().regex(/^\d{6}$/, "Type the 6 digits from the email.")),
-  }),
-);
+export const confirmForm = defineForm(z.strictObject({ code }));
+
+/** Forgot password, first step (story 12): the email to send the reset code to. */
+export const forgotForm = defineForm(z.strictObject({ email }));
+
+/** Forgot password, second step (story 12): the code from the email and a new password. */
+export const resetForm = defineForm(z.strictObject({ code, password: newPassword }));
 
 /** A form with nothing in it: sending the code again, logging out. */
 export const emptyForm = defineForm(z.strictObject({}));
@@ -92,7 +99,7 @@ export function passwordRule(length: number): PasswordRule {
   };
 }
 
-const AUTH_PAGES = ["/login", "/signup", "/confirm-email"];
+const AUTH_PAGES = ["/login", "/signup", "/confirm-email", "/forgot-password"];
 
 /**
  * Where to go after logging in: a path on this site only, never another site (an open redirect)

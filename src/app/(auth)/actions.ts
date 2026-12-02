@@ -7,22 +7,19 @@ import { confirmForm, emptyForm, logInForm, safeNext, signUpForm } from "@/lib/f
 
 import { accounts, browserContext, currentUser } from "../_server/accounts";
 import { forgetPendingEmail, pendingEmail, rememberPendingEmail } from "../_server/pending-email";
+import { asProblem } from "./problem";
 
 /**
- * The server actions of signing up, confirming and logging in (ticket 06). Each is checked by
- * defineFormAction (same origin, strict schema, safe errors) and asks the Accounts module; none
- * logs an email, a name, a password or a code.
+ * The server actions of signing up, confirming and logging in (tickets 06 and 07). Each is
+ * checked by defineFormAction (same origin, strict schema, safe errors) and asks the Accounts
+ * module, which also slows down too many tries; none logs an email, a name, a password or a code.
  */
-
-export type AuthProblem = {
-  readonly problem: "invalid" | "no-match" | "no-email" | "wrong" | "expired" | "too-many";
-};
 
 export const signUp = defineFormAction(signUpForm, async (input, { correlationId, logger }) => {
   const result = await accounts().signUp(input, await browserContext(correlationId));
   if (!result.ok) {
-    logger.warn("sign-up refused", { reason: "invalid_input" });
-    return { problem: "invalid" } satisfies AuthProblem;
+    logger.warn("sign-up refused", { reason: result.reason });
+    return asProblem(result);
   }
   await rememberPendingEmail(result.email);
   logger.info("sign-up handled");
@@ -33,7 +30,7 @@ export const logIn = defineFormAction(logInForm, async (input, { correlationId, 
   const result = await accounts().logIn(input, await browserContext(correlationId));
   if (!result.ok) {
     logger.info("log-in refused", { reason: result.reason });
-    return { problem: "no-match" } satisfies AuthProblem;
+    return asProblem(result);
   }
   logger.info("logged in");
   redirect(safeNext(input.next));
@@ -49,12 +46,12 @@ export const confirmEmail = defineFormAction(
   confirmForm,
   async (input, { correlationId, logger }) => {
     const email = await emailToConfirm();
-    if (email === null) return { problem: "no-email" } satisfies AuthProblem;
+    if (email === null) return asProblem({ ok: false, reason: "no-email" });
     const context = await browserContext(correlationId);
     const result = await accounts().confirmEmail({ email, code: input.code }, context);
     if (!result.ok) {
       logger.info("code refused", { reason: result.reason });
-      return { problem: result.reason } satisfies AuthProblem;
+      return asProblem(result);
     }
     await forgetPendingEmail();
     logger.info("email confirmed");
@@ -66,9 +63,10 @@ export const sendCodeAgain = defineFormAction(
   emptyForm,
   async (_input, { correlationId, logger }) => {
     const email = await emailToConfirm();
-    if (email !== null) await accounts().sendCodeAgain(email, await browserContext(correlationId));
-    logger.info("code asked for again");
-    return { sent: true } as const;
+    if (email === null) return asProblem({ ok: false, reason: "no-email" });
+    const result = await accounts().sendCodeAgain(email, await browserContext(correlationId));
+    logger.info("code asked for again", { reason: result.ok ? "ok" : result.reason });
+    return result.ok ? ({ sent: true } as const) : asProblem(result);
   },
 );
 

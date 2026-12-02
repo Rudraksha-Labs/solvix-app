@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 
 import type { Database } from "@/lib/db";
 import type { Logger } from "@/lib/logger";
+import type { RateLimiter } from "@/lib/rate-limit";
 import { SESSION_COOKIE_PREFIX } from "@/lib/security/login";
 
 import { currentCorrelationId } from "./correlation";
@@ -19,6 +20,7 @@ import { credentials, sessions, users, verifications } from "./tables";
 /** The confirmation and reset emails Accounts asks to be sent. */
 export type AccountMail =
   | { readonly template: "confirm-code"; readonly data: { readonly code: string } }
+  | { readonly template: "reset-code"; readonly data: { readonly code: string } }
   | { readonly template: "already-registered"; readonly data: Record<string, never> };
 
 /** The mail port: queue this email to this address, with the request's correlation id. */
@@ -36,6 +38,8 @@ export type AccountsDeps = {
   readonly appUrl: string;
   readonly logger: Logger;
   readonly sendMail: AccountMailer;
+  /** Counts tries by address and by account (ticket 07); PostgreSQL in the application. */
+  readonly limiter: RateLimiter;
 };
 
 export const SESSION_SECONDS = 30 * 24 * 60 * 60;
@@ -57,6 +61,13 @@ function libraryLogger(logger: Logger): BetterAuthOptions["logger"] {
   };
 }
 
+/** The email that carries a code: confirming an address, or resetting a password (ticket 07). */
+function codeMail(type: string, code: string): AccountMail {
+  if (type === "email-verification") return { template: "confirm-code", data: { code } };
+  if (type === "forget-password") return { template: "reset-code", data: { code } };
+  throw new Error("Only confirmation and reset codes are sent.");
+}
+
 function codePlugin(deps: AccountsDeps): ReturnType<typeof emailOTP> {
   return emailOTP({
     otpLength: CODE_DIGITS,
@@ -66,9 +77,7 @@ function codePlugin(deps: AccountsDeps): ReturnType<typeof emailOTP> {
     sendVerificationOnSignUp: true,
     overrideDefaultEmailVerification: true,
     sendVerificationOTP: async ({ email, otp, type }) => {
-      if (type !== "email-verification") throw new Error("Only confirmation codes are sent.");
-      const message = { template: "confirm-code", data: { code: otp } } as const;
-      await deps.sendMail(email, message, currentCorrelationId());
+      await deps.sendMail(email, codeMail(type, otp), currentCorrelationId());
     },
   });
 }
@@ -104,6 +113,8 @@ function emailAndPassword(deps: AccountsDeps): BetterAuthOptions["emailAndPasswo
     // Never logged in by signing up, so a new address and a registered one look the same (story 8).
     autoSignIn: false,
     requireEmailVerification: false,
+    // A reset ends every session of the account (story 13); Accounts then logs this browser in.
+    revokeSessionsOnPasswordReset: true,
     onExistingUserSignUp: async ({ user }) => {
       const message = { template: "already-registered", data: {} } as const;
       await deps.sendMail(user.email, message, currentCorrelationId());
@@ -132,7 +143,7 @@ function authOptions(deps: AccountsDeps) {
     },
     plugins: [codePlugin(deps)],
     advanced: ADVANCED,
-    // Limits on tries are Solvix's own, by address and by account (ticket 07).
+    // Limits on tries are Solvix's own, by address and by account (limits.ts, ticket 07).
     rateLimit: { enabled: false },
     telemetry: { enabled: false },
     logger: libraryLogger(deps.logger),

@@ -67,12 +67,17 @@ describe("sending a visitor who is not logged in to log in (story 9)", () => {
     expect(response.headers.get("x-middleware-request-x-solvix-path")).toBe("/tests");
   });
 
-  it.each(["/signup", "/login", "/login?next=%2Ftests", "/confirm-email", "/api/health", "/admin"])(
-    "lets %s through without a login",
-    (path) => {
-      expect(proxy(new NextRequest(`${APP}${path}`)).status).toBe(200);
-    },
-  );
+  it.each([
+    "/signup",
+    "/login",
+    "/login?next=%2Ftests",
+    "/confirm-email",
+    "/forgot-password",
+    "/api/health",
+    "/admin",
+  ])("lets %s through without a login", (path) => {
+    expect(proxy(new NextRequest(`${APP}${path}`)).status).toBe(200);
+  });
 
   it("leaves a change to the server action, which checks the session itself", () => {
     const request = new NextRequest(`${APP}/`, { method: "POST", headers: { origin: APP } });

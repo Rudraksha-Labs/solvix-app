@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 
+import { createRateLimiter, memoryRateLimitStore } from "@/lib/rate-limit";
 import { freshTestDatabase } from "@tests/support/database";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 import { memoryLogger, type MemoryLogger } from "@tests/support/memory-logger";
@@ -37,6 +38,7 @@ beforeEach(() => {
     secret: "solvix-test-session-secret-not-real-0001",
     appUrl: "http://localhost:3000",
     logger: memory.logger,
+    limiter: createRateLimiter(memoryRateLimitStore()),
     sendMail: (to, message, correlationId) => {
       sent.push({ to, message, correlationId });
       return Promise.resolve();
@@ -139,7 +141,7 @@ describe("signing up (stories 1 and 5)", () => {
   ])("refuses %s, and makes no account", async (_case, change) => {
     const email = newEmail();
     const input = { name: "Sita Gurung", email, password: PASSWORD, ...change };
-    expect(await accounts.signUp(input, browser())).toEqual({ ok: false });
+    expect(await accounts.signUp(input, browser())).toEqual({ ok: false, reason: "invalid" });
     expect(await database().db.select().from(users).where(eq(users.email, email))).toEqual([]);
     expect(sent).toEqual([]);
   });

@@ -19,7 +19,12 @@ export function hasSessionCookie(headers: Headers): boolean {
 /** The page's path and search, passed by the proxy to the page so it can send the visitor back. */
 export const PATH_HEADER = "x-solvix-path";
 
-const OPEN_PAGES: ReadonlySet<string> = new Set(["/signup", "/login", "/confirm-email"]);
+const OPEN_PAGES: ReadonlySet<string> = new Set([
+  "/signup",
+  "/login",
+  "/confirm-email",
+  "/forgot-password",
+]);
 
 export function needsLogin(pathname: string): boolean {
   if (OPEN_PAGES.has(pathname)) return false;

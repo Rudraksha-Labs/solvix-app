@@ -2,17 +2,30 @@ import { APIError } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { confirmForm, logInForm, signUpForm } from "@/lib/forms/accounts";
+import { confirmForm, emailField, logInForm, signUpForm } from "@/lib/forms/accounts";
 
 import { createAuth, type Auth, type AccountsDeps } from "./auth";
 import { withCorrelationId } from "./correlation";
 import { keepCookies, withCookies, type RequestContext } from "./cookies";
+import { ACCOUNT_LIMITS, slowedDown } from "./limits";
+import { requestPasswordReset, resetPassword } from "./reset";
+import {
+  codeError,
+  type CodeResult,
+  type LogInResult,
+  type ResetRequestResult,
+  type ResetResult,
+  type SendCodeResult,
+  type SignUpResult,
+} from "./results";
 import { users } from "./tables";
 
 /**
- * The Accounts module's interface for ticket 06: sign up, confirm the email with its code, send
- * the code again, log in, log out, and who is this request. Every input is checked again here
- * with the forms' schemas; a refusal never says whether an address has an account (story 8).
+ * The Accounts module's interface (tickets 06 and 07): sign up, confirm the email with its code,
+ * send the code again, log in, log out, who is this request, and reset a forgotten password.
+ * Every input is checked again here with the forms' schemas; a refusal never says whether an
+ * address has an account (story 8). Every try is counted by address and by account, and too
+ * many are slowed down (story 14).
  */
 
 export type Role = "student" | "admin";
@@ -26,19 +39,20 @@ export type AccountUser = {
   readonly confirmed: boolean;
 };
 
-export type SignUpResult = { readonly ok: true; readonly email: string } | { readonly ok: false };
-export type CodeResult =
-  { readonly ok: true } | { readonly ok: false; readonly reason: "wrong" | "expired" | "too-many" };
-export type LogInResult =
-  { readonly ok: true } | { readonly ok: false; readonly reason: "no-match" };
-
 export type Accounts = {
   readonly signUp: (input: unknown, context: RequestContext) => Promise<SignUpResult>;
-  readonly sendCodeAgain: (email: string, context: RequestContext) => Promise<void>;
+  readonly sendCodeAgain: (email: string, context: RequestContext) => Promise<SendCodeResult>;
   readonly confirmEmail: (input: unknown, context: RequestContext) => Promise<CodeResult>;
   readonly logIn: (input: unknown, context: RequestContext) => Promise<LogInResult>;
   readonly logOut: (context: RequestContext) => Promise<void>;
   readonly currentUser: (context: RequestContext) => Promise<AccountUser | null>;
+  /** Email a reset code (story 12); the same answer whether or not the address has an account. */
+  readonly requestPasswordReset: (
+    input: unknown,
+    context: RequestContext,
+  ) => Promise<ResetRequestResult>;
+  /** The code and a new password: ends every session, then logs this browser in (story 13). */
+  readonly resetPassword: (input: unknown, context: RequestContext) => Promise<ResetResult>;
 };
 
 const sessionUserSchema = z.strictObject({
@@ -50,30 +64,26 @@ const sessionUserSchema = z.strictObject({
   active: z.literal(true),
 });
 
-const CODE_ERRORS: Readonly<Record<string, "expired" | "too-many">> = {
-  OTP_EXPIRED: "expired",
-  TOO_MANY_ATTEMPTS: "too-many",
+type Call<R> = (deps: AccountsDeps, auth: Auth, input: unknown, context: RequestContext) => R;
+
+const signUp: Call<Promise<SignUpResult>> = async (deps, auth, input, context) => {
+  const checked = signUpForm.check(input);
+  if (!checked.ok) return { ok: false, reason: "invalid" };
+  const email = checked.data.email;
+  const slow = await slowedDown(deps.limiter, ACCOUNT_LIMITS.signUp, context, email);
+  if (slow !== null) return slow;
+  await auth.api.signUpEmail({ body: checked.data, headers: context.headers });
+  return { ok: true, email };
 };
 
-function codeError(error: unknown): CodeResult {
-  if (!(error instanceof APIError)) throw error;
-  return { ok: false, reason: CODE_ERRORS[error.body?.code ?? ""] ?? "wrong" };
-}
+const confirmSchema = confirmForm.schema.extend({ email: emailField });
 
-async function signUp(auth: Auth, input: unknown, context: RequestContext): Promise<SignUpResult> {
-  const checked = signUpForm.check(input);
-  if (!checked.ok) return { ok: false };
-  await auth.api.signUpEmail({ body: checked.data, headers: context.headers });
-  return { ok: true, email: checked.data.email };
-}
-
-async function confirmEmail(
-  auth: Auth,
-  input: unknown,
-  context: RequestContext,
-): Promise<CodeResult> {
-  const checked = confirmForm.schema.extend({ email: z.email() }).safeParse(input);
+const confirmEmail: Call<Promise<CodeResult>> = async (deps, auth, input, context) => {
+  const checked = confirmSchema.safeParse(input);
   if (!checked.success) return { ok: false, reason: "wrong" };
+  const limit = ACCOUNT_LIMITS.codeEntry;
+  const slow = await slowedDown(deps.limiter, limit, context, checked.data.email);
+  if (slow !== null) return slow;
   try {
     const answer = await auth.api.verifyEmailOTP({
       body: { email: checked.data.email, otp: checked.data.code },
@@ -85,12 +95,14 @@ async function confirmEmail(
   } catch (error) {
     return codeError(error);
   }
-}
+};
 
-async function logIn(auth: Auth, input: unknown, context: RequestContext): Promise<LogInResult> {
+const logIn: Call<Promise<LogInResult>> = async (deps, auth, input, context) => {
   const checked = logInForm.check(input);
   if (!checked.ok) return { ok: false, reason: "no-match" };
   const { email, password } = checked.data;
+  const slow = await slowedDown(deps.limiter, ACCOUNT_LIMITS.logIn, context, email);
+  if (slow !== null) return slow;
   try {
     const answer = await auth.api.signInEmail({
       body: { email, password, rememberMe: true },
@@ -103,7 +115,7 @@ async function logIn(auth: Auth, input: unknown, context: RequestContext): Promi
     if (error instanceof APIError) return { ok: false, reason: "no-match" };
     throw error;
   }
-}
+};
 
 type SessionUser = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>["user"];
 
@@ -135,14 +147,19 @@ async function currentUser(auth: Auth, context: RequestContext): Promise<Account
   return found === null ? null : accountUser(found.user);
 }
 
-async function sendCodeAgain(deps: AccountsDeps, auth: Auth, email: string): Promise<void> {
-  const address = z.email().safeParse(email.trim().toLowerCase());
-  if (!address.success) return;
+/** A new confirmation code, only for an address waiting to be confirmed; counted either way. */
+const sendCodeAgain: Call<Promise<SendCodeResult>> = async (deps, auth, input, context) => {
+  const address = emailField.safeParse(input);
+  if (!address.success) return { ok: true };
+  const limit = ACCOUNT_LIMITS.codeSending;
+  const slow = await slowedDown(deps.limiter, limit, context, address.data);
+  if (slow !== null) return slow;
   const waiting = and(eq(users.email, address.data), eq(users.emailVerified, false));
   const [user] = await deps.db.select({ id: users.id }).from(users).where(waiting);
-  if (user === undefined) return;
+  if (user === undefined) return { ok: true };
   await auth.api.sendVerificationOTP({ body: { email: address.data, type: "email-verification" } });
-}
+  return { ok: true };
+};
 
 async function logOut(auth: Auth, context: RequestContext): Promise<void> {
   const answer = await auth.api.signOut({ headers: withCookies(context), returnHeaders: true });
@@ -151,17 +168,20 @@ async function logOut(auth: Auth, context: RequestContext): Promise<void> {
 
 export function createAccounts(deps: AccountsDeps): Accounts {
   const auth = createAuth(deps);
+  /** Run a call with the request's correlation id, so its emails and log lines carry it. */
   const traced =
-    <A extends unknown[], R>(run: (...args: A) => Promise<R>) =>
-    (context: RequestContext, ...args: A): Promise<R> =>
-      withCorrelationId(context.correlationId, () => run(...args));
+    <R>(call: Call<Promise<R>>) =>
+    (input: unknown, context: RequestContext): Promise<R> =>
+      withCorrelationId(context.correlationId, () => call(deps, auth, input, context));
   return {
-    signUp: (input, context) => traced(() => signUp(auth, input, context))(context),
-    sendCodeAgain: (email, context) => traced(() => sendCodeAgain(deps, auth, email))(context),
-    confirmEmail: (input, context) => traced(() => confirmEmail(auth, input, context))(context),
-    logIn: (input, context) => traced(() => logIn(auth, input, context))(context),
-    logOut: (context) => traced(() => logOut(auth, context))(context),
+    signUp: traced(signUp),
+    sendCodeAgain: traced(sendCodeAgain),
+    confirmEmail: traced(confirmEmail),
+    logIn: traced(logIn),
+    logOut: (context) => withCorrelationId(context.correlationId, () => logOut(auth, context)),
     currentUser: (context) => currentUser(auth, context),
+    requestPasswordReset: traced(requestPasswordReset),
+    resetPassword: traced(resetPassword),
   };
 }
 

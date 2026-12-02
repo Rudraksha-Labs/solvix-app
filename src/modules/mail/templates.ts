@@ -25,6 +25,12 @@ const confirmCodeMessage = z.strictObject({
   data: z.strictObject({ code: z.string().regex(/^\d{6}$/) }),
 });
 
+/** A password reset code (ticket 07): six digits, kept only in the queued job and the email. */
+const resetCodeMessage = z.strictObject({
+  template: z.literal("reset-code"),
+  data: z.strictObject({ code: z.string().regex(/^\d{6}$/) }),
+});
+
 const alreadyRegisteredMessage = z.strictObject({
   template: z.literal("already-registered"),
   data: z.strictObject({}),
@@ -34,6 +40,7 @@ export const mailMessageSchema = z.discriminatedUnion("template", [
   testMessage,
   newTestsMessage,
   confirmCodeMessage,
+  resetCodeMessage,
   alreadyRegisteredMessage,
 ]);
 
@@ -73,6 +80,19 @@ function confirmCodeMail(code: string): RenderedMail {
   });
 }
 
+function resetCodeMail(code: string): RenderedMail {
+  return renderLayout({
+    subject: `Your Solvix password reset code: ${code}`,
+    heading: "Choose a new password",
+    paragraphs: [
+      `Your code is ${code}. Type it on the Solvix page that asked for it, then choose a new password.`,
+      "The code works once and for 30 minutes. Choosing a new password logs you out everywhere else.",
+      "If you did not ask to reset your password, you can ignore this email: your password has not changed.",
+    ],
+    footer: ALWAYS_SENT,
+  });
+}
+
 function alreadyRegisteredMail(appUrl: string): RenderedMail {
   return renderLayout({
     subject: "You already have a Solvix account",
@@ -101,6 +121,8 @@ export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
       return newTestsMail(message.data.count, appUrl);
     case "confirm-code":
       return confirmCodeMail(message.data.code);
+    case "reset-code":
+      return resetCodeMail(message.data.code);
     case "already-registered":
       return alreadyRegisteredMail(appUrl);
   }

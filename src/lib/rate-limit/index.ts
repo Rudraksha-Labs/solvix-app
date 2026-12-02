@@ -7,3 +7,5 @@ export type {
   RateLimitRule,
   RateLimitStore,
 } from "./rate-limit";
+export { checkTries } from "./tries";
+export type { Trier, TryLimit, TryOutcome, TryWindow } from "./tries";

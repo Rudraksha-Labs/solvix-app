@@ -7,6 +7,7 @@ import { getDatabase } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { startQueue, type Queue } from "@/lib/jobs";
 import { appLogger, correlationIdFrom } from "@/lib/logger";
+import { createRateLimiter, postgresRateLimitStore } from "@/lib/rate-limit";
 import {
   createAccounts,
   type AccountMail,
@@ -52,6 +53,7 @@ export function accounts(): Accounts {
     appUrl: env.APP_URL,
     logger: appLogger(),
     sendMail: queueMail,
+    limiter: createRateLimiter(postgresRateLimitStore(getDatabase())),
   });
   return shared;
 }
