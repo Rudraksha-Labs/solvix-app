@@ -1,0 +1,59 @@
+.stamp {
+  --rot: -6deg;
+  position: relative;
+  display: inline-grid;
+  justify-items: center;
+  padding: var(--sp-3) var(--sp-5) var(--sp-2);
+  border-radius: var(--r-lg);
+  background: var(--m);
+  color: var(--on-m);
+  border: var(--border-thick) solid var(--m-edge);
+  box-shadow: 0 var(--d-4) 0 var(--m-edge);
+  transform: rotate(var(--rot));
+  text-align: center;
+}
+
+.stamp::before {
+  content: "";
+  position: absolute;
+  inset: var(--sp-1);
+  border-radius: var(--r-sm);
+  border: var(--border) dashed color-mix(in srgb, var(--on-m) 45%, transparent);
+  pointer-events: none;
+}
+
+.stamp b {
+  font-family: var(--display);
+  font-size: var(--fs-9xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stamp small {
+  font-family: var(--body);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.stamp[data-size="small"] {
+  padding: var(--sp-2) var(--sp-3) var(--sp-1);
+  border-width: var(--border);
+  border-radius: var(--r-md);
+  box-shadow: 0 var(--d-2) 0 var(--m-edge);
+  animation: stamp var(--dur-reveal) var(--ease) var(--delay-stamp) backwards;
+}
+
+.stamp[data-size="small"]::before {
+  inset: var(--d-2);
+  border-radius: var(--r-xs);
+  border-width: var(--border-thin);
+}
+
+.stamp[data-size="small"] b {
+  font-size: var(--fs-4xl);
+}

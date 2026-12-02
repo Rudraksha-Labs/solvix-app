@@ -1,0 +1,126 @@
+/* The sign-up and log-in frame (prototype .signup, .su-hero, .su-board, .su-form). */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-content: start;
+  overflow: hidden;
+  padding: var(--sp-5) var(--sp-5) var(--sp-6);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.hero > a {
+  justify-self: start;
+}
+
+.line {
+  max-width: var(--line-hero);
+  font-family: var(--display);
+  font-size: var(--fs-hero);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: var(--lh-tight);
+}
+
+.line em {
+  color: var(--writing);
+  font-style: normal;
+}
+
+.intro {
+  max-width: var(--line-intro);
+  opacity: 0.86;
+}
+
+.board {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  min-height: var(--board-h);
+  margin-top: var(--sp-1);
+}
+
+/* The four shapes drop in one after another, each slightly turned (11.1, 8.3). */
+.board > span[data-module] {
+  animation: drop var(--dur-reveal) var(--spring) backwards;
+}
+
+.board > span[data-module]:nth-child(1) {
+  --rot: -8deg;
+  animation-delay: var(--delay-drop);
+}
+
+.board > span[data-module]:nth-child(2) {
+  --rot: 5deg;
+  animation-delay: calc(var(--delay-drop) + var(--stagger-drop));
+}
+
+.board > span[data-module]:nth-child(3) {
+  --rot: -4deg;
+  animation-delay: calc(var(--delay-drop) + 2 * var(--stagger-drop));
+}
+
+.board > span[data-module]:nth-child(4) {
+  --rot: 9deg;
+  animation-delay: calc(var(--delay-drop) + 3 * var(--stagger-drop));
+}
+
+.stamp {
+  margin-left: auto;
+}
+
+.form {
+  display: grid;
+  align-content: start;
+  width: 100%;
+  max-width: var(--form-max);
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-5) var(--sp-10);
+}
+
+/* Narrow phones: the four shapes and the stamp still fit in one row, nothing cut off. */
+@media (max-width: 419px) {
+  .board {
+    --chip-board: var(--chip-board-narrow);
+    gap: var(--sp-2);
+  }
+}
+
+@media (min-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .hero {
+    align-content: center;
+    gap: var(--sp-6);
+    padding: var(--sp-10) var(--page-pad-wide);
+  }
+
+  .hero > a {
+    position: absolute;
+    top: var(--sp-6);
+    left: var(--page-pad-wide);
+  }
+
+  .board {
+    gap: var(--sp-4);
+    min-height: var(--board-h-wide);
+    margin-top: var(--sp-5);
+  }
+
+  .form {
+    align-content: center;
+    padding: var(--sp-16) var(--sp-10);
+  }
+}

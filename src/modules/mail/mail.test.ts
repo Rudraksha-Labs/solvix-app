@@ -244,6 +244,36 @@ describe("the one email a Student may switch off: new Tests (story 23, decision 
   });
 });
 
+describe("the emails of signing up (ticket 06)", () => {
+  it("sends the 6-digit confirmation code, valid for 30 minutes", async () => {
+    await queued({ to: ADDRESS, message: { template: "confirm-code", data: { code: "042917" } } });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Solvix code: 042917");
+    expect(sent?.text).toContain("042917");
+    expect(sent?.text).toContain("30 minutes");
+    expect(sent?.html).toContain("042917");
+    expect(memory.text()).not.toContain("042917");
+  });
+
+  it("tells the owner of an address that it already has an account, with a way to log in", async () => {
+    await queued({ to: ADDRESS, message: { template: "already-registered", data: {} } });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("You already have a Solvix account");
+    expect(sent?.text).toContain("already has a Solvix account");
+    expect(sent?.text).toContain(`${APP_URL}/login`);
+  });
+
+  it.each(["12345", "1234567", "12a456", " 123456", "<b>1</b>"])(
+    "refuses a code that is not 6 digits: %j",
+    (code) => {
+      const raw = { to: ADDRESS, message: { template: "confirm-code", data: { code } } };
+      expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+    },
+  );
+});
+
 describe("a request that is not well formed is refused, and nothing is recorded", () => {
   const typed: [string, MailRequest][] = [
     ["an address that is not one", { ...TEST_MAIL, to: "not-an-address" }],

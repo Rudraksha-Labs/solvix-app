@@ -3,13 +3,26 @@
  *
  * Responsible for: Sign-up, email confirmation, login, password reset, sessions, Admin
  * invitations, roles, the Student's Goal, email choices and appearance, and whether the Partner
- * Code pop-up has been shown.
+ * Code pop-up has been shown. Built on Better Auth, which is reached only through this module.
  *
  * Interface, in words: Create an account; confirm; who is this request; log out other devices;
  * set the Goal; should the Partner Code pop-up show, and record that it was shown; invite and
- * deactivate an Admin.
+ * deactivate an Admin. Built so far (ticket 06): sign up, confirm with the code and send it
+ * again, log in, log out, who is this request, and may this person start a test.
  *
- * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * Its tables live in `tables.ts` here and are used by no other module
+ * (`solvix/module-boundaries`).
  */
-export {};
+export { createAccounts, mayStartTests } from "./accounts";
+export type {
+  AccountUser,
+  Accounts,
+  CodeResult,
+  LogInResult,
+  Role,
+  SignUpResult,
+} from "./accounts";
+export { CODE_SECONDS, CODE_TRIES, COOKIE_PREFIX, SESSION_SECONDS } from "./auth";
+export type { AccountMail, AccountMailer, AccountsDeps } from "./auth";
+export { memoryCookieJar } from "./cookies";
+export type { CookieJar, CookieOptions, RequestContext, StoredCookie } from "./cookies";

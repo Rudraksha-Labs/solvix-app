@@ -23,6 +23,7 @@ const TEST_ENV: Record<string, string> & { NODE_ENV: "test" } = {
   STORAGE_REGION: "auto",
   STORAGE_ACCESS_KEY_ID: "solvix-minio",
   STORAGE_SECRET_ACCESS_KEY: "solvix-minio-local-only",
+  SESSION_SECRET: "solvix-test-session-secret-not-real-0001",
 };
 
 export default defineConfig({

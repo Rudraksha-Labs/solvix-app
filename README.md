@@ -149,6 +149,19 @@ thread, thread_id, correlation_id, message`) and hides passwords, codes, tokens,
   stack frames, never their message.
 - Dependencies are pinned in `pnpm-lock.yaml` and audited in CI.
 
+### Accounts
+
+Signing up, confirming the email with a 6-digit code, logging in and logging out go through the
+Accounts module (`src/modules/accounts`), built on Better Auth with its sessions signed by
+`SESSION_SECRET` (at least 32 characters). Better Auth is only called from the server
+(`auth.api`); none of its HTTP addresses are mounted, so `/api/auth/*` does not exist. Session
+cookies are HTTP-only, secure, same-site and last 30 days. Codes are stored hashed, used once and
+valid 30 minutes. Sign-up never logs anyone in, so an address already registered looks the same
+on screen; its owner gets an email instead. The proxy sends a visitor without a session cookie to
+`/login?next=…`, and the `(student)` layout checks the session itself. Before a test starts,
+Attempts calls `mayStartTests(user)`: an unconfirmed email is asked to confirm first. The sign-up,
+confirm and log-in pages are always light (`data-always-light`), whatever theme was chosen.
+
 ### Mail
 
 Every email goes through the Mail module (`src/modules/mail`): `sendMail(deps, { to, studentId?,

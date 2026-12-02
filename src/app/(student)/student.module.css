@@ -1,0 +1,27 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: var(--border) solid var(--line);
+  background: var(--surface);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-4);
+}
+
+@media (min-width: 1080px) {
+  .main {
+    padding: var(--sp-8) var(--sp-8);
+  }
+}

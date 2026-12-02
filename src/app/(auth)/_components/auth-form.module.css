@@ -1,0 +1,87 @@
+/* The form side of the sign-up and log-in pages (prototype .su-form). */
+.form {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.head {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.head h1 {
+  font-size: var(--fs-4xl);
+}
+
+.head p {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.head b {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* A refusal of the whole form: a soft ground, its words, and a mark (DS-4). */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--bad) 45%, var(--bad-soft));
+  border-radius: var(--r-md);
+  background: var(--bad-soft);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.notice[data-kind="ok"] {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--ok-soft));
+  background: var(--ok-soft);
+}
+
+.notice svg {
+  flex: none;
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+.notice[data-kind="bad"] svg {
+  color: var(--bad);
+}
+
+.notice[data-kind="ok"] svg {
+  color: var(--ok);
+}
+
+.alt {
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.alt a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--brand-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: var(--d-2);
+}
+
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-2);
+  color: var(--ink-2);
+}
+
+.code {
+  font-size: var(--fs-2xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+}

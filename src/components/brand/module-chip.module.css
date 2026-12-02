@@ -1,0 +1,31 @@
+/* The Module chip, at the size of the sign-up board (8.3): 58 px on a phone, 84 px from 900 px. */
+.chip {
+  --rot: 0deg;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--chip-board);
+  height: var(--chip-board);
+  padding: var(--sp-3);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-md);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-2) 0 var(--m-edge);
+  transform: rotate(var(--rot));
+}
+
+.chip[data-module="listening"],
+.chip[data-module="writing"] {
+  border-radius: var(--r-round);
+}
+
+@media (min-width: 900px) {
+  .chip {
+    width: var(--chip-board-wide);
+    height: var(--chip-board-wide);
+    padding: var(--sp-4);
+    border-radius: var(--r-lg);
+    box-shadow: 0 var(--d-5) 0 var(--m-edge);
+  }
+}

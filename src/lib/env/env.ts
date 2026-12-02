@@ -10,6 +10,7 @@ export type LogLevel = (typeof LOG_LEVELS)[number];
 
 const MAX_PORT = 65_535;
 const MIN_SECRET_LENGTH = 8;
+const MIN_SESSION_SECRET_LENGTH = 32;
 
 const httpUrl = z.url({ protocol: /^https?$/ });
 
@@ -34,6 +35,8 @@ export const envSchema = z
     STORAGE_REGION: z.string().min(1).max(64),
     STORAGE_ACCESS_KEY_ID: z.string().min(1).max(256),
     STORAGE_SECRET_ACCESS_KEY: z.string().min(MIN_SECRET_LENGTH).max(256),
+    /** Signs the session cookies (Better Auth's secret); a deploy value, never in the repository. */
+    SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH).max(256),
   })
   .superRefine((env, context) => {
     const given = SMTP_LOGIN.filter((name) => env[name] !== undefined);

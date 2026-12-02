@@ -8,8 +8,8 @@ const APP = "http://localhost:3000";
 
 describe("the proxy", () => {
   it("puts a fresh nonce in the page's Content Security Policy and passes it to Next.js", () => {
-    const first = proxy(new NextRequest(`${APP}/`));
-    const second = proxy(new NextRequest(`${APP}/`));
+    const first = proxy(new NextRequest(`${APP}/login`));
+    const second = proxy(new NextRequest(`${APP}/login`));
     const policy = first.headers.get("content-security-policy") ?? "";
     expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
     expect(policy).toContain("frame-ancestors 'none'");
@@ -43,6 +43,39 @@ describe("the proxy", () => {
       method: "POST",
       headers: { origin: APP },
     });
+    expect(proxy(request).status).toBe(200);
+  });
+});
+
+describe("sending a visitor who is not logged in to log in (story 9)", () => {
+  const SESSION = "__Secure-solvix.session_token=token.signature";
+
+  it.each([
+    ["/", "/login"],
+    ["/tests", "/login?next=%2Ftests"],
+    ["/results/3?tab=writing", "/login?next=%2Fresults%2F3%3Ftab%3Dwriting"],
+  ])("sends %s to %s, to come back after logging in", (path, login) => {
+    const response = proxy(new NextRequest(`${APP}${path}`));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`${APP}${login}`);
+    expect(response.headers.get("x-correlation-id")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("lets a request with a session cookie through; the page checks the session itself", () => {
+    const response = proxy(new NextRequest(`${APP}/tests`, { headers: { cookie: SESSION } }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-request-x-solvix-path")).toBe("/tests");
+  });
+
+  it.each(["/signup", "/login", "/login?next=%2Ftests", "/confirm-email", "/api/health", "/admin"])(
+    "lets %s through without a login",
+    (path) => {
+      expect(proxy(new NextRequest(`${APP}${path}`)).status).toBe(200);
+    },
+  );
+
+  it("leaves a change to the server action, which checks the session itself", () => {
+    const request = new NextRequest(`${APP}/`, { method: "POST", headers: { origin: APP } });
     expect(proxy(request).status).toBe(200);
   });
 });

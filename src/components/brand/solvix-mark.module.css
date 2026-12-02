@@ -1,0 +1,39 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--fs-4xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.mark[data-on-dark="true"] {
+  color: var(--paper);
+}
+
+.shapes {
+  width: var(--mark-size);
+  height: var(--mark-size);
+  flex: none;
+}
+
+.reading {
+  fill: var(--reading);
+}
+
+.listening {
+  fill: var(--listening);
+}
+
+.writing {
+  fill: var(--writing);
+}
+
+.speaking {
+  fill: var(--speaking);
+}

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 
 import { appOrigin } from "@/lib/env";
@@ -60,6 +61,8 @@ async function runAction<S extends EntrySchema, R>(
   try {
     return { ok: true, data: await handler(parsed.data, context) };
   } catch (error) {
+    // A redirect() or notFound() from the handler is Next.js's own control flow: pass it on.
+    unstable_rethrow(error);
     context.logger.error("server action failed", errorFields(error));
     return { ok: false, error: safeError("server_error") };
   }

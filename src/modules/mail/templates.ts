@@ -6,7 +6,8 @@ import { renderLayout, type RenderedMail } from "./layout";
 /**
  * The named templates (story 258). Each is a message with its own strictly checked data; the
  * tickets that need an email add its template here (confirming an address, a reset code, a
- * Premium Request decided, a Marking ready, a Premium Period ending and ended).
+ * Premium Request decided, a Marking ready, a Premium Period ending and ended). A code in a
+ * template's data travels only in the queued job and the email; it is never logged or recorded.
  */
 
 const MAX_NEW_TESTS = 1000;
@@ -18,12 +19,29 @@ const newTestsMessage = z.strictObject({
   data: z.strictObject({ count: z.number().int().min(1).max(MAX_NEW_TESTS) }),
 });
 
-export const mailMessageSchema = z.discriminatedUnion("template", [testMessage, newTestsMessage]);
+/** A confirmation code: six digits, kept only in the queued job and the email itself. */
+const confirmCodeMessage = z.strictObject({
+  template: z.literal("confirm-code"),
+  data: z.strictObject({ code: z.string().regex(/^\d{6}$/) }),
+});
+
+const alreadyRegisteredMessage = z.strictObject({
+  template: z.literal("already-registered"),
+  data: z.strictObject({}),
+});
+
+export const mailMessageSchema = z.discriminatedUnion("template", [
+  testMessage,
+  newTestsMessage,
+  confirmCodeMessage,
+  alreadyRegisteredMessage,
+]);
 
 export type MailMessage = z.output<typeof mailMessageSchema>;
 export type TemplateName = MailMessage["template"];
 
 const ALWAYS_SENT = "You get this email because you have a Solvix account.";
+const ALWAYS_SENT_TO_ADDRESS = "You get this email because this address was typed on Solvix.";
 const SWITCHED_ON =
   "You get this email because you asked for it. To stop it, switch it off in Settings, under Emails.";
 
@@ -43,6 +61,31 @@ function newTestsMail(count: number, appUrl: string): RenderedMail {
   });
 }
 
+function confirmCodeMail(code: string): RenderedMail {
+  return renderLayout({
+    subject: `Your Solvix code: ${code}`,
+    heading: "Confirm your email",
+    paragraphs: [
+      `Your code is ${code}. Type it on the Solvix page that asked for it.`,
+      "The code works once and for 30 minutes. If you did not create a Solvix account, you can ignore this email.",
+    ],
+    footer: ALWAYS_SENT_TO_ADDRESS,
+  });
+}
+
+function alreadyRegisteredMail(appUrl: string): RenderedMail {
+  return renderLayout({
+    subject: "You already have a Solvix account",
+    heading: "You already have an account",
+    paragraphs: [
+      "Someone tried to create a Solvix account with this email address, but this address already has a Solvix account.",
+      "If it was you, log in with your password instead. If it was not you, you can ignore this email: nothing has changed.",
+    ],
+    action: { label: "Log in", url: new URL("/login", appUrl).toString() },
+    footer: ALWAYS_SENT_TO_ADDRESS,
+  });
+}
+
 export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
   switch (message.template) {
     case "test":
@@ -56,5 +99,9 @@ export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
       });
     case "new-tests":
       return newTestsMail(message.data.count, appUrl);
+    case "confirm-code":
+      return confirmCodeMail(message.data.code);
+    case "already-registered":
+      return alreadyRegisteredMail(appUrl);
   }
 }

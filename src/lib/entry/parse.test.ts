@@ -118,6 +118,16 @@ describe("entriesToObject", () => {
     expect(entriesToObject(entries)).toEqual({ module: "reading", tag: ["a", "b", "c"] });
   });
 
+  it("leaves out the fields React adds to a form with a server action", () => {
+    const data = new FormData();
+    data.set("$ACTION_ID_7f3a", "");
+    data.set("$ACTION_REF_1", "");
+    data.set("$ACTION_1:0", "{}");
+    data.set("$ACTION_KEY", "k");
+    data.set("code", "123456");
+    expect(entriesToObject(data.entries())).toEqual({ code: "123456" });
+  });
+
   it("does not let a name change the object's prototype", () => {
     const result = entriesToObject([["__proto__", "x"]]);
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype);

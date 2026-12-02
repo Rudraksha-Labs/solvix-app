@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
+import { FONT_VARIABLES } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,8 +19,8 @@ export default async function RootLayout({
 }: Readonly<{ children: ReactNode }>): Promise<ReactNode> {
   await connection();
   return (
-    <html lang="en">
-      <body className="bg-background text-foreground min-h-dvh antialiased">{children}</body>
+    <html lang="en" className={FONT_VARIABLES}>
+      <body className="bg-paper text-ink min-h-dvh antialiased">{children}</body>
     </html>
   );
 }

@@ -13,9 +13,10 @@ test("the health address reports the application, the database and the worker", 
     .toMatchObject({ status: "ok", app: "ok", database: "ok", worker: { state: "ok" } });
 });
 
-test("the Student side and the admin area each have their frame", async ({ page }) => {
+test("the sign-up pages and the admin area each have their frame", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-frame=student]")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator("[data-frame=auth]")).toBeVisible();
   await page.goto("/admin");
   await expect(page.locator("[data-frame=admin]")).toBeVisible();
 });
@@ -28,14 +29,14 @@ test("every page has the security headers and a fresh nonce, and its scripts run
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  const response = await page.goto("/");
+  const response = await page.goto("/login");
   const headers = response?.headers() ?? {};
   expect(headers["content-security-policy"]).toMatch(/'nonce-[^']+'/);
   expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["strict-transport-security"]).toContain("max-age=");
   expect(headers["x-correlation-id"]).toMatch(/^[0-9a-f-]{36}$/);
-  const again = await request.get("/");
+  const again = await request.get("/login");
   expect(again.headers()["content-security-policy"]).not.toBe(headers["content-security-policy"]);
   expect(errors.filter((text) => text.includes("Content Security Policy"))).toEqual([]);
 });

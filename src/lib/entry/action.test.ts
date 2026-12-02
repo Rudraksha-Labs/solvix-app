@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { captured } from "@tests/support/captured-logger";
@@ -65,6 +66,17 @@ describe("defineAction", () => {
       message: "server action failed",
       error: "Error",
     });
+  });
+});
+
+describe("a redirect from the handler", () => {
+  it("is passed on to Next.js, not turned into an error", async () => {
+    const moving = defineAction(goalSchema, () => {
+      redirect("/confirm-email");
+    });
+    const before = captured.lines().length;
+    await expect(moving({ band: 7 })).rejects.toThrow("NEXT_REDIRECT");
+    expect(captured.lines().slice(before)).toEqual([]);
   });
 });
 

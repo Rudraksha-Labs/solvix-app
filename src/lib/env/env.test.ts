@@ -11,6 +11,7 @@ const GOOD = {
   STORAGE_REGION: "auto",
   STORAGE_ACCESS_KEY_ID: "key-id",
   STORAGE_SECRET_ACCESS_KEY: "a-long-secret-value",
+  SESSION_SECRET: "a-session-secret-of-at-least-32-chars",
 };
 
 function namesRefused(source: Record<string, string>): readonly string[] {
@@ -54,6 +55,7 @@ describe("parseEnv", () => {
     ["NODE_ENV", "staging"],
     ["STORAGE_BUCKET", "Not A Bucket"],
     ["STORAGE_SECRET_ACCESS_KEY", "short"],
+    ["SESSION_SECRET", "shorter-than-thirty-two-chars"],
   ])("refuses a wrong %s", (name, value) => {
     expect(namesRefused({ ...GOOD, [name]: value })).toEqual([name]);
   });

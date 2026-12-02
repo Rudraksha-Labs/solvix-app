@@ -22,15 +22,20 @@ export function parseStrict<S extends EntrySchema>(schema: S, input: unknown): P
 }
 
 type RawValue = string | File;
+
+/** React's own hidden fields in a form whose action is a server action; never the sender's. */
+const REACT_ACTION_FIELD = "$ACTION_";
 type FieldValue = RawValue | RawValue[];
 
 /**
  * Form data or search parameters as a plain object: a name sent once is a value, a name sent
- * more than once a list. The schema then decides what is allowed.
+ * more than once a list. React's own hidden fields are left out. The schema then decides what is
+ * allowed.
  */
 export function entriesToObject(entries: Iterable<[string, RawValue]>): Record<string, FieldValue> {
   const values = new Map<string, FieldValue>();
   for (const [name, value] of entries) {
+    if (name.startsWith(REACT_ACTION_FIELD)) continue;
     const earlier = values.get(name);
     if (earlier === undefined) values.set(name, value);
     else values.set(name, Array.isArray(earlier) ? [...earlier, value] : [earlier, value]);
