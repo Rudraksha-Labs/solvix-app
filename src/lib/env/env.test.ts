@@ -1,0 +1,90 @@
+import { appOrigin, EnvError, getEnv, parseEnv } from "./env";
+
+const GOOD = {
+  APP_URL: "https://solvix.example",
+  DATABASE_URL: "postgres://solvix:pw@db:5432/solvix",
+  SMTP_HOST: "smtp.example",
+  SMTP_PORT: "587",
+  MAIL_FROM: "no-reply@solvix.example",
+  STORAGE_ENDPOINT: "https://account.r2.cloudflarestorage.com",
+  STORAGE_BUCKET: "solvix-files",
+  STORAGE_REGION: "auto",
+  STORAGE_ACCESS_KEY_ID: "key-id",
+  STORAGE_SECRET_ACCESS_KEY: "a-long-secret-value",
+};
+
+function namesRefused(source: Record<string, string>): readonly string[] {
+  try {
+    parseEnv(source);
+    return [];
+  } catch (error) {
+    return error instanceof EnvError ? error.names : ["not an EnvError"];
+  }
+}
+
+describe("parseEnv", () => {
+  it("reads every setting, with defaults for the optional ones", () => {
+    expect(parseEnv(GOOD)).toMatchObject({
+      NODE_ENV: "development",
+      LOG_LEVEL: "info",
+      SMTP_PORT: 587,
+    });
+  });
+
+  it("ignores variables it does not know", () => {
+    expect(parseEnv({ ...GOOD, PATH: "/usr/bin", HOME: "/root" })).not.toHaveProperty("PATH");
+  });
+
+  it("refuses to start without a required setting, naming it", () => {
+    const missing = Object.fromEntries(
+      Object.entries(GOOD).filter(([name]) => name !== "DATABASE_URL"),
+    );
+    expect(namesRefused(missing)).toEqual(["DATABASE_URL"]);
+  });
+
+  it("treats an empty value as missing", () => {
+    expect(namesRefused({ ...GOOD, MAIL_FROM: "" })).toEqual(["MAIL_FROM"]);
+  });
+
+  it.each([
+    ["APP_URL", "ftp://solvix.example"],
+    ["DATABASE_URL", "mysql://db"],
+    ["SMTP_PORT", "70000"],
+    ["LOG_LEVEL", "verbose"],
+    ["NODE_ENV", "staging"],
+    ["STORAGE_BUCKET", "Not A Bucket"],
+    ["STORAGE_SECRET_ACCESS_KEY", "short"],
+  ])("refuses a wrong %s", (name, value) => {
+    expect(namesRefused({ ...GOOD, [name]: value })).toEqual([name]);
+  });
+
+  it("logs in to the mail server only when both its user and password are given", () => {
+    expect(parseEnv(GOOD).SMTP_USER).toBeUndefined();
+    expect(
+      parseEnv({ ...GOOD, SMTP_USER: "mailer", SMTP_PASSWORD: "a-mail-password" }),
+    ).toMatchObject({ SMTP_USER: "mailer", SMTP_PASSWORD: "a-mail-password" });
+    expect(namesRefused({ ...GOOD, SMTP_USER: "mailer" })).toEqual(["SMTP_PASSWORD"]);
+    expect(namesRefused({ ...GOOD, SMTP_PASSWORD: "a-mail-password" })).toEqual(["SMTP_USER"]);
+  });
+
+  it("names the wrong settings in its message, never their values", () => {
+    expect(() => parseEnv({ ...GOOD, STORAGE_SECRET_ACCESS_KEY: "leak" })).toThrow(
+      "Missing or wrong environment variables: STORAGE_SECRET_ACCESS_KEY",
+    );
+    expect(() => parseEnv({ ...GOOD, STORAGE_SECRET_ACCESS_KEY: "leak" })).not.toThrow(/leak/);
+  });
+});
+
+describe("getEnv and appOrigin", () => {
+  it("parses this process's environment once", () => {
+    expect(getEnv()).toBe(getEnv());
+    expect(getEnv().APP_URL).toBe("http://localhost:3000");
+  });
+
+  it("gives the origin every change must come from", () => {
+    expect(appOrigin(parseEnv({ ...GOOD, APP_URL: "https://solvix.example/some/path" }))).toBe(
+      "https://solvix.example",
+    );
+    expect(appOrigin()).toBe("http://localhost:3000");
+  });
+});

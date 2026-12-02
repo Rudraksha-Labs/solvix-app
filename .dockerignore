@@ -1,0 +1,38 @@
+# The image is built from source and package files only; dependencies install inside the image.
+
+# Secrets: settings come from the environment, never from a file in the image
+.env*
+*.pem
+sample.env*
+
+# Dependencies and build output made on this machine
+node_modules
+.next
+dist
+out
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+.cache
+.eslintcache
+
+# Git, CI, hooks and docs (tests stay: the build type-checks them with the code)
+.git
+.github
+.gitignore
+.dockerignore
+.husky
+README.md
+compose.yaml
+Dockerfile
+
+
+# Logs, editors, OS and local AI-agent notes
+*.log
+.vscode
+.idea
+.DS_Store
+.claude
+CLAUDE.md
+AGENTS.md

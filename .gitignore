@@ -1,0 +1,38 @@
+# dependencies
+/node_modules
+
+# testing
+/coverage
+/playwright-report
+/test-results
+
+# next.js and the server bundles
+/.next/
+/out/
+/dist/
+
+# env files: only the samples are committed
+.env*
+!sample.env
+!sample.env.local
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# misc
+.DS_Store
+*.pem
+*.log
+
+# Editors, OS and local AI-agent notes
+.vscode/
+.idea/
+*.swp
+.claude/
+CLAUDE.md
+AGENTS.md
+
+# Caches
+.cache/
+.eslintcache

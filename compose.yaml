@@ -1,0 +1,102 @@
+# Solvix on one machine: `docker compose up --build` starts everything; open
+# http://localhost:3000 and http://localhost:3000/api/health. It runs on the safe local values
+# in sample.env; an optional .env here (never committed) overrides any of them.
+# `docker compose down -v` stops it and deletes the local data.
+name: solvix
+
+x-app-image: &app-image
+  build: .
+  image: solvix-app:local
+  env_file:
+    - path: sample.env
+    - path: .env
+      required: false
+  networks: [solvix]
+
+services:
+  # Runs every migration not yet run, then exits. The app and the worker wait for it.
+  migrate:
+    <<: *app-image
+    command: ["node", "dist/migrate.cjs"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The Next.js application: pages, server actions and route handlers (ADR 0001).
+  app:
+    <<: *app-image
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # The job worker (ADR 0008): the same image with another command. SIGTERM lets the running job
+  # finish first.
+  worker:
+    <<: *app-image
+    command: ["node", "dist/worker.cjs"]
+    restart: unless-stopped
+    stop_grace_period: 1m
+    healthcheck:
+      # Its health is the heartbeat it writes, reported by the app's /api/health.
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:17.11-alpine
+    environment:
+      # Local-only credentials; DATABASE_URL in sample.env matches.
+      POSTGRES_DB: solvix
+      POSTGRES_USER: solvix
+      POSTGRES_PASSWORD: solvix
+    ports:
+      # This machine only (5433, so it never clashes with another project's 5432). The tests use
+      # it too, each test file in a fresh database of its own.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solvix -d solvix"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [solvix]
+
+  # Catches every email: nothing leaves this machine. Inbox at http://localhost:8026.
+  mailpit:
+    image: axllent/mailpit:v1.29.7
+    ports:
+      - "127.0.0.1:8026:8025"
+      - "127.0.0.1:1026:1025"
+    networks: [solvix]
+
+  # An S3-compatible store standing in for Cloudflare R2 (console at http://localhost:9101).
+  # MinIO no longer publishes images to Docker Hub; Chainguard maintains this build.
+  minio:
+    image: chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      # Local-only credentials; STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY match.
+      MINIO_ROOT_USER: solvix-minio
+      MINIO_ROOT_PASSWORD: solvix-minio-local-only
+    ports:
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9101:9001"
+    volumes:
+      - minio-data:/data
+    networks: [solvix]
+
+networks:
+  solvix:
+    name: solvix
+
+volumes:
+  postgres-data:
+  minio-data:

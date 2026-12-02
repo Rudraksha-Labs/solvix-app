@@ -1,0 +1,11 @@
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
+
+onlyBuiltDependencies:
+  - esbuild
+
+# drizzle-kit's old loader pins esbuild 0.18, which has a known advisory (GHSA-67mh-4wv8-2f99);
+# the current esbuild works for it and keeps `pnpm audit` clean.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": "0.28.2"

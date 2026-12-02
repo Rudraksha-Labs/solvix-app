@@ -1,0 +1,5 @@
+# At every commit (never at push; there is no pre-push hook): prettier, eslint, the related
+# tests and the secret scan on the staged files, then the type check of the whole project.
+# Never bypass it: --no-verify is not allowed (Definition of Done).
+pnpm exec lint-staged
+pnpm typecheck

@@ -1,0 +1,64 @@
+// The worker process (ADR 0008): the same image as the application, started with
+// `node dist/worker.cjs`. It runs the background jobs from the queue in PostgreSQL.
+import { connectDatabase, type Database } from "@/lib/db";
+import { getEnv, type Env } from "@/lib/env";
+import {
+  HEARTBEAT_CRON,
+  heartbeatJob,
+  type Queue,
+  scheduleJob,
+  sendJob,
+  startQueue,
+  workOn,
+} from "@/lib/jobs";
+import { createLogger, type Logger, newCorrelationId, startupErrorFields } from "@/lib/logger";
+import { sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
+
+/** Run the heartbeat every minute, and once now so the health address sees the worker at once. */
+async function startHeartbeat(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const heartbeat = heartbeatJob({ db, now: () => new Date() });
+  await workOn(queue, heartbeat, logger);
+  await scheduleJob(queue, { job: heartbeat, cron: HEARTBEAT_CRON, data: {} }, newCorrelationId());
+  await sendJob(queue, heartbeat, {}, newCorrelationId());
+}
+
+function smtpConfig(env: Env): SmtpConfig {
+  const server = { host: env.SMTP_HOST, port: env.SMTP_PORT, from: env.MAIL_FROM };
+  if (env.SMTP_USER === undefined || env.SMTP_PASSWORD === undefined) return server;
+  return { ...server, user: env.SMTP_USER, password: env.SMTP_PASSWORD };
+}
+
+/** Send the emails queued by the application, through SMTP (the mail catcher locally). */
+async function startMail(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const env = getEnv();
+  const transport = smtpTransport(smtpConfig(env));
+  await workOn(
+    queue,
+    sendMailJob({ db, transport, appUrl: env.APP_URL, now: () => new Date() }),
+    logger,
+  );
+}
+
+async function main(): Promise<void> {
+  const env = getEnv();
+  const logger = createLogger({ source: "worker", level: env.LOG_LEVEL });
+  const connection = connectDatabase(env.DATABASE_URL);
+  const queue = await startQueue({ databaseUrl: env.DATABASE_URL, logger });
+  await startHeartbeat(queue, connection.db, logger);
+  await startMail(queue, connection.db, logger);
+  logger.info("worker started");
+  const stop = (): void => {
+    logger.info("worker stopping");
+    void queue.stop({ graceful: true }).then(connection.close);
+  };
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
+}
+
+main().catch((error: unknown) => {
+  createLogger({ source: "worker", level: "error" }).error(
+    "worker could not start",
+    startupErrorFields(error),
+  );
+  process.exit(1);
+});

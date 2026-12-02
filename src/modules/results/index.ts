@@ -1,0 +1,14 @@
+/**
+ * The Results module (TRD, section 4). Its public interface: the only file other code imports.
+ *
+ * Responsible for: What a Student sees for an Attempt, by the entitlement copy and the Test
+ * Kind; retakes, read from the Student's own Results only.
+ *
+ * Interface, in words: The Result for an Attempt; a Student's list of Results with "attempt N of
+ * M"; for each Test taken, how many times and the last and best score; the comparison of a
+ * Result with the Attempt before on the same Test.
+ *
+ * Its tables, when it has some, live in `tables.ts` here and are used by no other module
+ * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ */
+export {};

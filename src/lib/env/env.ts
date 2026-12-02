@@ -1,0 +1,87 @@
+import { z } from "zod";
+
+/**
+ * The environment, checked with Zod at start-up (ADR 0010): the application and the worker
+ * refuse to start with a missing or wrong value. Only this file reads process.env.
+ */
+
+export const LOG_LEVELS = ["debug", "info", "warn", "error"] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+const MAX_PORT = 65_535;
+const MIN_SECRET_LENGTH = 8;
+
+const httpUrl = z.url({ protocol: /^https?$/ });
+
+const SMTP_LOGIN = ["SMTP_USER", "SMTP_PASSWORD"] as const;
+
+export const envSchema = z
+  .strictObject({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    /** The site's own address; every change must come from this origin. */
+    APP_URL: httpUrl,
+    DATABASE_URL: z.string().regex(/^postgres(?:ql)?:\/\/\S+$/),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
+    SMTP_HOST: z.string().min(1).max(255),
+    SMTP_PORT: z.coerce.number().int().min(1).max(MAX_PORT),
+    /** The mail account's login; both or neither (the local mail catcher needs none). */
+    SMTP_USER: z.string().min(1).max(255).optional(),
+    SMTP_PASSWORD: z.string().min(MIN_SECRET_LENGTH).max(255).optional(),
+    MAIL_FROM: z.email(),
+    /** The S3-compatible store (Cloudflare R2 in production, MinIO locally). */
+    STORAGE_ENDPOINT: httpUrl,
+    STORAGE_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/),
+    STORAGE_REGION: z.string().min(1).max(64),
+    STORAGE_ACCESS_KEY_ID: z.string().min(1).max(256),
+    STORAGE_SECRET_ACCESS_KEY: z.string().min(MIN_SECRET_LENGTH).max(256),
+  })
+  .superRefine((env, context) => {
+    const given = SMTP_LOGIN.filter((name) => env[name] !== undefined);
+    if (given.length !== 1) return;
+    const missing = SMTP_LOGIN.filter((name) => env[name] === undefined);
+    context.addIssue({ code: "custom", path: [...missing], message: "Give both or neither." });
+  });
+
+export type Env = z.infer<typeof envSchema>;
+type EnvSource = Readonly<Partial<Record<string, string>>>;
+
+/** Thrown at start-up; names the variables that are wrong, never their values. */
+export class EnvError extends Error {
+  readonly names: readonly string[];
+
+  constructor(names: readonly string[]) {
+    super(`Missing or wrong environment variables: ${names.join(", ")}`);
+    this.name = "EnvError";
+    this.names = names;
+  }
+}
+
+/** Only the variables the schema knows; an empty value counts as missing. */
+function pick(source: EnvSource): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.keys(envSchema.shape).map((name) => {
+      const value = source[name];
+      return [name, value === "" ? undefined : value];
+    }),
+  );
+}
+
+export function parseEnv(source: EnvSource): Env {
+  const result = envSchema.safeParse(pick(source));
+  if (result.success) return result.data;
+  const names = new Set(result.error.issues.map((issue) => String(issue.path[0] ?? "environment")));
+  throw new EnvError([...names].sort());
+}
+
+let current: Env | undefined;
+
+/** The checked environment of this process, parsed once. */
+export function getEnv(): Env {
+  current ??= parseEnv(process.env);
+  return current;
+}
+
+/** The origin every change must come from, e.g. `https://solvix.example`. */
+export function appOrigin(env: Env = getEnv()): string {
+  return new URL(env.APP_URL).origin;
+}

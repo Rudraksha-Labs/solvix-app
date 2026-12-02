@@ -1,0 +1,2 @@
+# Conventional Commits, and no AI credited as co-author (scripts/check-commit-message.mjs).
+node scripts/check-commit-message.mjs "$1"
