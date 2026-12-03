@@ -5,15 +5,33 @@ import type { ReactNode } from "react";
 import { getDatabase } from "@/lib/db";
 import { loginAddress, PATH_HEADER, studentSideAccess } from "@/lib/security/login";
 import { studentTier } from "@/modules/entitlements";
+import { latestNotifications, unreadCount } from "@/modules/notifications";
 
 import { currentUser } from "../_server/accounts";
+import { showNotification, type ShownNotification } from "./_components/shown-notification";
 import { StudentFrame } from "./_components/student-frame";
+
+/** How many notifications the bell's panel shows (story 48: "the latest few"). */
+const BELL_LATEST = 5;
+
+/** The bell's unread count and its latest few, for this Student only. */
+async function bellFor(
+  studentId: string,
+): Promise<{ unread: number; latest: readonly ShownNotification[] }> {
+  const db = getDatabase();
+  const [unread, latest] = await Promise.all([
+    unreadCount(db, studentId),
+    latestNotifications(db, studentId, BELL_LATEST),
+  ]);
+  const now = new Date();
+  return { unread, latest: latest.map((item) => showNotification(item, now)) };
+}
 
 /**
  * The Student side's frame (TRD, Architecture; ticket 09). Every page in it needs a login: the
  * session is checked here, on the server, and a visitor without one goes to log in and comes back
  * (story 9). An Admin goes to the admin area: Students and Admins never share a screen. The Tier
- * on the badge is decided here, on the server.
+ * on the badge, the bell's unread count and its latest few are decided here, on the server.
  */
 export default async function StudentLayout({
   children,
@@ -24,11 +42,9 @@ export default async function StudentLayout({
     redirect(loginAddress((await headers()).get(PATH_HEADER) ?? "/"));
   }
   if (access === "admin-area") redirect("/admin");
+  const [tier, bell] = await Promise.all([studentTier(getDatabase()), bellFor(user.id)]);
   return (
-    <StudentFrame
-      student={{ name: user.name, email: user.email }}
-      tier={await studentTier(getDatabase())}
-    >
+    <StudentFrame student={{ name: user.name, email: user.email }} tier={tier} bell={bell}>
       {children}
     </StudentFrame>
   );

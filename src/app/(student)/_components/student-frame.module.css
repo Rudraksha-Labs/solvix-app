@@ -148,6 +148,8 @@
   left: 0;
   border: var(--border) solid var(--nav-active);
   border-radius: var(--r-md);
+  /* Hidden until the browser places it: a style written by the server is refused by the CSP. */
+  opacity: 0;
   pointer-events: none;
   transition:
     transform var(--dur-slide) var(--ease-slide),
@@ -156,33 +158,9 @@
     opacity var(--dur-quick);
 }
 
-/* The bell (10.16): a 44 px pressable square leading to Notifications. */
-.bell {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--target);
-  height: var(--target);
-  margin-bottom: var(--d-2);
-  border: var(--border) solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 var(--d-2) 0 var(--edge);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bell svg {
-  width: var(--icon-lg);
-  height: var(--icon-lg);
-}
-
-.bell[aria-current="page"] {
-  border-color: var(--nav-active);
-  color: var(--nav-active);
-  box-shadow: 0 var(--hair) 0 var(--nav-active);
-  transform: translateY(var(--d-1));
+/* 10.22 The banner shown once, above the page (ticket 38 fills it); nothing when empty. */
+.banner:empty {
+  display: none;
 }
 
 /* The profile mark (10.15): the initials in an ink circle, opening a small menu. */

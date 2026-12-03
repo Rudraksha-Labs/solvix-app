@@ -10,13 +10,14 @@
  * deactivate an Admin. Built so far (tickets 06 to 08): sign up, confirm with the code and send
  * it again, log in, log out, who is this request, may this person start a test, reset a
  * forgotten password with a code (every try is slowed down when there are too many), the first
- * Admin from the deploy values, and inviting, deactivating and reactivating Admins.
+ * Admin from the deploy values, and inviting, deactivating and reactivating Admins; every active Student's id (ticket 11).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
 export { createAccounts, mayStartTests } from "./accounts";
 export { createFirstAdmin } from "./admin-user";
+export { allStudentIds } from "./students";
 export type { FirstAdminDeps, FirstAdminOutcome } from "./admin-user";
 export type { AdminList, AdminListItem, AdminState } from "./admins";
 export { INVITE_SECONDS } from "./invites";

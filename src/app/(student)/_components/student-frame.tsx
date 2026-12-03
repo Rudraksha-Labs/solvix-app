@@ -7,22 +7,29 @@ import { TierChip, type TierShown } from "@/components/ui/tier-badge";
 import { chooseTheme } from "../../theme-actions";
 import { Bell } from "./bell";
 import { ProfileMenu } from "./profile-menu";
+import type { ShownNotification } from "./shown-notification";
 import { StudentNav } from "./student-nav";
 import styles from "./student-frame.module.css";
 
 /**
  * The Student's frame on every page (stories 42 to 47; design system 10.14, 10.15, 10.19, 12):
- * the Solvix mark, the navigation, then the Tier badge, the bell, the light and dark switch and
- * the profile mark; the page; and the Help button's place at the bottom right (ticket 41 fills it),
- * kept clear of the phone's bottom bar.
+ * the Solvix mark, the navigation, then the Tier badge, the bell with the unread count (ticket
+ * 11), the light and dark switch and the profile mark; the page, with the place of the banner
+ * shown once above it (story 51; ticket 38 fills it); and the Help button's place at the bottom
+ * right (ticket 41 fills it), kept clear of the phone's bottom bar.
  */
 export function StudentFrame({
   student,
   tier,
+  bell,
+  banner = null,
   children,
 }: Readonly<{
   student: { readonly name: string; readonly email: string };
   tier: TierShown;
+  bell: { readonly unread: number; readonly latest: readonly ShownNotification[] };
+  /** The banner shown once (story 51), for the page it is first shown on. */
+  banner?: ReactNode;
   children: ReactNode;
 }>): ReactNode {
   return (
@@ -35,12 +42,15 @@ export function StudentFrame({
         <StudentNav />
         <div className={styles["right"]}>
           <TierChip tier={tier} />
-          <Bell />
+          <Bell unread={bell.unread} latest={bell.latest} />
           <ThemeSwitch onChoose={chooseTheme} />
           <ProfileMenu name={student.name} email={student.email} />
         </div>
       </header>
       <main id="main" tabIndex={-1} className={styles["main"]}>
+        <div className={styles["banner"]} data-banner-slot="">
+          {banner}
+        </div>
         {children}
       </main>
       <div className={styles["help"]} data-help-slot="" />

@@ -1,0 +1,383 @@
+/* Notifications (design system 10.16): the bell, its panel, a notification's row and the page. */
+
+/* The bell: a 44 px pressable square; the count on its corner. */
+.bellPlace {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-bottom: var(--d-2);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bell::-webkit-details-marker {
+  display: none;
+}
+
+.bell svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.bell[aria-current="page"],
+.bellMenu[open] > .bell {
+  border-color: var(--nav-active);
+  color: var(--nav-active);
+  box-shadow: 0 var(--hair) 0 var(--nav-active);
+  transform: translateY(var(--d-1));
+}
+
+.bell[aria-current="page"] svg {
+  fill: color-mix(in srgb, var(--nav-active) 24%, transparent);
+}
+
+.count {
+  position: absolute;
+  top: calc(-1 * var(--sp-2));
+  right: calc(-1 * var(--sp-2));
+  display: grid;
+  place-items: center;
+  min-width: var(--note-count);
+  height: var(--note-count);
+  padding: 0 var(--sp-1);
+  border: var(--border) solid var(--paper);
+  border-radius: var(--r-pill);
+  background: var(--nav-active);
+  color: var(--surface);
+  font-family: var(--body);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: coin var(--dur-pop) var(--spring) backwards;
+}
+
+@keyframes coin {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  70% {
+    transform: scale(1.18);
+  }
+}
+
+/* A phone opens the page; a computer opens the panel (from 1080 px, with the top navigation). */
+.bellMenu {
+  display: none;
+}
+
+@media (min-width: 1080px) {
+  .bellPlace > .bell:not([data-only]) {
+    display: none;
+  }
+
+  .bellMenu {
+    position: relative;
+    display: block;
+  }
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: var(--sp-3);
+  width: min(var(--bell-panel-w), calc(100vw - var(--sp-8)));
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.panelTitle {
+  font-size: var(--fs-xl);
+}
+
+.panelNone {
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+
+.panelList {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.seeAll {
+  display: grid;
+  place-items: center;
+  min-height: var(--target);
+  border-radius: var(--r-sm);
+  color: var(--brand-ink);
+  font-family: var(--display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+/* A notification's row: mark, words, chevron. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--note-row-h);
+  padding: var(--sp-3);
+  border: var(--border) solid var(--m-edge);
+  border-left-width: var(--note-edge);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-2) 0 var(--m-edge);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-quick) var(--ease),
+    box-shadow var(--dur-quick) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .row[data-read="false"]:hover {
+    box-shadow: 0 var(--d-3) 0 var(--m-edge);
+    transform: translateY(calc(-1 * var(--hair)));
+  }
+}
+
+.row:active {
+  box-shadow: 0 var(--hair) 0 var(--m-edge);
+  transform: translateY(var(--d-1));
+  transition-duration: var(--dur-press);
+}
+
+/* Read: flat and quiet, dashed, the mark only an outline of its colour. */
+.row[data-read="true"] {
+  border-color: var(--line);
+  border-left-width: var(--border);
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--note-mark);
+  height: var(--note-mark);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-sm);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-1) 0 var(--m-edge);
+}
+
+.mark svg {
+  width: var(--note-glyph);
+  height: var(--note-glyph);
+}
+
+.row[data-read="true"] .mark {
+  border-color: transparent;
+  background: var(--m-soft);
+  color: var(--m-ink);
+  box-shadow: none;
+}
+
+.body {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.new {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--hair) var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--nav-active);
+  color: var(--surface);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.new i {
+  width: var(--note-dot);
+  height: var(--note-dot);
+  border-radius: var(--r-round);
+  background: currentcolor;
+}
+
+.when {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.title {
+  font-family: var(--display);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.row[data-read="true"] .title {
+  font-weight: 500;
+}
+
+.text {
+  color: var(--ink);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.row[data-read="true"] .text {
+  color: var(--ink-2);
+}
+
+.chev {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--ink-2);
+}
+
+/* In the bell's panel: tighter, the text on one line. */
+.row[data-compact="true"] {
+  gap: var(--sp-2);
+  min-height: 0;
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.row[data-compact="true"] .text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row[data-compact="true"] .title {
+  font-size: var(--fs-md);
+}
+
+/* The page. */
+.page {
+  display: grid;
+  gap: var(--sp-4);
+  margin-top: var(--sp-2);
+}
+
+.intro {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.intro p {
+  max-width: 56ch;
+  color: var(--ink-2);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.filters {
+  display: inline-flex;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+}
+
+.filter {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-family: var(--display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.filter[aria-current="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-1) 0 var(--edge);
+}
+
+.countLine {
+  min-height: var(--sp-5);
+  margin-top: var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.none {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-8) var(--sp-5) var(--sp-6);
+  border: var(--border) dashed var(--line);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+
+.none p {
+  max-width: 40ch;
+  color: var(--ink-2);
+}
+
+.noneBell {
+  width: var(--note-bell);
+  height: var(--note-bell);
+}
+
+@media (min-width: 700px) {
+  .row:not([data-compact="true"]) {
+    gap: var(--sp-4);
+    padding: var(--sp-4);
+  }
+}

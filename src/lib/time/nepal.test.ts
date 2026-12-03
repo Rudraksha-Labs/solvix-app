@@ -1,0 +1,24 @@
+import { nepalMonth, whenWords } from "./index";
+
+describe("the calendar month in Nepal time (decision 15)", () => {
+  it("turns at midnight in Kathmandu, 18:15 UTC the day before", () => {
+    expect(nepalMonth(new Date("2026-11-30T18:14:59Z"))).toBe("2026-11");
+    expect(nepalMonth(new Date("2026-11-30T18:15:00Z"))).toBe("2026-12");
+    expect(nepalMonth(new Date("2026-12-31T18:15:00Z"))).toBe("2027-01");
+  });
+});
+
+describe("when a thing happened, in words and Nepal time (decision 55)", () => {
+  const now = new Date("2026-12-03T06:00:00Z"); // 11:45 in Kathmandu
+
+  it("says today and yesterday with the time", () => {
+    expect(whenWords(new Date("2026-12-03T05:20:00Z"), now)).toBe("Today, 11:05");
+    expect(whenWords(new Date("2026-12-02T18:15:00Z"), now)).toBe("Today, 00:00");
+    expect(whenWords(new Date("2026-12-02T18:14:00Z"), now)).toBe("Yesterday, 23:59");
+  });
+
+  it("says the day and month this year, and the year before that", () => {
+    expect(whenWords(new Date("2026-12-01T03:00:00Z"), now)).toBe("1 Dec");
+    expect(whenWords(new Date("2025-11-28T03:00:00Z"), now)).toBe("28 Nov 2025");
+  });
+});

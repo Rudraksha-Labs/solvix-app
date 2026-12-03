@@ -275,6 +275,14 @@
   --nav-item-h: 3.375rem;
   --nav-item-h-wide: 3rem;
   --menu-w: 17.5rem;
+  --bell-panel-w: 23.75rem;
+  --note-row-h: 4.75rem;
+  --note-mark: 2.75rem;
+  --note-glyph: 1.625rem;
+  --note-edge: 0.4375rem;
+  --note-dot: 0.4375rem;
+  --note-count: 1.375rem;
+  --note-bell: 6rem;
   --help-size: 3.5rem;
   --help-size-wide: 3.75rem;
   --help-lift: 5rem;
@@ -451,6 +459,15 @@
   --m-edge: var(--speaking-edge);
   --m-soft: var(--speaking-soft);
   --m-ink: var(--speaking-ink);
+  --on-m: var(--on-m-ink);
+}
+
+/* The higher paid Tier's gold (2.3): Premium news and the Trial in Notifications. */
+[data-m="gold"] {
+  --m: var(--gold);
+  --m-edge: var(--gold-edge);
+  --m-soft: var(--gold-soft);
+  --m-ink: var(--gold-ink);
   --on-m: var(--on-m-ink);
 }
 

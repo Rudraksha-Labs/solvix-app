@@ -22,6 +22,10 @@ tester.run("entry-points", entryPoints, {
       filename: "src/app/(admin)/admin/admins/actions.ts",
       code: '"use server"; export const invite = defineAdminAction(form, handler);',
     },
+    {
+      filename: "src/app/(student)/notifications/actions.ts",
+      code: '"use server"; export const open = defineStudentAction(schema, refused, handler);',
+    },
     // Outside route files and "use server" files the rule says nothing.
     {
       filename: "src/lib/format.ts",

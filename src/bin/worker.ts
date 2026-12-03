@@ -12,7 +12,13 @@ import {
   workOn,
 } from "@/lib/jobs";
 import { createLogger, type Logger, newCorrelationId, startupErrorFields } from "@/lib/logger";
+import { allStudentIds } from "@/modules/accounts";
 import { sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
+import {
+  ALLOWANCE_RESTARTED_CRON,
+  ALLOWANCE_RESTARTED_TIME_ZONE,
+  allowanceRestartedJob,
+} from "@/modules/notifications";
 
 /** Run the heartbeat every minute, and once now so the health address sees the worker at once. */
 async function startHeartbeat(queue: Queue, db: Database, logger: Logger): Promise<void> {
@@ -39,6 +45,23 @@ async function startMail(queue: Queue, db: Database, logger: Logger): Promise<vo
   );
 }
 
+/** On the first day of each month, Nepal time, tell every Student their allowance started again. */
+async function startAllowanceRestarted(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const job = allowanceRestartedJob({
+    db,
+    now: () => new Date(),
+    studentIds: () => allStudentIds(db),
+  });
+  await workOn(queue, job, logger);
+  const schedule = {
+    job,
+    cron: ALLOWANCE_RESTARTED_CRON,
+    data: {},
+    tz: ALLOWANCE_RESTARTED_TIME_ZONE,
+  };
+  await scheduleJob(queue, schedule, newCorrelationId());
+}
+
 async function main(): Promise<void> {
   const env = getEnv();
   const logger = createLogger({ source: "worker", level: env.LOG_LEVEL });
@@ -46,6 +69,7 @@ async function main(): Promise<void> {
   const queue = await startQueue({ databaseUrl: env.DATABASE_URL, logger });
   await startHeartbeat(queue, connection.db, logger);
   await startMail(queue, connection.db, logger);
+  await startAllowanceRestarted(queue, connection.db, logger);
   logger.info("worker started");
   const stop = (): void => {
     logger.info("worker stopping");

@@ -57,10 +57,18 @@ export async function sendJob<S extends EntrySchema>(
   return queue.send(job.name, job.envelope(data, correlationId), retryOptions(job.retry));
 }
 
-/** Run the job on a cron schedule (UTC), with the payload checked now. */
+export type JobSchedule<S extends EntrySchema> = {
+  readonly job: JobDefinition<S>;
+  readonly cron: string;
+  readonly data: z.input<S>;
+  /** The time zone the cron is read in (an IANA name); UTC when absent. */
+  readonly tz?: string;
+};
+
+/** Run the job on a cron schedule (UTC, or the given time zone), with the payload checked now. */
 export async function scheduleJob<S extends EntrySchema>(
   queue: Queue,
-  schedule: { readonly job: JobDefinition<S>; readonly cron: string; readonly data: z.input<S> },
+  schedule: JobSchedule<S>,
   correlationId: string,
 ): Promise<void> {
   await queue.createQueue(schedule.job.name);
@@ -68,5 +76,6 @@ export async function scheduleJob<S extends EntrySchema>(
     schedule.job.name,
     schedule.cron,
     schedule.job.envelope(schedule.data, correlationId),
+    schedule.tz === undefined ? {} : { tz: schedule.tz },
   );
 }

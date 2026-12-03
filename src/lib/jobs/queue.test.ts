@@ -62,6 +62,21 @@ describe("the job queue in PostgreSQL", () => {
     ]);
   });
 
+  it("schedules a job in a time zone when asked (the month starts in Nepal time)", async () => {
+    const monthly = defineJob({
+      name: "monthly-job",
+      schema: z.strictObject({}),
+      handler: () => Promise.resolve(),
+    });
+    const schedule = { job: monthly, cron: "5 0 1 * *", data: {}, tz: "Asia/Kathmandu" };
+    await scheduleJob(queue, schedule, CORRELATION_ID);
+    const schedules = await queue.getSchedules();
+    expect(schedules.find((item) => item.name === "monthly-job")).toMatchObject({
+      cron: "5 0 1 * *",
+      options: { tz: "Asia/Kathmandu" },
+    });
+  });
+
   it("queues a job with its retries, each wait longer than the last", async () => {
     const job = defineJob({
       name: "retried-job",

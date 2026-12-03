@@ -6,14 +6,20 @@
  *   `export const GET = defineRoute(...)`.
  * - In a "use server" file, every export must be `export const name = defineAction(...)`,
  *   `defineFormAction(...)` or, in the admin area, `defineAdminAction(...)` (which wraps
- *   defineFormAction with the admin guard).
+ *   defineFormAction with the admin guard), or on the Student side `defineStudentAction(...)`
+ *   (which wraps defineAction with the Student check).
  * - A "use server" directive inside a function (an inline server action) is refused: actions
  *   live in "use server" files, written with the helpers.
  */
 
 const HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const ROUTE_HELPERS = new Set(["defineRoute"]);
-const ACTION_HELPERS = new Set(["defineAction", "defineFormAction", "defineAdminAction"]);
+const ACTION_HELPERS = new Set([
+  "defineAction",
+  "defineFormAction",
+  "defineAdminAction",
+  "defineStudentAction",
+]);
 const ROUTE_FILE = /(^|[\\/])route\.tsx?$/;
 
 /** @param {import("estree").Node | null | undefined} node */

@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { ADMIN_SESSION } from "./support/admin";
 import { expect, logIn, newEmail, signUp, test } from "./support/accounts";
+import { openNotificationsPage } from "./support/notifications";
 
 // Ticket 09: the Student app shell, at 1440 and 390 px (the two projects), against the running
 // local stack: the navigation and its sliding outline, the Tier badge, the bell, the profile
@@ -56,6 +57,16 @@ test("the navigation is Home, Tests, Results and Progress, and the maroon outlin
   await expect(results).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
+test("on a page with no tab of its own the outline is hidden, even on a fresh load", async ({
+  page,
+}) => {
+  await asNewStudent(page);
+  await page.goto("/notifications");
+  await expect(mainNav(page).locator("[data-nav-marker]")).toHaveCSS("opacity", "0");
+  await page.goto("/tests");
+  await expect(mainNav(page).locator("[data-nav-marker]")).toHaveCSS("opacity", "1");
+});
+
 test("the top bar: the Tier badge opens the Tiers page, the bell Notifications, and the profile menu holds Settings, My tickets and Log out", async ({
   page,
 }) => {
@@ -68,8 +79,7 @@ test("the top bar: the Tier badge opens the Tiers page, the bell Notifications, 
   await expect(page.getByRole("heading", { name: "Tiers" })).toBeVisible();
   await expect(page.getByText("Coming soon")).toBeVisible();
 
-  await page.getByRole("link", { name: "Notifications" }).click();
-  await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
+  await openNotificationsPage(page);
 
   const profile = page.getByLabel("Profile: Sita Gurung");
   await profile.click();

@@ -173,6 +173,8 @@
   left: 0;
   border: var(--border) solid var(--nav-active);
   border-radius: var(--r-sm);
+  /* Hidden until the browser places it: a style written by the server is refused by the CSP. */
+  opacity: 0;
   pointer-events: none;
   transition:
     transform var(--dur-slide) var(--ease),

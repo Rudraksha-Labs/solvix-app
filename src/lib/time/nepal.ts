@@ -1,0 +1,63 @@
+/**
+ * Dates in Nepal time (decisions 15 and 55): the Monthly Allowance counts by the calendar month
+ * in Kathmandu, and every date is shown in AD, in Nepal time, whatever the server's own zone.
+ */
+export const NEPAL_TIME_ZONE = "Asia/Kathmandu";
+
+type Parts = { readonly year: string; readonly month: string; readonly day: string };
+
+const DATE_PARTS = new Intl.DateTimeFormat("en-GB", {
+  timeZone: NEPAL_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const TIME = new Intl.DateTimeFormat("en-GB", {
+  timeZone: NEPAL_TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
+  timeZone: NEPAL_TIME_ZONE,
+  day: "numeric",
+  month: "short",
+});
+
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+  timeZone: NEPAL_TIME_ZONE,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function partsOf(at: Date): Parts {
+  const parts = DATE_PARTS.formatToParts(at);
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  return { year: part("year"), month: part("month"), day: part("day") };
+}
+
+function sameDay(a: Parts, b: Parts): boolean {
+  return a.year === b.year && a.month === b.month && a.day === b.day;
+}
+
+/** The calendar month in Nepal time, as "2026-12". */
+export function nepalMonth(at: Date): string {
+  const { year, month } = partsOf(at);
+  return `${year}-${month}`;
+}
+
+/** "Today, 11:05", "Yesterday, 17:40", "1 Dec", or "28 Nov 2025" for an earlier year. */
+export function whenWords(at: Date, now: Date): string {
+  const day = partsOf(at);
+  if (sameDay(day, partsOf(now))) return `Today, ${TIME.format(at)}`;
+  if (sameDay(day, partsOf(new Date(now.getTime() - DAY_MS)))) {
+    return `Yesterday, ${TIME.format(at)}`;
+  }
+  return day.year === partsOf(now).year ? DAY_MONTH.format(at) : DAY_MONTH_YEAR.format(at);
+}
