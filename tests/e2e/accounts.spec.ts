@@ -100,7 +100,7 @@ test("the sign-up, log-in and forgot password pages stay light whatever was chos
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  for (const path of ["/signup", "/login", "/forgot-password"]) {
+  for (const path of ["/signup", "/login", "/forgot-password", "/join-admin"]) {
     await page.goto(path);
     await page.evaluate(() => {
       document.documentElement.dataset["theme"] = "dark";
@@ -124,7 +124,7 @@ test("Better Auth's own addresses are not open to the browser", async ({ request
 test("the pages never scroll sideways, at 360 px too", async ({ page }) => {
   for (const width of [360, 390, 820, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/signup", "/login", "/forgot-password"]) {
+    for (const path of ["/signup", "/login", "/forgot-password", "/join-admin"]) {
       await page.goto(path);
       const wide = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,

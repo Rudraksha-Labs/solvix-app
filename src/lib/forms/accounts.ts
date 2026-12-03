@@ -23,14 +23,16 @@ export const emailField = z
   .max(EMAIL_MAX_LENGTH, "Use an email address of at most 254 characters.")
   .pipe(z.email("Type an email address, like you@example.com."));
 
-const name = z
+/** A person's name as typed: trimmed, with no markup. */
+export const nameField = z
   .string("Type your name.")
   .trim()
   .min(1, "Type your name.")
   .max(NAME_MAX_LENGTH, "Use at most 100 characters.")
   .regex(/^[^<>\p{Cc}]*$/u, "Use letters and spaces, without < or >.");
 
-const newPassword = z
+/** A new password (story 7): 10 to 128 characters. */
+export const newPasswordField = z
   .string("Use at least 10 characters.")
   .min(PASSWORD_MIN_LENGTH, `Use at least ${String(PASSWORD_MIN_LENGTH)} characters.`)
   .max(PASSWORD_MAX_LENGTH, "Use at most 128 characters.");
@@ -42,12 +44,15 @@ const currentPassword = z
 
 const email = emailField;
 
-const code = z
+/** A 6-digit code from an email, spaces allowed while typing. */
+export const codeField = z
   .string("Type the 6 digits from the email.")
   .transform((typed) => typed.replace(/\s/g, ""))
   .pipe(z.string().regex(/^\d{6}$/, "Type the 6 digits from the email."));
 
-export const signUpForm = defineForm(z.strictObject({ name, email, password: newPassword }));
+export const signUpForm = defineForm(
+  z.strictObject({ name: nameField, email, password: newPasswordField }),
+);
 
 export const logInForm = defineForm(
   z.strictObject({
@@ -57,13 +62,15 @@ export const logInForm = defineForm(
   }),
 );
 
-export const confirmForm = defineForm(z.strictObject({ code }));
+export const confirmForm = defineForm(z.strictObject({ code: codeField }));
 
 /** Forgot password, first step (story 12): the email to send the reset code to. */
 export const forgotForm = defineForm(z.strictObject({ email }));
 
 /** Forgot password, second step (story 12): the code from the email and a new password. */
-export const resetForm = defineForm(z.strictObject({ code, password: newPassword }));
+export const resetForm = defineForm(
+  z.strictObject({ code: codeField, password: newPasswordField }),
+);
 
 /** A form with nothing in it: sending the code again, logging out. */
 export const emptyForm = defineForm(z.strictObject({}));
@@ -99,7 +106,7 @@ export function passwordRule(length: number): PasswordRule {
   };
 }
 
-const AUTH_PAGES = ["/login", "/signup", "/confirm-email", "/forgot-password"];
+const AUTH_PAGES = ["/login", "/signup", "/confirm-email", "/forgot-password", "/join-admin"];
 
 /**
  * Where to go after logging in: a path on this site only, never another site (an open redirect)

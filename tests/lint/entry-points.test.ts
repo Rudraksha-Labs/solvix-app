@@ -18,6 +18,10 @@ tester.run("entry-points", entryPoints, {
       filename: ACTIONS,
       code: '"use server"; export const save = defineFormAction(form, handler);',
     },
+    {
+      filename: "src/app/(admin)/admin/admins/actions.ts",
+      code: '"use server"; export const invite = defineAdminAction(form, handler);',
+    },
     // Outside route files and "use server" files the rule says nothing.
     {
       filename: "src/lib/format.ts",

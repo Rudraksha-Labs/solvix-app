@@ -571,7 +571,7 @@ A decided Premium Request (approved or refused), a Trial that has ended and simi
 
 ### 10.23 The credit line
 
-On the Student **Home** and **Settings** pages only, always the last thing on the page and at the bottom of the screen when the page is short (decision 138, story 275): a dashed `--line` top rule; at the left "© <year> Solvix. All rights reserved.", at the right "A product of **Rudraksha Labs**" (13 px `--ink-2`; the name 700 in `--ink`); centred below 640 px; above the bottom bar below 1080 px. The name types itself out (11.6). Screen readers get the whole name once.
+On the Student **Home** and **Settings** pages only, always the last thing on the page and at the bottom of the screen when the page is short (decision 138, story 275): a dashed `--line` top rule; at the left "© <year> Solvix. All rights reserved.", at the right "A product of **Rudraksha Labs**" (13 px `--ink-2`; the name 700 in `--ink`); centred below 640 px; above the bottom bar below 1080 px. The name is still: no typing, no caret, no moving colour (decision 144).
 
 ### 10.24 Pairs of a name and a value (`.kv`), tables (`.tbl`)
 
@@ -633,13 +633,13 @@ Pressing the switch (decisions 80 and 140, story 46):
 3. **No flicker**: for the moment of the switch every colour transition on the page is paused (only the knob moves), and turned back on two frames after the theme has settled; the page is not redrawn, only its theme attribute changes. A second press during a ripple waits for the first.
 4. **No ripple** inside a running test, with less motion, with Animations off, or where view transitions are not supported: the theme simply changes at once.
 
-### 11.6 The credit line's typing
+### 11.6 The credit line does not move
 
-When the credit line is fully in view (and again when the pointer rests on the name, on pointer devices), "Rudraksha Labs" is cleared and typed out letter by letter, one every 85 ms, with a blinking violet caret (2 px, blinking every 0.7 s, step-end) that stays 1.6 s after the last letter and then fades (decision 138). A hidden full copy keeps the width, so nothing around it moves. With less motion: the full name, no caret.
+"Rudraksha Labs" is plain, still text: no typing, no caret, no colour animation (decision 144, replacing the typing of decision 138).
 
 ### 11.7 Less motion
 
-Movement is off when the device asks for it (`prefers-reduced-motion: reduce`) **or** the Student turns Animations off in Settings › Appearance (story 22): set `data-motion="off"` on `<html>` and every animation and transition is disabled (`animation: none; transition: none` on everything), smooth scrolling is off, count-ups show their final number, confetti is not drawn, the ripple and the typing do not run, the markers jump. Every state must look complete without movement, so nothing is ever hidden waiting for an animation to show it. Re-drawing the same screen (a filter change) does not replay entrances (`.still`).
+Movement is off when the device asks for it (`prefers-reduced-motion: reduce`) **or** the Student turns Animations off in Settings › Appearance (story 22): set `data-motion="off"` on `<html>` and every animation and transition is disabled (`animation: none; transition: none` on everything), smooth scrolling is off, count-ups show their final number, confetti is not drawn, the ripple does not run, the markers jump. Every state must look complete without movement, so nothing is ever hidden waiting for an animation to show it. Re-drawing the same screen (a filter change) does not replay entrances (`.still`).
 
 ---
 

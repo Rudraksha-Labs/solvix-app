@@ -166,6 +166,19 @@ on screen; its owner gets an email instead. The proxy sends a visitor without a 
 Attempts calls `mayStartTests(user)`: an unconfirmed email is asked to confirm first. The sign-up,
 confirm and log-in pages are always light (`data-always-light`), whatever theme was chosen.
 
+### Admins
+
+The migrate step creates the first Admin from `FIRST_ADMIN_NAME`, `FIRST_ADMIN_EMAIL` and
+`FIRST_ADMIN_PASSWORD` when no account has that email; it never changes an existing account and
+never stops a deploy (a problem is logged without the values). Locally that is
+`admin@solvix.local` with `local-admin-password` (sample.env). An Admin logs in on `/login` and
+lands on `/admin`. Every admin address answers "not found" to a Student and to a visitor: the
+`(admin)` layout and every admin page call `requireAdmin()`, and every admin server action is
+written with `defineAdminAction`. Other Admins are invited on `/admin/admins` with a one-time
+6-digit code (48 hours, 5 tries) and join on `/join-admin`, choosing their own name and password.
+Every Admin change is written to the Admin action record (`src/lib/admin-actions`), in the same
+transaction as the change.
+
 ### Mail
 
 Every email goes through the Mail module (`src/modules/mail`): `sendMail(deps, { to, studentId?,

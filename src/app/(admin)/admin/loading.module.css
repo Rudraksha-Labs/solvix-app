@@ -1,0 +1,35 @@
+/* 10.17 Loading shapes: shaped like the admin page that is coming; still with less motion. */
+.shape {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.shape span {
+  display: block;
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--sunk), var(--brand-soft), var(--sunk));
+  background-size: 200% 100%;
+  animation: shimmer var(--dur-shimmer) linear infinite;
+}
+
+.title {
+  width: 40%;
+  height: var(--sp-8);
+}
+
+.line {
+  width: 70%;
+  height: var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+
+.row {
+  height: var(--h-field);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

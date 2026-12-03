@@ -268,7 +268,7 @@ describe("the emails of signing up (ticket 06)", () => {
   it.each(["12345", "1234567", "12a456", " 123456", "<b>1</b>"])(
     "refuses a code that is not 6 digits: %j",
     (code) => {
-      for (const template of ["confirm-code", "reset-code"]) {
+      for (const template of ["confirm-code", "reset-code", "admin-invite"]) {
         const raw = { to: ADDRESS, message: { template, data: { code } } };
         expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
       }
@@ -287,6 +287,20 @@ describe("the email of a forgotten password (ticket 07)", () => {
     expect(sent?.text).toContain("did not ask");
     expect(sent?.html).toContain("305118");
     expect(memory.text()).not.toContain("305118");
+  });
+});
+
+describe("the email inviting an Admin (ticket 08)", () => {
+  it("sends the one-time code, says it works for 48 hours, and links to the page to join", async () => {
+    await queued({ to: ADDRESS, message: { template: "admin-invite", data: { code: "730041" } } });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Solvix Admin invite code: 730041");
+    expect(sent?.text).toContain("730041");
+    expect(sent?.text).toContain("48 hours");
+    expect(sent?.text).toContain("choose your own password");
+    expect(sent?.text).toContain(`${APP_URL}/join-admin`);
+    expect(memory.text()).not.toContain("730041");
   });
 });
 

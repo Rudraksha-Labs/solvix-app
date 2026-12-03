@@ -21,7 +21,8 @@ import { credentials, sessions, users, verifications } from "./tables";
 export type AccountMail =
   | { readonly template: "confirm-code"; readonly data: { readonly code: string } }
   | { readonly template: "reset-code"; readonly data: { readonly code: string } }
-  | { readonly template: "already-registered"; readonly data: Record<string, never> };
+  | { readonly template: "already-registered"; readonly data: Record<string, never> }
+  | { readonly template: "admin-invite"; readonly data: { readonly code: string } };
 
 /** The mail port: queue this email to this address, with the request's correlation id. */
 export type AccountMailer = (

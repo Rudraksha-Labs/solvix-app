@@ -2,21 +2,25 @@ import type { ComponentProps, ReactNode } from "react";
 
 import styles from "./button.module.css";
 
-export type ButtonVariant = "primary" | "ghost" | "link";
+export type ButtonVariant = "primary" | "ghost" | "link" | "ink" | "danger";
 
 type ButtonProps = ComponentProps<"button"> & {
   readonly variant?: ButtonVariant;
   /** Full width: the main button of a form on a phone. */
   readonly wide?: boolean;
+  /** Small: 44 px high, for rows, menus and the admin side. */
+  readonly small?: boolean;
 };
 
 /**
  * The button (design system 10.3): a chunky piece with a solid lower edge that sinks when
- * pressed. Primary is Solvix violet, ghost the safe choice, link an inline action.
+ * pressed. Primary is Solvix violet, ghost the safe choice, link an inline action, ink the admin
+ * side's main action and danger a destructive one.
  */
 export function Button({
   variant = "primary",
   wide = false,
+  small = false,
   className,
   type = "button",
   ...props
@@ -29,6 +33,7 @@ export function Button({
       className={classes}
       data-variant={variant}
       data-wide={wide ? "true" : undefined}
+      data-small={small ? "true" : undefined}
     />
   );
 }

@@ -1,0 +1,299 @@
+/* 13.1 The admin frame: plainer and denser than the Student side, with no visible scrollbars. */
+.frame {
+  --d: var(--d-2);
+  --r: var(--r-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+
+.frame h1 {
+  font-size: var(--fs-4xl);
+}
+
+.frame h2 {
+  font-size: var(--fs-xl);
+}
+
+.skip {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 50;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--admin-top);
+  padding: 0 var(--sp-4);
+  border-bottom: var(--border) solid var(--line);
+  background: var(--surface);
+}
+
+.grow {
+  flex: 1;
+}
+
+.main {
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-4) var(--bottom-room);
+  outline: none;
+}
+
+/* the Admin's own menu: initials in an ink circle and the name; Log out */
+.me {
+  position: relative;
+}
+
+.me > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.me > summary::-webkit-details-marker {
+  display: none;
+}
+
+.me > summary:hover {
+  background: var(--sunk);
+}
+
+.me > summary svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  color: var(--ink-2);
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: var(--admin-avatar);
+  height: var(--admin-avatar);
+  border-radius: var(--r-round);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  font-style: normal;
+}
+
+.myname {
+  max-width: 12rem;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pop {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: min(17.5rem, calc(100vw - var(--sp-6)));
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.pop > b {
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+/* the menu: a bottom bar on a phone, a side column from 1100 px */
+.menu {
+  display: contents;
+}
+
+.side,
+.bar,
+.morelist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.side {
+  display: none;
+}
+
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: var(--sp-1) var(--sp-1) calc(var(--sp-1) + env(safe-area-inset-bottom));
+  border-top: var(--border) solid var(--line);
+  background: var(--surface);
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: var(--border) solid var(--nav-active);
+  border-radius: var(--r-sm);
+  pointer-events: none;
+  transition:
+    transform var(--dur-slide) var(--ease),
+    width var(--dur-slide) var(--ease),
+    height var(--dur-slide) var(--ease);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.item svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+.item[aria-current="page"] {
+  color: var(--nav-active);
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+
+.bar .item {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-half);
+  padding: var(--sp-1);
+  font-size: var(--fs-2xs);
+}
+
+.bar .item svg {
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+.bar .count {
+  position: absolute;
+  top: var(--sp-half);
+  right: var(--sp-2);
+}
+
+.count {
+  min-width: var(--sp-5);
+  margin-left: auto;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: var(--sp-5);
+  text-align: center;
+}
+
+.morelist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+@media (min-width: 1100px) {
+  .frame {
+    grid-template-columns: var(--admin-side) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .top {
+    grid-column: 1 / -1;
+  }
+
+  .side {
+    position: sticky;
+    top: var(--admin-top);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-half);
+    align-self: start;
+    height: calc(100dvh - var(--admin-top));
+    overflow-y: auto;
+    padding: var(--sp-3);
+    border-right: var(--border) solid var(--line);
+    background: var(--surface);
+    scrollbar-width: none;
+  }
+
+  .side::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bar {
+    display: none;
+  }
+
+  .main {
+    padding: var(--sp-8) var(--page-pad-wide) var(--sp-12);
+  }
+}
+
+/* on a phone the Admin's menu is their initials alone; the name is inside it */
+@media (max-width: 559px) {
+  .myname {
+    display: none;
+  }
+}

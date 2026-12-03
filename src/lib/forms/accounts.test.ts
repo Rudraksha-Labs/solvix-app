@@ -139,6 +139,7 @@ describe("where to go after logging in", () => {
     ["/login", "/"],
     ["/signup?x=1", "/"],
     ["/forgot-password", "/"],
+    ["/join-admin", "/"],
     ["/ tests", "/"],
   ])("goes to %j as %j", (next, expected) => {
     expect(safeNext(next)).toBe(expected);

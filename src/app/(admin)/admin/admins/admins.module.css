@@ -1,0 +1,170 @@
+/* The Admins page (prototype: Admins; design system 13.2): one card, plain rows with hairlines. */
+.card {
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.row + .row {
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--sunk);
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.avatar svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  color: var(--ink-2);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.who b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.email {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.you {
+  padding: 0 var(--sp-2);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+/* the admin status pill (.ax-st): a word and an icon on the soft ground of its kind */
+.state {
+  display: inline-flex;
+  grid-column: 2;
+  align-items: center;
+  justify-self: start;
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--border-thin) solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.state svg {
+  width: var(--fs-xs);
+  height: var(--fs-xs);
+}
+
+.state[data-kind="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.state[data-kind="wait"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.acts {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.why {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.why svg {
+  flex: none;
+  width: var(--fs-xs);
+  height: var(--fs-xs);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.hint {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 700px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .state {
+    grid-column: auto;
+  }
+
+  .acts {
+    flex-direction: row;
+    flex-wrap: wrap;
+    grid-column: auto;
+    justify-content: flex-end;
+    max-width: 26rem;
+  }
+
+  .why {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* From 1100 px every row shares the same columns, so the status pills line up (prototype: Admins). */
+@media (min-width: 1100px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) 12rem 24rem;
+  }
+
+  .acts {
+    max-width: none;
+  }
+}

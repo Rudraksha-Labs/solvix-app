@@ -39,7 +39,12 @@ export async function requestPasswordReset(
 }
 
 /** Log this browser in with the new password; the reset has already ended every session. */
-async function logInHere(auth: Auth, email: string, password: string, context: RequestContext) {
+export async function logInHere(
+  auth: Auth,
+  email: string,
+  password: string,
+  context: RequestContext,
+): Promise<void> {
   const answer = await auth.api.signInEmail({
     body: { email, password, rememberMe: true },
     headers: context.headers,

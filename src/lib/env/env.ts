@@ -37,6 +37,13 @@ export const envSchema = z
     STORAGE_SECRET_ACCESS_KEY: z.string().min(MIN_SECRET_LENGTH).max(256),
     /** Signs the session cookies (Better Auth's secret); a deploy value, never in the repository. */
     SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH).max(256),
+    /**
+     * The first Admin's name, email and password (story 173), read only by the migrate step.
+     * Unchecked here on purpose: a wrong value is reported by that step and never stops a deploy.
+     */
+    FIRST_ADMIN_NAME: z.string().optional(),
+    FIRST_ADMIN_EMAIL: z.string().optional(),
+    FIRST_ADMIN_PASSWORD: z.string().optional(),
   })
   .superRefine((env, context) => {
     const given = SMTP_LOGIN.filter((name) => env[name] !== undefined);

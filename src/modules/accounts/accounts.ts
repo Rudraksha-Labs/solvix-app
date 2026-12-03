@@ -4,14 +4,21 @@ import { z } from "zod";
 
 import { confirmForm, emailField, logInForm, signUpForm } from "@/lib/forms/accounts";
 
+import type { AdminCall } from "./acting-admin";
+import { deactivateAdmin, listAdmins, reactivateAdmin, type AdminList } from "./admins";
 import { createAuth, type Auth, type AccountsDeps } from "./auth";
 import { withCorrelationId } from "./correlation";
 import { keepCookies, withCookies, type RequestContext } from "./cookies";
 import { ACCOUNT_LIMITS, slowedDown } from "./limits";
+import { cancelInvite, inviteAdmin, joinAsAdmin, sendInviteAgain } from "./invites";
 import { requestPasswordReset, resetPassword } from "./reset";
 import {
   codeError,
+  type AdminChangeResult,
   type CodeResult,
+  type InviteChangeResult,
+  type InviteResult,
+  type JoinResult,
   type LogInResult,
   type ResetRequestResult,
   type ResetResult,
@@ -53,7 +60,19 @@ export type Accounts = {
   ) => Promise<ResetRequestResult>;
   /** The code and a new password: ends every session, then logs this browser in (story 13). */
   readonly resetPassword: (input: unknown, context: RequestContext) => Promise<ResetResult>;
+  /** Every Admin and invite, for the Admins page (ticket 08); "not found" for anyone else. */
+  readonly listAdmins: (actor: AccountUser) => Promise<AdminList>;
+  readonly inviteAdmin: AdminAction<InviteResult>;
+  readonly sendInviteAgain: AdminAction<InviteChangeResult>;
+  readonly cancelInvite: AdminAction<InviteChangeResult>;
+  readonly deactivateAdmin: AdminAction<AdminChangeResult>;
+  readonly reactivateAdmin: AdminAction<AdminChangeResult>;
+  /** Join with an invite's code, choosing a name and password; logs this browser in. */
+  readonly joinAsAdmin: (input: unknown, context: RequestContext) => Promise<JoinResult>;
 };
+
+/** An Admin's change: who is acting, what they sent, and their request. */
+type AdminAction<R> = (actor: AccountUser, input: unknown, context: RequestContext) => Promise<R>;
 
 const sessionUserSchema = z.strictObject({
   id: z.uuid(),
@@ -110,7 +129,7 @@ const logIn: Call<Promise<LogInResult>> = async (deps, auth, input, context) => 
       returnHeaders: true,
     });
     keepCookies(context.cookies, answer.headers);
-    return { ok: true };
+    return { ok: true, role: answer.response.user.role === "admin" ? "admin" : "student" };
   } catch (error) {
     if (error instanceof APIError) return { ok: false, reason: "no-match" };
     throw error;
@@ -173,6 +192,10 @@ export function createAccounts(deps: AccountsDeps): Accounts {
     <R>(call: Call<Promise<R>>) =>
     (input: unknown, context: RequestContext): Promise<R> =>
       withCorrelationId(context.correlationId, () => call(deps, auth, input, context));
+  const asAdmin =
+    <R>(call: AdminCall<R>): AdminAction<R> =>
+    (actor, input, context) =>
+      withCorrelationId(context.correlationId, () => call(deps, actor, input, context));
   return {
     signUp: traced(signUp),
     sendCodeAgain: traced(sendCodeAgain),
@@ -182,12 +205,23 @@ export function createAccounts(deps: AccountsDeps): Accounts {
     currentUser: (context) => currentUser(auth, context),
     requestPasswordReset: traced(requestPasswordReset),
     resetPassword: traced(resetPassword),
+    listAdmins: (actor) => listAdmins(deps.db, actor),
+    inviteAdmin: asAdmin(inviteAdmin),
+    sendInviteAgain: asAdmin(sendInviteAgain),
+    cancelInvite: asAdmin(cancelInvite),
+    deactivateAdmin: asAdmin(deactivateAdmin),
+    reactivateAdmin: asAdmin(reactivateAdmin),
+    joinAsAdmin: traced(joinAsAdmin),
   };
 }
 
-/** The check Attempts calls before a test starts (story 6): a confirmed email first. */
+/**
+ * The check Attempts calls before a test starts: an Admin never takes tests (story 179), and a
+ * Student confirms their email first (story 6).
+ */
 export function mayStartTests(
-  user: Pick<AccountUser, "confirmed">,
-): { readonly ok: true } | { readonly ok: false; readonly reason: "confirm-email" } {
+  user: Pick<AccountUser, "confirmed" | "role">,
+): { readonly ok: true } | { readonly ok: false; readonly reason: "confirm-email" | "admin" } {
+  if (user.role === "admin") return { ok: false, reason: "admin" };
   return user.confirmed ? { ok: true } : { ok: false, reason: "confirm-email" };
 }

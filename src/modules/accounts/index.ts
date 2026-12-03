@@ -7,17 +7,27 @@
  *
  * Interface, in words: Create an account; confirm; who is this request; log out other devices;
  * set the Goal; should the Partner Code pop-up show, and record that it was shown; invite and
- * deactivate an Admin. Built so far (tickets 06 and 07): sign up, confirm with the code and send
- * it again, log in, log out, who is this request, may this person start a test, and reset a
- * forgotten password with a code; every try is slowed down when there are too many.
+ * deactivate an Admin. Built so far (tickets 06 to 08): sign up, confirm with the code and send
+ * it again, log in, log out, who is this request, may this person start a test, reset a
+ * forgotten password with a code (every try is slowed down when there are too many), the first
+ * Admin from the deploy values, and inviting, deactivating and reactivating Admins.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
 export { createAccounts, mayStartTests } from "./accounts";
+export { createFirstAdmin } from "./admin-user";
+export type { FirstAdminDeps, FirstAdminOutcome } from "./admin-user";
+export type { AdminList, AdminListItem, AdminState } from "./admins";
+export { INVITE_SECONDS } from "./invites";
 export type { AccountUser, Accounts, Role } from "./accounts";
 export type {
+  AdminChangeResult,
+  AdminNotFound,
   CodeResult,
+  InviteChangeResult,
+  InviteResult,
+  JoinResult,
   LogInResult,
   ResetRequestResult,
   ResetResult,

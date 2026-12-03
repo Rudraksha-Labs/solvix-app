@@ -1,16 +1,25 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { requireAdmin } from "../../_server/admin";
+import { AdminFrame } from "./_components/admin-frame";
+
+export const metadata: Metadata = {
+  title: { template: "%s · Solvix Admin", default: "Solvix Admin" },
+};
+
 /**
- * The admin area's frame (TRD, Architecture). Empty until ticket 08, which adds the menu and
- * makes every admin address answer "not found" to anyone who is not an Admin.
+ * The admin area (story 175; spec, Architecture): its own frame, behind the one guard. Anyone who
+ * is not an Admin gets "not found" (story 178). The menu's waiting counts are filled by the
+ * tickets that build Premium Requests (38), Consultancy links (15) and Support (42).
  */
-export default function AdminLayout({ children }: Readonly<{ children: ReactNode }>): ReactNode {
+export default async function AdminLayout({
+  children,
+}: Readonly<{ children: ReactNode }>): Promise<ReactNode> {
+  const admin = await requireAdmin();
   return (
-    <div data-frame="admin" className="flex min-h-dvh flex-col">
-      <header className="border-b px-4 py-3">
-        <span className="font-semibold">Solvix Admin</span>
-      </header>
-      <main className="flex-1 px-4 py-6">{children}</main>
-    </div>
+    <AdminFrame admin={admin} counts={{}}>
+      {children}
+    </AdminFrame>
   );
 }

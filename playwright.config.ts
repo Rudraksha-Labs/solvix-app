@@ -15,10 +15,18 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
+    // Logs the first Admin in once and keeps the session for the admin journeys, so they do not
+    // spend the account's limit on log-in tries (ticket 07).
+    { name: "admin-session", testMatch: /admin\.setup\.ts$/ },
     {
       name: "desktop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      dependencies: ["admin-session"],
     },
-    { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
+    {
+      name: "phone",
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
+      dependencies: ["admin-session"],
+    },
   ],
 });

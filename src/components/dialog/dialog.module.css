@@ -1,0 +1,114 @@
+/* 10.7 Dialogs: the admin dialog (.ax-dlg) and, on a phone, the bottom sheet. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--shade);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: min(var(--dialog-max), calc(100vw - var(--sp-6)));
+  max-height: calc(100dvh - var(--sp-6));
+  overflow-y: auto;
+  padding: var(--sp-5);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-dialog);
+  transform: translate(-50%, -50%);
+  scrollbar-width: none;
+  animation: pop var(--dur-quick) var(--ease);
+}
+
+.dialog::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .dialog[data-sheet="true"] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 88dvh;
+    padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    box-shadow: var(--shadow-sheet);
+    transform: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+
+.close svg {
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+.description {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.body p {
+  margin: 0;
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+@media (max-width: 559px) {
+  .foot > * {
+    flex: 1;
+  }
+}

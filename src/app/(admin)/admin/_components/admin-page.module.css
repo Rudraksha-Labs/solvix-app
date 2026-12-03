@@ -1,0 +1,53 @@
+/* 13.2 The page head, and the plain empty state (10.17, .ax-empty). */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+.words {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.words h1 {
+  margin: 0;
+}
+
+.words p {
+  max-width: 70ch;
+  margin: var(--sp-1) 0 0;
+  color: var(--ink-2);
+}
+
+.action {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: var(--border-thin) dashed var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+.empty svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty b {
+  color: var(--ink);
+}

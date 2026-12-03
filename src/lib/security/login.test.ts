@@ -10,6 +10,7 @@ describe("which addresses need a login", () => {
     "/login",
     "/confirm-email",
     "/forgot-password",
+    "/join-admin",
     "/api/health",
     "/admin",
     "/admin/students",

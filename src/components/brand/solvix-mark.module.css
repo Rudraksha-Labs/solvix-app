@@ -16,6 +16,25 @@
   color: var(--paper);
 }
 
+.mark[data-admin="true"] {
+  --mark-size: var(--mark-size-admin);
+  font-size: var(--fs-2xl);
+}
+
+/* 8.3: the word Admin in a small ink tag */
+.admin {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--body);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
 .shapes {
   width: var(--mark-size);
   height: var(--mark-size);

@@ -9,6 +9,12 @@ import { getEnv } from "@/lib/env";
  */
 export type Database = NodePgDatabase;
 
+/** A transaction on the connection: it reads and writes as the connection does. */
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Where a write can go: the connection itself or a transaction already open on it. */
+export type Executor = Database | Transaction;
+
 export type DatabaseConnection = {
   readonly db: Database;
   readonly close: () => Promise<void>;

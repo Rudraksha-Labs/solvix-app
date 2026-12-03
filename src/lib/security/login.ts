@@ -24,6 +24,7 @@ const OPEN_PAGES: ReadonlySet<string> = new Set([
   "/login",
   "/confirm-email",
   "/forgot-password",
+  "/join-admin",
 ]);
 
 export function needsLogin(pathname: string): boolean {

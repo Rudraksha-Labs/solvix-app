@@ -4,7 +4,8 @@
  */
 export type AuthProblem =
   | {
-      readonly problem: "invalid" | "no-match" | "no-email" | "wrong" | "expired" | "too-many";
+      readonly problem:
+        "invalid" | "no-match" | "no-email" | "wrong" | "expired" | "too-many" | "taken";
     }
   | { readonly problem: "slow-down"; readonly retryAfterSeconds: number };
 

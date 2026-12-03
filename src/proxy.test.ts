@@ -73,6 +73,7 @@ describe("sending a visitor who is not logged in to log in (story 9)", () => {
     "/login?next=%2Ftests",
     "/confirm-email",
     "/forgot-password",
+    "/join-admin",
     "/api/health",
     "/admin",
   ])("lets %s through without a login", (path) => {

@@ -1,0 +1,73 @@
+/* 10.18 The light and dark switch, inside a 44 px target; 11.5 the knob slides. */
+.switch {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--switch-w);
+  height: var(--switch-h);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  box-shadow: var(--shadow-inset-track);
+}
+
+.sun,
+.moon {
+  position: relative;
+  z-index: 1;
+  width: var(--switch-icon);
+  height: var(--switch-icon);
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.knob {
+  position: absolute;
+  top: calc((var(--switch-h) - var(--switch-knob)) / 2);
+  left: calc((var(--switch-h) - var(--switch-knob)) / 2);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border: var(--border) solid var(--writing-edge);
+  border-radius: var(--r-round);
+  background: var(--writing);
+  transition:
+    transform var(--dur-spring) var(--spring),
+    background var(--dur-quick) var(--ease);
+}
+
+.switch[aria-pressed="false"] .sun {
+  stroke: var(--ink);
+}
+
+.switch[aria-pressed="true"] .knob {
+  border-color: var(--brand-edge);
+  background: var(--brand);
+  transform: translateX(var(--switch-travel));
+}
+
+@media (max-width: 480px) {
+  .track {
+    width: var(--switch-w-small);
+  }
+
+  .switch[aria-pressed="true"] .knob {
+    transform: translateX(var(--switch-travel-small));
+  }
+}

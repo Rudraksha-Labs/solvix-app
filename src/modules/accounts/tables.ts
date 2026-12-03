@@ -1,4 +1,13 @@
-import { boolean, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 /**
  * The Accounts module's tables (TRD, Data: User; sessions and credentials are Better Auth's).
@@ -78,3 +87,21 @@ export const verifications = pgTable(
   },
   (table) => [index("verifications_identifier_idx").on(table.identifier)],
 );
+
+/**
+ * An Admin invited by email who has not joined yet (story 176). The one-time code is kept only
+ * as a keyed hash; sending it again replaces it. Joining or cancelling deletes the row.
+ */
+export const adminInvites = pgTable("admin_invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Kept in lower case; unique. */
+  email: text("email").notNull().unique(),
+  codeHash: text("code_hash").notNull(),
+  codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }).notNull(),
+  /** Wrong codes left before the code stops working. */
+  triesLeft: integer("tries_left").notNull(),
+  invitedBy: uuid("invited_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+});

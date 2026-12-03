@@ -33,7 +33,8 @@ export const logIn = defineFormAction(logInForm, async (input, { correlationId, 
     return asProblem(result);
   }
   logger.info("logged in");
-  redirect(safeNext(input.next));
+  // An Admin lands on the admin Overview, a Student where they were going (story 174).
+  redirect(result.role === "admin" ? "/admin" : safeNext(input.next));
 });
 
 /** The address to confirm: the logged-in Student's, or the one just signed up with. */

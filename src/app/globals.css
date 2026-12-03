@@ -24,6 +24,7 @@
   --edge: #d2c4a8;
   --mark: #ffe27a;
   --shade: rgb(29 26 57 / 0.5);
+  --ink-edge: color-mix(in srgb, var(--ink) 60%, black);
 
   --brand: #6547e8;
   --brand-edge: #4329b8;
@@ -79,6 +80,7 @@
   --edge: #09070d;
   --mark: #6a5810;
   --shade: rgb(0 0 0 / 0.65);
+  --ink-edge: #8d8799;
   --brand: #9c87ff;
   --brand-edge: #6149cf;
   --on-brand: #1d1a39;
@@ -128,6 +130,7 @@
     --edge: #09070d;
     --mark: #6a5810;
     --shade: rgb(0 0 0 / 0.65);
+    --ink-edge: #8d8799;
     --brand: #9c87ff;
     --brand-edge: #6149cf;
     --on-brand: #1d1a39;
@@ -247,6 +250,26 @@
   --page-pad-wide: 3.5rem;
   --page-max: 73.75rem;
 
+  /* the light and dark switch (10.18) */
+  --switch-w: 4rem;
+  --switch-w-small: 3.625rem;
+  --switch-h: 2.25rem;
+  --switch-knob: 1.75rem;
+  --switch-icon: 1.0625rem;
+  --switch-travel: 1.75rem;
+  --switch-travel-small: 1.5rem;
+
+  /* the admin frame (13.1) */
+  --admin-top: 3.5rem;
+  --mark-size-admin: 1.5rem;
+  --admin-side: 15.25rem;
+  --admin-avatar: 2.125rem;
+  --admin-icon: 1.125rem;
+  /* room under a page for the phone's bottom bar (12.2, a large clearance) */
+  --bottom-room: 6.875rem;
+  --toast-max: 35rem;
+  --dialog-max: 32.5rem;
+
   /* movement (11.2) */
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -353,6 +376,9 @@
 
   --shadow-pop: 0 5px 0 var(--edge), 0 20px 50px var(--glow);
   --shadow-dialog: 0 8px 0 var(--edge), 0 30px 80px var(--glow-strong);
+  --shadow-sheet: 0 -10px 50px rgb(0 0 0 / 0.25);
+  --shadow-toast: 0 10px 30px rgb(0 0 0 / 0.28);
+  --shadow-inset-track: inset 0 3px 0 rgb(0 0 0 / 0.06);
 }
 
 /* 2.3: the Module context. A component reads --m, --m-edge, --m-soft, --m-ink and --on-m. */
@@ -493,6 +519,26 @@
   from {
     opacity: 0;
     transform: translateY(16px) scale(0.94);
+  }
+}
+
+/* 11.5: the theme spreads as a ripple from the switch (a view transition; the switch sets where). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: ripple 0.52s var(--ease);
+}
+
+@keyframes ripple {
+  from {
+    clip-path: circle(0 at var(--ripple-x, 50%) var(--ripple-y, 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--ripple-x, 50%) var(--ripple-y, 0));
   }
 }
 

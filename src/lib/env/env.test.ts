@@ -69,6 +69,16 @@ describe("parseEnv", () => {
     expect(namesRefused({ ...GOOD, SMTP_PASSWORD: "a-mail-password" })).toEqual(["SMTP_USER"]);
   });
 
+  it("reads the first Admin's three deploy values, and never refuses to start because of them", () => {
+    const values = {
+      FIRST_ADMIN_NAME: "Asha Admin",
+      FIRST_ADMIN_EMAIL: "not an email",
+      FIRST_ADMIN_PASSWORD: "short",
+    };
+    expect(parseEnv({ ...GOOD, ...values })).toMatchObject(values);
+    expect(parseEnv(GOOD).FIRST_ADMIN_EMAIL).toBeUndefined();
+  });
+
   it("names the wrong settings in its message, never their values", () => {
     expect(() => parseEnv({ ...GOOD, STORAGE_SECRET_ACCESS_KEY: "leak" })).toThrow(
       "Missing or wrong environment variables: STORAGE_SECRET_ACCESS_KEY",

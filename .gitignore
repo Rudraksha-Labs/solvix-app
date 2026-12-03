@@ -36,3 +36,6 @@ AGENTS.md
 # Caches
 .cache/
 .eslintcache
+
+# the e2e journeys keep the first Admin's local session here
+/playwright/.auth

@@ -31,6 +31,12 @@ const resetCodeMessage = z.strictObject({
   data: z.strictObject({ code: z.string().regex(/^\d{6}$/) }),
 });
 
+/** An invitation to be an Admin (ticket 08): a one-time code, kept only in the job and the email. */
+const adminInviteMessage = z.strictObject({
+  template: z.literal("admin-invite"),
+  data: z.strictObject({ code: z.string().regex(/^\d{6}$/) }),
+});
+
 const alreadyRegisteredMessage = z.strictObject({
   template: z.literal("already-registered"),
   data: z.strictObject({}),
@@ -42,6 +48,7 @@ export const mailMessageSchema = z.discriminatedUnion("template", [
   confirmCodeMessage,
   resetCodeMessage,
   alreadyRegisteredMessage,
+  adminInviteMessage,
 ]);
 
 export type MailMessage = z.output<typeof mailMessageSchema>;
@@ -106,6 +113,20 @@ function alreadyRegisteredMail(appUrl: string): RenderedMail {
   });
 }
 
+function adminInviteMail(code: string, appUrl: string): RenderedMail {
+  return renderLayout({
+    subject: `Your Solvix Admin invite code: ${code}`,
+    heading: "Join Solvix as an Admin",
+    paragraphs: [
+      `An Admin of Solvix invited you to help run it. Your one-time code is ${code}.`,
+      "Open the page below, type this email address and the code, then choose your own password. The code works once, for 48 hours.",
+      "If you were not expecting this, you can ignore this email: nothing happens without the code.",
+    ],
+    action: { label: "Join Solvix", url: new URL("/join-admin", appUrl).toString() },
+    footer: ALWAYS_SENT_TO_ADDRESS,
+  });
+}
+
 export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
   switch (message.template) {
     case "test":
@@ -125,5 +146,7 @@ export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
       return resetCodeMail(message.data.code);
     case "already-registered":
       return alreadyRegisteredMail(appUrl);
+    case "admin-invite":
+      return adminInviteMail(message.data.code, appUrl);
   }
 }

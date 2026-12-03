@@ -77,7 +77,10 @@ async function signedUp(email = newEmail()): Promise<{ email: string; code: stri
 
 async function loggedIn(email: string): Promise<RequestContext> {
   const context = browser();
-  expect(await accounts.logIn({ email, password: PASSWORD }, context)).toEqual({ ok: true });
+  expect(await accounts.logIn({ email, password: PASSWORD }, context)).toEqual({
+    ok: true,
+    role: "student",
+  });
   return context;
 }
 
@@ -332,10 +335,13 @@ describe("what is logged", () => {
 
 describe("starting a test (story 6: the check Attempts will call)", () => {
   it("is allowed once the email is confirmed", () => {
-    expect(mayStartTests({ confirmed: true })).toEqual({ ok: true });
+    expect(mayStartTests({ confirmed: true, role: "student" })).toEqual({ ok: true });
   });
 
   it("asks a Student who has not confirmed to confirm first", () => {
-    expect(mayStartTests({ confirmed: false })).toEqual({ ok: false, reason: "confirm-email" });
+    expect(mayStartTests({ confirmed: false, role: "student" })).toEqual({
+      ok: false,
+      reason: "confirm-email",
+    });
   });
 });

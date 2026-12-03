@@ -4,15 +4,16 @@
  *
  * - In a route handler file (`route.ts`), every exported HTTP method must be
  *   `export const GET = defineRoute(...)`.
- * - In a "use server" file, every export must be `export const name = defineAction(...)` or
- *   `defineFormAction(...)`.
+ * - In a "use server" file, every export must be `export const name = defineAction(...)`,
+ *   `defineFormAction(...)` or, in the admin area, `defineAdminAction(...)` (which wraps
+ *   defineFormAction with the admin guard).
  * - A "use server" directive inside a function (an inline server action) is refused: actions
  *   live in "use server" files, written with the helpers.
  */
 
 const HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 const ROUTE_HELPERS = new Set(["defineRoute"]);
-const ACTION_HELPERS = new Set(["defineAction", "defineFormAction"]);
+const ACTION_HELPERS = new Set(["defineAction", "defineFormAction", "defineAdminAction"]);
 const ROUTE_FILE = /(^|[\\/])route\.tsx?$/;
 
 /** @param {import("estree").Node | null | undefined} node */

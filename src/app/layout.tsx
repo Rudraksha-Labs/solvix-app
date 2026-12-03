@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
+import { chosenTheme } from "./_server/theme";
 import { FONT_VARIABLES } from "./fonts";
 import "./globals.css";
 
@@ -12,14 +13,16 @@ export const metadata: Metadata = {
 
 /**
  * Every page is drawn per request, so Next.js can put the proxy's nonce on its scripts (the
- * Content Security Policy allows no script without it).
+ * Content Security Policy allows no script without it). The theme chosen in this browser is set on
+ * <html> here, so a page is never drawn in the wrong theme first (story 46).
  */
 export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>): Promise<ReactNode> {
   await connection();
+  const theme = await chosenTheme();
   return (
-    <html lang="en" className={FONT_VARIABLES}>
+    <html lang="en" className={FONT_VARIABLES} data-theme={theme ?? undefined}>
       <body className="bg-paper text-ink min-h-dvh antialiased">{children}</body>
     </html>
   );

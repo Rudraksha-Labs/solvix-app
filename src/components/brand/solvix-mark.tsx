@@ -22,6 +22,25 @@ export function SolvixMark({ onDark = false }: Readonly<{ onDark?: boolean }>): 
   );
 }
 
+/**
+ * The mark on the admin side (design system 8.3; story 45): the same mark and word, then the word
+ * "Admin" in a small ink tag. A link to the admin Overview.
+ */
+export function SolvixAdminMark(): ReactNode {
+  return (
+    <Link
+      href="/admin"
+      className={styles["mark"]}
+      data-admin="true"
+      aria-label="Solvix Admin: Overview"
+    >
+      <MarkShapes />
+      <span>Solvix</span>
+      <b className={styles["admin"]}>Admin</b>
+    </Link>
+  );
+}
+
 /** The four shapes alone, drawn on a 32 by 32 box. Decoration: hidden from screen readers. */
 export function MarkShapes(): ReactNode {
   return (

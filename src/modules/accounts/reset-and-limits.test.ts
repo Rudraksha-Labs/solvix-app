@@ -92,7 +92,7 @@ async function student(email = newEmail()): Promise<string> {
 
 async function loggedIn(email: string, password = PASSWORD): Promise<RequestContext> {
   const context = browser();
-  expect(await accounts.logIn({ email, password }, context)).toEqual({ ok: true });
+  expect(await accounts.logIn({ email, password }, context)).toEqual({ ok: true, role: "student" });
   return context;
 }
 
