@@ -13,6 +13,7 @@
     "mail:test": "tsx --env-file-if-exists=.env.local src/bin/send-test-mail.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local src/bin/migrate.ts",
+    "format-kit": "node scripts/format-kit.mjs",
     "lint": "eslint --max-warnings=0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

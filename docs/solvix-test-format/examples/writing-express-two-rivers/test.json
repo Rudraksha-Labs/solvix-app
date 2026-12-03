@@ -1,0 +1,18 @@
+{
+  "format": 2,
+  "module": "writing",
+  "kind": "express",
+  "title": "Two rivers",
+  "minutes": 10,
+  "writing": {
+    "tasks": [
+      {
+        "task": 1,
+        "text": "The table compares two rivers. Write a short summary of the main similarities and differences.",
+        "image": "two-rivers-table.png",
+        "minWords": 50,
+        "modelAnswer": "The table compares the River Alba and the River Corin. The two rivers are similar in length, at 410 km and 395 km. However, they are used very differently. The Corin has eleven cities on its banks and carries transport, while the Alba passes only three cities and is not used for transport at all."
+      }
+    ]
+  }
+}

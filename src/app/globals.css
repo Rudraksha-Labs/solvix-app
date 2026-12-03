@@ -322,6 +322,8 @@
   --set-control-w: 27.5rem;
   --set-number-w: 4.5rem;
   --set-narrow-w: 7rem;
+  /* the Question Bank's format page: reading text at most 70 characters wide (13.2) */
+  --bank-prose-w: 70ch;
   /* room under a page for the phone's bottom bar (12.2, a large clearance) */
   --bottom-room: 6.875rem;
   --toast-max: 35rem;

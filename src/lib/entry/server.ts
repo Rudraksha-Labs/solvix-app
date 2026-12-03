@@ -4,3 +4,5 @@ export { defineAction, defineFormAction } from "./action";
 export type { ActionContext, ActionResult, FormState } from "./action";
 export { DEFAULT_MAX_BODY_BYTES, defineRoute, noInput } from "./route";
 export type { RouteContext, RouteHandler, RouteInput, RouteSchemas } from "./route";
+export { defineUploadRoute, readBodyUpTo, UPLOAD_ROUTES_PREFIX } from "./upload";
+export type { UploadInput, UploadSchemas } from "./upload";

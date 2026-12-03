@@ -6,6 +6,7 @@ import type { z } from "zod";
 import type { EntrySchema, Form } from "@/lib/entry";
 import { defineFormAction, type ActionContext, type FormState } from "@/lib/entry/server";
 import type { AccountUser } from "@/modules/accounts";
+import type { Uploader } from "@/modules/files";
 
 import { currentUser } from "./accounts";
 
@@ -44,4 +45,13 @@ export function defineAdminAction<S extends EntrySchema, R>(
     }
     return handler(input, { ...context, admin });
   });
+}
+
+/**
+ * The Admin asking, for a route handler (ticket 17's uploads and downloads): null for anyone
+ * else, which the route answers with "not found", as the admin pages do.
+ */
+export async function adminForRoute(): Promise<Uploader | null> {
+  const user = await currentUser();
+  return user?.role === "admin" ? { userId: user.id, role: "admin" } : null;
 }

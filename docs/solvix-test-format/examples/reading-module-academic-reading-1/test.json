@@ -1,0 +1,425 @@
+{
+  "format": 2,
+  "module": "reading",
+  "kind": "module",
+  "title": "Academic Reading 1",
+  "minutes": 60,
+  "reading": {
+    "passages": [
+      {
+        "title": "How the bicycle changed the city",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "When the modern bicycle appeared in the 1880s, with two wheels of equal size and a chain to drive the rear one, it was first treated as a toy for the wealthy. Within fifteen years it had become the most common vehicle on the streets of many European towns, and the towns themselves had begun to change around it."
+          },
+          {
+            "letter": "B",
+            "text": "The first change was underfoot. Early cyclists found cobbled streets painful and muddy lanes dangerous, and they organised themselves into clubs that pressed local councils for smooth surfaces. Much of the paving later used by motor cars was laid in response to these campaigns, years before cars were common."
+          },
+          {
+            "letter": "C",
+            "text": "The second change was in distance. A worker on foot could reasonably live two or three kilometres from a factory. A worker on a bicycle could live ten kilometres away, where rents were lower and houses had gardens. Builders noticed, and new districts grew along the routes that cyclists already used."
+          },
+          {
+            "letter": "D",
+            "text": "There were social effects too. For many women the bicycle offered a way to travel without a companion, and it made heavy, restrictive clothing impractical. Newspapers of the time argued fiercely about whether this was progress, but dressmakers quietly began selling lighter skirts and divided garments."
+          },
+          {
+            "letter": "E",
+            "text": "The bicycle's dominance was short. By the 1920s cheaper cars and expanding tram networks had pushed cyclists to the edge of the road, and planners began designing streets around engines. In most cities the bicycle would not be taken seriously as transport again for half a century."
+          },
+          {
+            "letter": "F",
+            "text": "Its recent return has followed a familiar pattern. Once again campaigners have asked for safer surfaces and protected lanes, and once again housing has followed the routes. What has changed is the reason given: where early cyclists spoke of freedom, modern planners speak of clean air and crowded roads."
+          }
+        ],
+        "groups": [
+          {
+            "type": "matching_headings",
+            "instruction": "The passage has six paragraphs, A to F. Choose the correct heading for each paragraph from the list of headings.",
+            "headings": [
+              {
+                "id": "i",
+                "text": "A short period of success"
+              },
+              {
+                "id": "ii",
+                "text": "Roads improved for a new kind of traveller"
+              },
+              {
+                "id": "iii",
+                "text": "From luxury to everyday transport"
+              },
+              {
+                "id": "iv",
+                "text": "The cost of building a bicycle"
+              },
+              {
+                "id": "v",
+                "text": "Homes move further from work"
+              },
+              {
+                "id": "vi",
+                "text": "An old story with a new argument"
+              },
+              {
+                "id": "vii",
+                "text": "Changes in dress and independence"
+              },
+              {
+                "id": "viii",
+                "text": "Why trams were faster"
+              }
+            ],
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "Paragraph A",
+                "answers": [
+                  "iii"
+                ],
+                "explanation": "A describes the bicycle going from \"a toy for the wealthy\" to the most common vehicle.",
+                "source": "A"
+              },
+              {
+                "number": 2,
+                "prompt": "Paragraph B",
+                "answers": [
+                  "ii"
+                ],
+                "explanation": "B is about cyclists pressing councils for smooth surfaces.",
+                "source": "B"
+              },
+              {
+                "number": 3,
+                "prompt": "Paragraph C",
+                "answers": [
+                  "v"
+                ],
+                "explanation": "C explains workers living ten kilometres away and new districts growing.",
+                "source": "C"
+              },
+              {
+                "number": 4,
+                "prompt": "Paragraph D",
+                "answers": [
+                  "vii"
+                ],
+                "explanation": "D covers women travelling alone and lighter clothing.",
+                "source": "D"
+              },
+              {
+                "number": 5,
+                "prompt": "Paragraph E",
+                "answers": [
+                  "i"
+                ],
+                "explanation": "E begins \"The bicycle's dominance was short\".",
+                "source": "E"
+              },
+              {
+                "number": 6,
+                "prompt": "Paragraph F",
+                "answers": [
+                  "vi"
+                ],
+                "explanation": "F says the return follows a familiar pattern but the reason given has changed.",
+                "source": "F"
+              }
+            ]
+          },
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B, C or D.",
+            "questions": [
+              {
+                "number": 7,
+                "prompt": "According to the passage, smooth road surfaces were first demanded by",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "car manufacturers."
+                  },
+                  {
+                    "id": "B",
+                    "text": "local councils.",
+                    "whyNot": "The councils received the requests for smooth roads; the cyclists' clubs made them."
+                  },
+                  {
+                    "id": "C",
+                    "text": "cycling clubs."
+                  },
+                  {
+                    "id": "D",
+                    "text": "factory owners."
+                  }
+                ],
+                "answers": [
+                  "C"
+                ],
+                "explanation": "Paragraph B: cyclists \"organised themselves into clubs that pressed local councils\".",
+                "source": "B"
+              },
+              {
+                "number": 8,
+                "prompt": "New housing districts tended to be built",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "close to factories."
+                  },
+                  {
+                    "id": "B",
+                    "text": "along routes cyclists used."
+                  },
+                  {
+                    "id": "C",
+                    "text": "beside tram lines."
+                  },
+                  {
+                    "id": "D",
+                    "text": "in the centre of towns."
+                  }
+                ],
+                "answers": [
+                  "B"
+                ],
+                "explanation": "Paragraph C: \"new districts grew along the routes that cyclists already used\".",
+                "source": "C"
+              },
+              {
+                "number": 9,
+                "prompt": "What does the writer say about newspapers at the time?",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "They ignored women cyclists."
+                  },
+                  {
+                    "id": "B",
+                    "text": "They sold lighter clothing."
+                  },
+                  {
+                    "id": "C",
+                    "text": "They disagreed about the changes."
+                  },
+                  {
+                    "id": "D",
+                    "text": "They supported the cycling clubs."
+                  }
+                ],
+                "answers": [
+                  "C"
+                ],
+                "explanation": "Paragraph D: newspapers \"argued fiercely about whether this was progress\".",
+                "source": "D"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "instruction": "Complete the summary below. Choose ONE WORD ONLY from the passage for each answer.",
+            "wordLimit": 1,
+            "text": "By the 1920s, cheaper cars and growing {10} networks had moved cyclists to the side of the road, and streets were designed around {11}. Today's planners support cycling because of clean {12} and crowded roads, where early cyclists talked about {13}.",
+            "questions": [
+              {
+                "number": 10,
+                "answers": [
+                  "tram"
+                ],
+                "explanation": "Paragraph E: \"expanding tram networks\".",
+                "source": "E"
+              },
+              {
+                "number": 11,
+                "answers": [
+                  "engines"
+                ],
+                "explanation": "Paragraph E: \"designing streets around engines\".",
+                "source": "E"
+              },
+              {
+                "number": 12,
+                "answers": [
+                  "air"
+                ],
+                "explanation": "Paragraph F: \"clean air and crowded roads\".",
+                "source": "F"
+              },
+              {
+                "number": 13,
+                "answers": [
+                  "freedom"
+                ],
+                "explanation": "Paragraph F: \"early cyclists spoke of freedom\".",
+                "source": "F"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Why we remember songs",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "Most people can sing along to a song they have not heard for years, yet struggle to recall a phone number they used last month. Researchers who study memory believe the difference lies partly in how music is stored: a melody, a rhythm and the words arrive together, and each helps the brain find the others."
+          },
+          {
+            "letter": "B",
+            "text": "Rhythm appears to matter most. When the same words were read aloud to volunteers either as plain speech or with a steady beat, the group who heard the beat recalled almost twice as many lines a week later. Melody helped too, but only when it was simple and repeated."
+          },
+          {
+            "letter": "C",
+            "text": "Teachers have long used songs to help young children learn the alphabet and numbers. Some now argue that adults learning a second language could benefit in the same way, although studies with adult learners are still few and their results are mixed."
+          },
+          {
+            "letter": "D",
+            "text": "Not every effect is helpful. A song can become stuck, playing over and over without being wanted. Psychologists call this an earworm, and surveys suggest that most people experience one at least once a week, often after hearing a tune only briefly."
+          }
+        ],
+        "groups": [
+          {
+            "type": "yes_no_not_given",
+            "instruction": "Do the following statements agree with the claims of the writer? Choose YES, NO or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 14,
+                "prompt": "Songs are easier to remember than phone numbers for most people.",
+                "answers": [
+                  "YES"
+                ],
+                "explanation": "Paragraph A says most people can sing a song they have not heard for years yet struggle with a recent phone number.",
+                "source": "A"
+              },
+              {
+                "number": 15,
+                "prompt": "Complicated melodies help memory more than simple ones.",
+                "answers": [
+                  "NO"
+                ],
+                "explanation": "Paragraph B says melody helped only when it was simple and repeated.",
+                "source": "B"
+              },
+              {
+                "number": 16,
+                "prompt": "Children remember songs better than adults do.",
+                "answers": [
+                  "NOT GIVEN"
+                ],
+                "explanation": "The passage compares learners but never says which age group remembers songs better.",
+                "source": "C"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "wordLimit": 1,
+            "instruction": "Complete the sentences. Choose ONE WORD ONLY from the passage for each answer.",
+            "questions": [
+              {
+                "number": 17,
+                "prompt": "In the study, words read with a ____ were remembered best.",
+                "answers": [
+                  "beat"
+                ],
+                "explanation": "Paragraph B: the group who heard the beat recalled almost twice as many lines.",
+                "source": "B"
+              },
+              {
+                "number": 18,
+                "prompt": "A song that keeps playing in the mind is called an ____.",
+                "answers": [
+                  "earworm"
+                ],
+                "explanation": "Paragraph D: psychologists call this an earworm.",
+                "source": "D"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "The quiet return of the night train",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "For much of the last thirty years, overnight passenger trains in Europe were closed one route at a time. Cheap flights were faster on paper, and the sleeping cars were expensive to staff and maintain."
+          },
+          {
+            "letter": "B",
+            "text": "Since around 2020 several operators have reopened routes, often with new carriages that offer small private cabins as well as cheaper shared compartments. Bookings on some lines have been strong enough for extra services to be added in the summer months."
+          },
+          {
+            "letter": "C",
+            "text": "Supporters point to the time saved: a traveller who boards in the evening arrives in the city centre the next morning, without the journey to and from an airport. Critics reply that tickets are still too expensive for many families, and that delays on long routes are common."
+          }
+        ],
+        "groups": [
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B, C or D.",
+            "questions": [
+              {
+                "number": 19,
+                "prompt": "According to the writer, night trains were closed mainly because",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "passengers disliked sleeping on trains."
+                  },
+                  {
+                    "id": "B",
+                    "text": "they were costly to run and flights seemed quicker."
+                  },
+                  {
+                    "id": "C",
+                    "text": "the carriages were too old to repair."
+                  },
+                  {
+                    "id": "D",
+                    "text": "governments stopped paying for them."
+                  }
+                ],
+                "answers": [
+                  "B"
+                ],
+                "explanation": "Paragraph A gives cheap, faster-seeming flights and the cost of staffing and maintaining sleeping cars.",
+                "source": "A"
+              }
+            ]
+          },
+          {
+            "type": "true_false_not_given",
+            "instruction": "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 20,
+                "prompt": "Some new night trains offer private cabins.",
+                "answers": [
+                  "TRUE"
+                ],
+                "explanation": "Paragraph B: new carriages offer small private cabins.",
+                "source": "B"
+              },
+              {
+                "number": 21,
+                "prompt": "Night trains are now cheaper than flying for families.",
+                "answers": [
+                  "FALSE"
+                ],
+                "explanation": "Paragraph C: critics say tickets are still too expensive for many families.",
+                "source": "C",
+                "whyNot": {
+                  "TRUE": "The passage says tickets are still too expensive for many families, so it does not say they are cheaper.",
+                  "NOT GIVEN": "Paragraph C does say something about the price for families."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

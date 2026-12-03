@@ -1,0 +1,101 @@
+{
+  "format": 2,
+  "module": "reading",
+  "kind": "express",
+  "title": "Rooftop gardens",
+  "minutes": 5,
+  "reading": {
+    "passages": [
+      {
+        "title": "The return of the rooftop garden",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "In many fast-growing cities, flat concrete roofs were used for decades only for water tanks and drying clothes. Over the last ten years, a growing number of households have begun turning these spaces into small vegetable gardens, often using recycled containers and soil carried up by hand."
+          },
+          {
+            "letter": "B",
+            "text": "Supporters say that a planted roof lowers the temperature of the rooms beneath it during the hottest months. Early measurements suggest a difference of two to three degrees, although researchers warn that the result depends heavily on the depth of the soil and the kind of plants grown."
+          },
+          {
+            "letter": "C",
+            "text": "Rising food prices have also played a part. Families who grow leafy greens and tomatoes report spending noticeably less at local markets in the growing season, and some now sell what they cannot eat to their neighbours."
+          },
+          {
+            "letter": "D",
+            "text": "Not everyone is convinced. Engineers point out that older buildings were never designed to carry the weight of wet soil, and that a badly sealed roof may leak. Several city councils offer a free inspection before a garden is built, but few residents have taken it up."
+          },
+          {
+            "letter": "E",
+            "text": "Schools have become some of the strongest supporters. Teachers say that pupils who plant and harvest crops show more interest in science lessons, and a number of schools now include rooftop gardening in the weekly timetable."
+          }
+        ],
+        "groups": [
+          {
+            "type": "true_false_not_given",
+            "instruction": "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "Flat roofs in growing cities used to have very few uses.",
+                "answers": [
+                  "TRUE"
+                ],
+                "explanation": "Paragraph A says roofs were used \"only for water tanks and drying clothes\".",
+                "source": "A"
+              },
+              {
+                "number": 2,
+                "prompt": "A planted roof always cools the rooms below by three degrees.",
+                "answers": [
+                  "FALSE"
+                ],
+                "explanation": "Paragraph B gives \"two to three degrees\" and says the result depends on the soil and plants, so it is not always three.",
+                "source": "B",
+                "whyNot": {
+                  "TRUE": "The passage says two to three degrees and that it depends on the soil and plants, so not always three.",
+                  "NOT GIVEN": "Paragraph B does give a figure for the cooling, so the information is given."
+                }
+              },
+              {
+                "number": 3,
+                "prompt": "Most rooftop gardeners use soil bought from garden shops.",
+                "answers": [
+                  "NOT GIVEN"
+                ],
+                "explanation": "The passage says soil is carried up by hand but never says where it comes from.",
+                "source": "A"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "instruction": "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+            "wordLimit": 2,
+            "questions": [
+              {
+                "number": 4,
+                "prompt": "Some families sell their extra vegetables to their ____.",
+                "answers": [
+                  "neighbours",
+                  "neighbors"
+                ],
+                "explanation": "Paragraph C: they \"sell what they cannot eat to their neighbours\".",
+                "source": "C"
+              },
+              {
+                "number": 5,
+                "prompt": "Before a garden is built, some councils will carry out a free ____.",
+                "answers": [
+                  "inspection"
+                ],
+                "explanation": "Paragraph D: \"Several city councils offer a free inspection\".",
+                "source": "D"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

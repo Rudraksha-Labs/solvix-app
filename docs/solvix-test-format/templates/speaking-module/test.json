@@ -1,0 +1,96 @@
+{
+  "format": 2,
+  "module": "speaking",
+  "kind": "module",
+  "title": "WRITE THE TEST TITLE HERE",
+  "minutes": 15,
+  "speaking": {
+    "parts": [
+      {
+        "part": 1,
+        "questions": [
+          {
+            "text": "WRITE THE EXAMINER'S QUESTION 1",
+            "recording": {
+              "audio": "part-1-question-1.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER, OR DELETE THIS LINE"
+          },
+          {
+            "text": "WRITE THE EXAMINER'S QUESTION 2",
+            "recording": {
+              "audio": "part-1-question-2.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER, OR DELETE THIS LINE"
+          },
+          {
+            "text": "WRITE THE EXAMINER'S QUESTION 3",
+            "recording": {
+              "audio": "part-1-question-3.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER, OR DELETE THIS LINE"
+          },
+          {
+            "text": "WRITE THE EXAMINER'S QUESTION 4",
+            "recording": {
+              "audio": "part-1-question-4.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER, OR DELETE THIS LINE"
+          }
+        ]
+      },
+      {
+        "part": 2,
+        "cueCard": {
+          "topic": "WRITE THE TOPIC, FOR EXAMPLE: Describe a place you like to visit",
+          "points": [
+            "WRITE POINT 1 (where it is)",
+            "WRITE POINT 2",
+            "WRITE POINT 3"
+          ],
+          "closing": "WRITE THE CLOSING LINE, FOR EXAMPLE: and explain why you like it"
+        },
+        "prepSeconds": 60,
+        "talkSeconds": 120,
+        "recording": {
+          "audio": "part-2-instructions.mp3"
+        },
+        "followUp": "OPTIONAL: ONE ROUNDING-OFF QUESTION, OR DELETE THIS LINE",
+        "modelAnswer": "WRITE A GOOD TWO-MINUTE TALK HERE"
+      },
+      {
+        "part": 3,
+        "questions": [
+          {
+            "text": "WRITE DISCUSSION QUESTION 1",
+            "recording": {
+              "audio": "part-3-question-1.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER"
+          },
+          {
+            "text": "WRITE DISCUSSION QUESTION 2",
+            "recording": {
+              "audio": "part-3-question-2.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER"
+          },
+          {
+            "text": "WRITE DISCUSSION QUESTION 3",
+            "recording": {
+              "audio": "part-3-question-3.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER"
+          },
+          {
+            "text": "WRITE DISCUSSION QUESTION 4",
+            "recording": {
+              "audio": "part-3-question-4.mp3"
+            },
+            "modelAnswer": "OPTIONAL: A GOOD ANSWER"
+          }
+        ]
+      }
+    ]
+  }
+}

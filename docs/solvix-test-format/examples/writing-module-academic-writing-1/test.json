@@ -1,0 +1,24 @@
+{
+  "format": 2,
+  "module": "writing",
+  "kind": "module",
+  "title": "Academic Writing 1",
+  "minutes": 60,
+  "writing": {
+    "tasks": [
+      {
+        "task": 1,
+        "text": "The chart shows the percentage of households with internet access in three districts in 2010, 2015 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+        "image": "internet-access-chart.png",
+        "minWords": 150,
+        "modelAnswer": "The bar chart compares the share of households with internet access in Northfield, Lakeside and Hillview in 2010, 2015 and 2020.\n\nOverall, access rose in all three districts over the decade. Northfield saw the largest growth and finished highest, while Hillview started far behind but had almost caught up with Lakeside by 2020.\n\nIn 2010 Lakeside led with 35% of households online, compared with 22% in Northfield and only 9% in Hillview. By 2015 Northfield had more than doubled to 48%, just below Lakeside's 52%, whereas Hillview had reached 20%.\n\nThe final five years brought the sharpest changes. Northfield climbed to 81%, overtaking Lakeside, which grew more slowly to 64%. Hillview nearly tripled to 58%, narrowing the gap with Lakeside to six percentage points."
+      },
+      {
+        "task": 2,
+        "text": "Some people think that young people should be encouraged to leave their home town to study or work. Others believe it is better for them to stay close to their families. Discuss both views and give your own opinion.",
+        "minWords": 250,
+        "modelAnswer": "Whether young adults should move away for study or work, or remain near their families, is a question many households face. Both choices have clear benefits, but I believe that a period away from home is valuable for most young people.\n\nThose who favour staying point first to support. A young person living with or near relatives pays less for housing and food, and has help in difficult moments. Families benefit too, since grown children can care for ageing parents. In communities where this is expected, leaving may weaken ties that took generations to build.\n\nOn the other hand, moving away teaches things that are hard to learn at home. A student who must manage rent, cooking and deadlines alone becomes independent quickly. Larger cities and other countries also offer courses and jobs that a small town cannot, and meeting people from different backgrounds widens a young person's view of what is possible.\n\nIn my opinion, the strongest argument is that leaving does not have to be permanent. Many people study or work elsewhere for a few years and then return with skills, savings and experience that benefit their home town more than if they had never left. Regular contact is also far easier today than it once was.\n\nIn conclusion, although staying offers security and keeps families close, I think young people should be encouraged to spend some time away, provided they keep strong links with home."
+      }
+    ]
+  }
+}

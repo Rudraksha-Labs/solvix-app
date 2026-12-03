@@ -9,6 +9,7 @@ const ACTIONS = "src/app/(student)/settings/actions.ts";
 tester.run("entry-points", entryPoints, {
   valid: [
     { filename: ROUTE, code: "export const GET = defineRoute(schemas, handler);" },
+    { filename: ROUTE, code: "export const POST = defineUploadRoute(schemas, handler);" },
     {
       filename: ROUTE,
       code: "export const POST = defineRoute(schemas, handler); export const dynamic = 'force-dynamic';",

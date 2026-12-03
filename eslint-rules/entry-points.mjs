@@ -3,7 +3,8 @@
  * can be added without a Zod schema.
  *
  * - In a route handler file (`route.ts`), every exported HTTP method must be
- *   `export const GET = defineRoute(...)`.
+ *   `export const GET = defineRoute(...)`, or `defineUploadRoute(...)` for a route whose body is
+ *   a file.
  * - In a "use server" file, every export must be `export const name = defineAction(...)`,
  *   `defineFormAction(...)` or, in the admin area, `defineAdminAction(...)` (which wraps
  *   defineFormAction with the admin guard), or on the Student side `defineStudentAction(...)`
@@ -13,7 +14,7 @@
  */
 
 const HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
-const ROUTE_HELPERS = new Set(["defineRoute"]);
+const ROUTE_HELPERS = new Set(["defineRoute", "defineUploadRoute"]);
 const ACTION_HELPERS = new Set([
   "defineAction",
   "defineFormAction",

@@ -1,0 +1,18 @@
+{
+  "format": 2,
+  "module": "writing",
+  "kind": "express",
+  "title": "WRITE THE TEST TITLE HERE",
+  "minutes": 10,
+  "writing": {
+    "tasks": [
+      {
+        "task": 1,
+        "text": "WRITE THE TASK EXACTLY AS THE STUDENT READS IT",
+        "minWords": 50,
+        "modelAnswer": "WRITE THE MODEL ANSWER HERE. SEPARATE PARAGRAPHS WITH \\n\\n.",
+        "image": "task-1-chart.png"
+      }
+    ]
+  }
+}

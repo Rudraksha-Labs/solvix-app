@@ -55,8 +55,13 @@ export const ADMIN_MENU: readonly AdminMenuItem[] = [
   { id: "admins", href: "/admin/admins", label: "Admins", short: "Admins", phone: false },
 ];
 
-/** Admin pages for one record, below a menu item's page: their address with its [id]. */
-export const ADMIN_RECORD_ROUTES: readonly string[] = ["/admin/consultancies/[id]"];
+/** Admin pages below a menu item's page: one record (its address with its [id]) or a step. */
+export const ADMIN_RECORD_ROUTES: readonly string[] = [
+  "/admin/consultancies/[id]",
+  "/admin/tests/import",
+  "/admin/tests/format",
+  "/admin/tests/[id]",
+];
 
 /** Every admin address with a page (tests/admin-guard.test.ts keeps it true). */
 export const ADMIN_ROUTES: readonly string[] = [

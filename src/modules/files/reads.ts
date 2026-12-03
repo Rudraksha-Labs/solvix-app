@@ -65,3 +65,20 @@ export async function readAddress(
 export function uploaderOrAdmin(reader: Uploader): (file: FileFacts) => boolean {
   return (file) => reader.role === "admin" || file.uploadedBy === reader.userId;
 }
+
+/**
+ * Forgets a kept file that was never attached (ticket 17: a Test refused part way through its
+ * import keeps nothing): its object and its record. An attached file is never discarded.
+ */
+export async function discardFile(
+  db: Executor,
+  storage: FileStorage,
+  fileId: string,
+): Promise<boolean> {
+  const row = await rowById(db, fileId);
+  const file = row === null ? null : storedOf(row);
+  if (file === null || file.facts.attached) return false;
+  await storage.remove([file.key]);
+  await db.delete(files).where(and(eq(files.id, fileId), isNull(files.attachedAt)));
+  return true;
+}

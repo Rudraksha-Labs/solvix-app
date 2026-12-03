@@ -1,0 +1,75 @@
+{
+  "format": 2,
+  "module": "speaking",
+  "kind": "module",
+  "title": "Hometown and travel",
+  "minutes": 14,
+  "speaking": {
+    "parts": [
+      {
+        "part": 1,
+        "questions": [
+          {
+            "text": "Where is your hometown?",
+            "recording": {
+              "audio": "part-1-question-1.mp3"
+            },
+            "modelAnswer": "I'm from Pokhara, a city in western Nepal beside Phewa Lake. It's best known for its views of the mountains, especially Machhapuchhre."
+          },
+          {
+            "text": "What do you like most about living there?",
+            "recording": {
+              "audio": "part-1-question-2.mp3"
+            },
+            "modelAnswer": "Mostly the pace of life. It's busy enough to have everything I need, but I can still walk by the lake in the evening and feel relaxed."
+          },
+          {
+            "text": "Has your hometown changed much in recent years?",
+            "recording": {
+              "audio": "part-1-question-3.mp3"
+            },
+            "modelAnswer": "Quite a lot. There are many more hotels and cafés now because of tourism, and the roads are much busier than when I was a child."
+          }
+        ]
+      },
+      {
+        "part": 2,
+        "cueCard": {
+          "topic": "Describe a journey you remember well.",
+          "points": [
+            "where you went",
+            "how you travelled",
+            "who you were with"
+          ],
+          "closing": "and explain why you remember this journey well."
+        },
+        "prepSeconds": 60,
+        "talkSeconds": 120,
+        "recording": {
+          "audio": "part-2-instructions.mp3"
+        },
+        "followUp": "Would you like to make that journey again?",
+        "modelAnswer": "I'd like to talk about a bus journey I made from Kathmandu to Pokhara with my cousins about three years ago. We left very early in the morning because the road gets crowded later in the day..."
+      },
+      {
+        "part": 3,
+        "questions": [
+          {
+            "text": "Why do you think people enjoy travelling to new places?",
+            "recording": {
+              "audio": "part-3-question-1.mp3"
+            },
+            "modelAnswer": "I think the main reason is curiosity. Seeing how other people live, eat and work gives us a fresh way of looking at our own lives."
+          },
+          {
+            "text": "How has travel changed compared with your parents' generation?",
+            "recording": {
+              "audio": "part-3-question-2.mp3"
+            },
+            "modelAnswer": "It has become far easier. My parents rarely left their district, while young people now travel for study and work as a matter of course."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,365 @@
+{
+  "format": 2,
+  "module": "listening",
+  "kind": "module",
+  "title": "WRITE THE TEST TITLE HERE",
+  "minutes": 40,
+  "listening": {
+    "checkMinutes": 2,
+    "parts": [
+      {
+        "recording": {
+          "audio": "part-1.mp3"
+        },
+        "groups": [
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B or C.",
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "WRITE THE QUESTION HERE",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "WRITE OPTION A"
+                  },
+                  {
+                    "id": "B",
+                    "text": "WRITE OPTION B"
+                  },
+                  {
+                    "id": "C",
+                    "text": "WRITE OPTION C"
+                  }
+                ],
+                "answers": [
+                  "A"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "0:30"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.",
+            "questions": [
+              {
+                "number": 2,
+                "prompt": "WRITE THE SENTENCE WITH ITS GAP AS ____ HERE",
+                "answers": [
+                  "ANSWER",
+                  "OTHER SPELLING"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "0:30"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+            "text": "WRITE THE NOTES HERE: {3}.",
+            "questions": [
+              {
+                "number": 3,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "0:30"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-2.mp3"
+        },
+        "groups": [
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B or C.",
+            "questions": [
+              {
+                "number": 4,
+                "prompt": "WRITE THE QUESTION HERE",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "WRITE OPTION A"
+                  },
+                  {
+                    "id": "B",
+                    "text": "WRITE OPTION B"
+                  },
+                  {
+                    "id": "C",
+                    "text": "WRITE OPTION C"
+                  }
+                ],
+                "answers": [
+                  "A"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "0:30"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.",
+            "questions": [
+              {
+                "number": 5,
+                "prompt": "WRITE THE SENTENCE WITH ITS GAP AS ____ HERE",
+                "answers": [
+                  "ANSWER",
+                  "OTHER SPELLING"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "0:30"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+            "text": "WRITE THE NOTES HERE: {6}.",
+            "questions": [
+              {
+                "number": 6,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "0:30"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-3.mp3"
+        },
+        "groups": [
+          {
+            "type": "map_labelling",
+            "image": "part-3-map.png",
+            "instruction": "Label the map below. Write the correct letter, A to G.",
+            "optionsReusable": false,
+            "options": [
+              {
+                "id": "A"
+              },
+              {
+                "id": "B"
+              },
+              {
+                "id": "C"
+              },
+              {
+                "id": "D"
+              },
+              {
+                "id": "E"
+              },
+              {
+                "id": "F"
+              },
+              {
+                "id": "G"
+              }
+            ],
+            "questions": [
+              {
+                "number": 7,
+                "prompt": "WRITE THE PLACE, FOR EXAMPLE: Café",
+                "answers": [
+                  "C"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "1:10"
+              },
+              {
+                "number": 8,
+                "prompt": "WRITE THE PLACE",
+                "answers": [
+                  "F"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "1:40"
+              }
+            ]
+          },
+          {
+            "type": "matching_features",
+            "instruction": "What does the speaker say about each place? Choose the correct letter, A to D.",
+            "optionsReusable": true,
+            "options": [
+              {
+                "id": "A",
+                "text": "WRITE COMMENT A"
+              },
+              {
+                "id": "B",
+                "text": "WRITE COMMENT B"
+              },
+              {
+                "id": "C",
+                "text": "WRITE COMMENT C"
+              },
+              {
+                "id": "D",
+                "text": "WRITE COMMENT D"
+              }
+            ],
+            "questions": [
+              {
+                "number": 9,
+                "prompt": "WRITE THE PLACE OR PERSON",
+                "answers": [
+                  "B"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "2:15"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-4.mp3"
+        },
+        "groups": [
+          {
+            "type": "table_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the table below. Write NO MORE THAN TWO WORDS for each answer.",
+            "table": {
+              "head": [
+                "WRITE COLUMN 1",
+                "WRITE COLUMN 2"
+              ],
+              "rows": [
+                [
+                  "WRITE A CELL",
+                  "{10}"
+                ]
+              ]
+            },
+            "questions": [
+              {
+                "number": 10,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "0:45"
+              }
+            ]
+          },
+          {
+            "type": "flow_chart_completion",
+            "wordLimit": 1,
+            "instruction": "Complete the flow chart. Write ONE WORD ONLY for each answer.",
+            "steps": [
+              "WRITE STEP 1 WITH A GAP {11}",
+              "WRITE STEP 2"
+            ],
+            "questions": [
+              {
+                "number": 11,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "1:30"
+              }
+            ]
+          },
+          {
+            "type": "multiple_choice",
+            "choose": 2,
+            "instruction": "Choose TWO letters, A to E.",
+            "questions": [
+              {
+                "number": 12,
+                "prompt": "WRITE THE QUESTION (IT USES NUMBERS 12 AND 13)",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "WRITE OPTION A"
+                  },
+                  {
+                    "id": "B",
+                    "text": "WRITE OPTION B"
+                  },
+                  {
+                    "id": "C",
+                    "text": "WRITE OPTION C"
+                  },
+                  {
+                    "id": "D",
+                    "text": "WRITE OPTION D"
+                  },
+                  {
+                    "id": "E",
+                    "text": "WRITE OPTION E"
+                  }
+                ],
+                "answers": [
+                  "A",
+                  "E"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "2:20"
+              }
+            ]
+          },
+          {
+            "type": "diagram_label_completion",
+            "wordLimit": 2,
+            "image": "part-4-diagram.png",
+            "instruction": "Label the diagram. Write NO MORE THAN TWO WORDS for each answer.",
+            "questions": [
+              {
+                "number": 14,
+                "prompt": "Label 14",
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "3:05"
+              }
+            ]
+          },
+          {
+            "type": "short_answer",
+            "wordLimit": 3,
+            "instruction": "Answer the questions. Write NO MORE THAN THREE WORDS AND/OR A NUMBER for each answer.",
+            "questions": [
+              {
+                "number": 15,
+                "prompt": "WRITE THE QUESTION HERE",
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "4:00"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

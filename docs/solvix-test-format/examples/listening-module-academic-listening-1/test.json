@@ -1,0 +1,175 @@
+{
+  "format": 2,
+  "module": "listening",
+  "kind": "module",
+  "title": "Academic Listening 1",
+  "minutes": 40,
+  "listening": {
+    "checkMinutes": 2,
+    "parts": [
+      {
+        "recording": {
+          "audio": "part-1.mp3"
+        },
+        "groups": [
+          {
+            "type": "summary_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the booking form. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+            "text": "Room booked: the {1} room. Day: {2}. Number of people: {3}.",
+            "questions": [
+              {
+                "number": 1,
+                "answers": [
+                  "garden"
+                ],
+                "source": "0:35",
+                "explanation": "The caller asks for \"the garden room, the one with the big windows\"."
+              },
+              {
+                "number": 2,
+                "answers": [
+                  "Saturday"
+                ],
+                "source": "0:58",
+                "explanation": "\"Saturday would suit us best.\""
+              },
+              {
+                "number": 3,
+                "answers": [
+                  "12",
+                  "twelve"
+                ],
+                "source": "1:20",
+                "explanation": "\"There will be twelve of us.\""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "youtube": "REPLACE_WITH_VIDEO_ID"
+        },
+        "groups": [
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B or C.",
+            "questions": [
+              {
+                "number": 4,
+                "prompt": "The museum's newest gallery is about",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "local history."
+                  },
+                  {
+                    "id": "B",
+                    "text": "modern art."
+                  },
+                  {
+                    "id": "C",
+                    "text": "natural science."
+                  }
+                ],
+                "answers": [
+                  "C"
+                ],
+                "explanation": "The guide says the science gallery \"opened only last month\".",
+                "source": "0:40"
+              },
+              {
+                "number": 5,
+                "prompt": "Visitors should leave large bags",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "at the entrance desk."
+                  },
+                  {
+                    "id": "B",
+                    "text": "in the café."
+                  },
+                  {
+                    "id": "C",
+                    "text": "in the car park."
+                  }
+                ],
+                "answers": [
+                  "A"
+                ],
+                "explanation": "\"Large bags can be left at the desk by the entrance.\"",
+                "source": "1:55"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-3.mp3"
+        },
+        "groups": [
+          {
+            "type": "sentence_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.",
+            "questions": [
+              {
+                "number": 6,
+                "prompt": "The students will collect water samples every ____.",
+                "answers": [
+                  "two weeks",
+                  "fortnight"
+                ],
+                "source": "2:10",
+                "explanation": "The tutor suggests sampling \"every two weeks\"."
+              },
+              {
+                "number": 7,
+                "prompt": "Their results will be presented as a ____.",
+                "answers": [
+                  "poster"
+                ],
+                "source": "3:42",
+                "explanation": "\"Let's present it as a poster rather than a talk.\""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-4.mp3"
+        },
+        "groups": [
+          {
+            "type": "summary_completion",
+            "wordLimit": 1,
+            "instruction": "Complete the notes. Write ONE WORD ONLY for each answer.",
+            "text": "Early town clocks were paid for by local {8}. Factory owners later used clocks to control {9}.",
+            "questions": [
+              {
+                "number": 8,
+                "answers": [
+                  "merchants"
+                ],
+                "source": "1:05",
+                "explanation": "\"Most were funded by the town's merchants.\""
+              },
+              {
+                "number": 9,
+                "answers": [
+                  "shifts"
+                ],
+                "source": "4:30",
+                "explanation": "\"Owners used them to fix the length of shifts.\""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

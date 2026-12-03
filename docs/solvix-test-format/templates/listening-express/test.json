@@ -1,0 +1,81 @@
+{
+  "format": 2,
+  "module": "listening",
+  "kind": "express",
+  "title": "WRITE THE TEST TITLE HERE",
+  "minutes": 5,
+  "listening": {
+    "checkMinutes": 1,
+    "parts": [
+      {
+        "recording": {
+          "audio": "part-1.mp3"
+        },
+        "groups": [
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B or C.",
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "WRITE THE QUESTION HERE",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "WRITE OPTION A"
+                  },
+                  {
+                    "id": "B",
+                    "text": "WRITE OPTION B"
+                  },
+                  {
+                    "id": "C",
+                    "text": "WRITE OPTION C"
+                  }
+                ],
+                "answers": [
+                  "A"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "0:30"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.",
+            "questions": [
+              {
+                "number": 2,
+                "prompt": "WRITE THE SENTENCE WITH ITS GAP AS ____ HERE",
+                "answers": [
+                  "ANSWER",
+                  "OTHER SPELLING"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "0:30"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+            "text": "WRITE THE NOTES HERE: {3}.",
+            "questions": [
+              {
+                "number": 3,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "0:30"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

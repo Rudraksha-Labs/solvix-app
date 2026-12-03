@@ -8,6 +8,7 @@ import { AUDIO } from "@tests/support/file-fixtures";
 
 import {
   attachFile,
+  discardFile,
   fileFacts,
   finishUpload,
   readAddress,
@@ -441,5 +442,20 @@ describe("attaching a file to what it belongs to", () => {
     expect(await attachFile(database().db, "not-an-id", NOW)).toBe(false);
     expect(await fileFacts(database().db, asked.fileId)).toBeNull();
     expect(await fileFacts(database().db, "not-an-id")).toBeNull();
+  });
+});
+
+describe("discarding a file nobody uses (an import that keeps nothing, ticket 17)", () => {
+  it("removes a kept file that was never attached, and refuses an attached or unknown one", async () => {
+    const first = await store_("audio", AUDIO.mp3);
+    const second = await store_("audio", AUDIO.mp3);
+    if (!first.ok || !second.ok) throw new Error("not kept");
+    expect(await attachFile(database().db, second.file.id, NOW)).toBe(true);
+    expect(await discardFile(database().db, store.storage, first.file.id)).toBe(true);
+    expect(await fileFacts(database().db, first.file.id)).toBeNull();
+    expect(store.keys()).toHaveLength(1);
+    expect(await discardFile(database().db, store.storage, second.file.id)).toBe(false);
+    expect(await discardFile(database().db, store.storage, randomUUID())).toBe(false);
+    expect(store.keys()).toHaveLength(1);
   });
 });

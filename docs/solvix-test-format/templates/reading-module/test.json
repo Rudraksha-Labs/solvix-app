@@ -1,0 +1,727 @@
+{
+  "format": 2,
+  "module": "reading",
+  "kind": "module",
+  "title": "WRITE THE TEST TITLE HERE",
+  "minutes": 60,
+  "reading": {
+    "passages": [
+      {
+        "title": "WRITE THE PASSAGE TITLE HERE",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "WRITE PARAGRAPH A HERE"
+          },
+          {
+            "letter": "B",
+            "text": "WRITE PARAGRAPH B HERE"
+          },
+          {
+            "letter": "C",
+            "text": "WRITE PARAGRAPH C HERE"
+          },
+          {
+            "letter": "D",
+            "text": "WRITE PARAGRAPH D HERE"
+          },
+          {
+            "letter": "E",
+            "text": "WRITE PARAGRAPH E HERE"
+          }
+        ],
+        "groups": [
+          {
+            "type": "true_false_not_given",
+            "instruction": "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "WRITE THE STATEMENT HERE",
+                "answers": [
+                  "TRUE"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "A",
+                "whyNot": {
+                  "FALSE": "OPTIONAL: WHY FALSE IS WRONG, OR DELETE whyNot",
+                  "NOT GIVEN": "OPTIONAL: WHY NOT GIVEN IS WRONG"
+                }
+              }
+            ]
+          },
+          {
+            "type": "yes_no_not_given",
+            "instruction": "Do the following statements agree with the claims of the writer? Choose YES, NO or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 2,
+                "prompt": "WRITE THE STATEMENT HERE",
+                "answers": [
+                  "YES"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "B",
+                "whyNot": {
+                  "NO": "OPTIONAL: WHY NO IS WRONG, OR DELETE whyNot",
+                  "NOT GIVEN": "OPTIONAL: WHY NOT GIVEN IS WRONG"
+                }
+              }
+            ]
+          },
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B, C or D.",
+            "questions": [
+              {
+                "number": 3,
+                "prompt": "WRITE THE QUESTION HERE",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "WRITE OPTION A"
+                  },
+                  {
+                    "id": "B",
+                    "text": "WRITE OPTION B",
+                    "whyNot": "OPTIONAL: WHY B IS WRONG, OR DELETE THIS LINE"
+                  },
+                  {
+                    "id": "C",
+                    "text": "WRITE OPTION C"
+                  },
+                  {
+                    "id": "D",
+                    "text": "WRITE OPTION D"
+                  }
+                ],
+                "answers": [
+                  "A"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "C"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+            "questions": [
+              {
+                "number": 4,
+                "prompt": "WRITE THE SENTENCE WITH ITS GAP AS ____ HERE",
+                "answers": [
+                  "ANSWER",
+                  "OTHER SPELLING"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "D"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "wordLimit": 1,
+            "instruction": "Complete the summary below. Choose ONE WORD ONLY from the passage for each answer.",
+            "text": "WRITE THE SUMMARY HERE, WITH EACH GAP AS ITS QUESTION NUMBER IN CURLY BRACKETS, LIKE THIS: {5} AND {6}.",
+            "questions": [
+              {
+                "number": 5,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "E"
+              },
+              {
+                "number": 6,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "E"
+              }
+            ]
+          },
+          {
+            "type": "matching_headings",
+            "instruction": "The passage has five paragraphs, A to E. Choose the correct heading for each paragraph from the list of headings.",
+            "headings": [
+              {
+                "id": "i",
+                "text": "WRITE HEADING i"
+              },
+              {
+                "id": "ii",
+                "text": "WRITE HEADING ii"
+              },
+              {
+                "id": "iii",
+                "text": "WRITE HEADING iii"
+              },
+              {
+                "id": "iv",
+                "text": "WRITE HEADING iv"
+              },
+              {
+                "id": "v",
+                "text": "WRITE HEADING v"
+              },
+              {
+                "id": "vi",
+                "text": "WRITE HEADING vi"
+              },
+              {
+                "id": "vii",
+                "text": "WRITE HEADING vii"
+              }
+            ],
+            "questions": [
+              {
+                "number": 7,
+                "prompt": "Paragraph A",
+                "answers": [
+                  "iii"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "A"
+              },
+              {
+                "number": 8,
+                "prompt": "Paragraph B",
+                "answers": [
+                  "i"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "B"
+              },
+              {
+                "number": 9,
+                "prompt": "Paragraph C",
+                "answers": [
+                  "v"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "C"
+              },
+              {
+                "number": 10,
+                "prompt": "Paragraph D",
+                "answers": [
+                  "ii"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "D"
+              },
+              {
+                "number": 11,
+                "prompt": "Paragraph E",
+                "answers": [
+                  "vi"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "E"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "WRITE THE PASSAGE TITLE HERE",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "WRITE PARAGRAPH A HERE"
+          },
+          {
+            "letter": "B",
+            "text": "WRITE PARAGRAPH B HERE"
+          },
+          {
+            "letter": "C",
+            "text": "WRITE PARAGRAPH C HERE"
+          },
+          {
+            "letter": "D",
+            "text": "WRITE PARAGRAPH D HERE"
+          },
+          {
+            "letter": "E",
+            "text": "WRITE PARAGRAPH E HERE"
+          }
+        ],
+        "groups": [
+          {
+            "type": "true_false_not_given",
+            "instruction": "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 12,
+                "prompt": "WRITE THE STATEMENT HERE",
+                "answers": [
+                  "TRUE"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "A",
+                "whyNot": {
+                  "FALSE": "OPTIONAL: WHY FALSE IS WRONG, OR DELETE whyNot",
+                  "NOT GIVEN": "OPTIONAL: WHY NOT GIVEN IS WRONG"
+                }
+              }
+            ]
+          },
+          {
+            "type": "yes_no_not_given",
+            "instruction": "Do the following statements agree with the claims of the writer? Choose YES, NO or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 13,
+                "prompt": "WRITE THE STATEMENT HERE",
+                "answers": [
+                  "YES"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "B",
+                "whyNot": {
+                  "NO": "OPTIONAL: WHY NO IS WRONG, OR DELETE whyNot",
+                  "NOT GIVEN": "OPTIONAL: WHY NOT GIVEN IS WRONG"
+                }
+              }
+            ]
+          },
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B, C or D.",
+            "questions": [
+              {
+                "number": 14,
+                "prompt": "WRITE THE QUESTION HERE",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "WRITE OPTION A"
+                  },
+                  {
+                    "id": "B",
+                    "text": "WRITE OPTION B",
+                    "whyNot": "OPTIONAL: WHY B IS WRONG, OR DELETE THIS LINE"
+                  },
+                  {
+                    "id": "C",
+                    "text": "WRITE OPTION C"
+                  },
+                  {
+                    "id": "D",
+                    "text": "WRITE OPTION D"
+                  }
+                ],
+                "answers": [
+                  "A"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "C"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+            "questions": [
+              {
+                "number": 15,
+                "prompt": "WRITE THE SENTENCE WITH ITS GAP AS ____ HERE",
+                "answers": [
+                  "ANSWER",
+                  "OTHER SPELLING"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "D"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "wordLimit": 1,
+            "instruction": "Complete the summary below. Choose ONE WORD ONLY from the passage for each answer.",
+            "text": "WRITE THE SUMMARY HERE, WITH EACH GAP AS ITS QUESTION NUMBER IN CURLY BRACKETS, LIKE THIS: {16} AND {17}.",
+            "questions": [
+              {
+                "number": 16,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "E"
+              },
+              {
+                "number": 17,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT",
+                "source": "E"
+              }
+            ]
+          },
+          {
+            "type": "matching_headings",
+            "instruction": "The passage has five paragraphs, A to E. Choose the correct heading for each paragraph from the list of headings.",
+            "headings": [
+              {
+                "id": "i",
+                "text": "WRITE HEADING i"
+              },
+              {
+                "id": "ii",
+                "text": "WRITE HEADING ii"
+              },
+              {
+                "id": "iii",
+                "text": "WRITE HEADING iii"
+              },
+              {
+                "id": "iv",
+                "text": "WRITE HEADING iv"
+              },
+              {
+                "id": "v",
+                "text": "WRITE HEADING v"
+              },
+              {
+                "id": "vi",
+                "text": "WRITE HEADING vi"
+              },
+              {
+                "id": "vii",
+                "text": "WRITE HEADING vii"
+              }
+            ],
+            "questions": [
+              {
+                "number": 18,
+                "prompt": "Paragraph A",
+                "answers": [
+                  "iii"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "A"
+              },
+              {
+                "number": 19,
+                "prompt": "Paragraph B",
+                "answers": [
+                  "i"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "B"
+              },
+              {
+                "number": 20,
+                "prompt": "Paragraph C",
+                "answers": [
+                  "v"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "C"
+              },
+              {
+                "number": 21,
+                "prompt": "Paragraph D",
+                "answers": [
+                  "ii"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "D"
+              },
+              {
+                "number": 22,
+                "prompt": "Paragraph E",
+                "answers": [
+                  "vi"
+                ],
+                "explanation": "WHY THIS HEADING FITS",
+                "source": "E"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "WRITE THE PASSAGE TITLE HERE",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "WRITE PARAGRAPH A HERE"
+          },
+          {
+            "letter": "B",
+            "text": "WRITE PARAGRAPH B HERE"
+          },
+          {
+            "letter": "C",
+            "text": "WRITE PARAGRAPH C HERE"
+          },
+          {
+            "letter": "D",
+            "text": "WRITE PARAGRAPH D HERE"
+          },
+          {
+            "letter": "E",
+            "text": "WRITE PARAGRAPH E HERE"
+          }
+        ],
+        "groups": [
+          {
+            "type": "matching_information",
+            "instruction": "Which paragraph contains the following information? Write the correct letter, A to E. You may use any letter more than once.",
+            "optionsReusable": true,
+            "questions": [
+              {
+                "number": 23,
+                "prompt": "WRITE THE PIECE OF INFORMATION HERE",
+                "answers": [
+                  "B"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "B"
+              }
+            ]
+          },
+          {
+            "type": "matching_features",
+            "instruction": "Match each statement with the correct researcher, A, B or C. You may use any letter more than once.",
+            "optionsReusable": true,
+            "options": [
+              {
+                "id": "A",
+                "text": "WRITE THE NAME OF RESEARCHER A"
+              },
+              {
+                "id": "B",
+                "text": "WRITE THE NAME OF RESEARCHER B"
+              },
+              {
+                "id": "C",
+                "text": "WRITE THE NAME OF RESEARCHER C"
+              }
+            ],
+            "questions": [
+              {
+                "number": 24,
+                "prompt": "WRITE THE STATEMENT HERE",
+                "answers": [
+                  "A"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "C"
+              }
+            ]
+          },
+          {
+            "type": "matching_sentence_endings",
+            "instruction": "Complete each sentence with the correct ending, A to E.",
+            "options": [
+              {
+                "id": "A",
+                "text": "WRITE ENDING A"
+              },
+              {
+                "id": "B",
+                "text": "WRITE ENDING B"
+              },
+              {
+                "id": "C",
+                "text": "WRITE ENDING C"
+              },
+              {
+                "id": "D",
+                "text": "WRITE ENDING D"
+              },
+              {
+                "id": "E",
+                "text": "WRITE ENDING E"
+              }
+            ],
+            "questions": [
+              {
+                "number": 25,
+                "prompt": "WRITE THE BEGINNING OF THE SENTENCE HERE",
+                "answers": [
+                  "C"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "D"
+              }
+            ]
+          },
+          {
+            "type": "multiple_choice",
+            "choose": 2,
+            "instruction": "Choose TWO letters, A to E.",
+            "questions": [
+              {
+                "number": 26,
+                "prompt": "WRITE THE QUESTION HERE (THIS ONE QUESTION USES NUMBERS 26 AND 27)",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "WRITE OPTION A"
+                  },
+                  {
+                    "id": "B",
+                    "text": "WRITE OPTION B"
+                  },
+                  {
+                    "id": "C",
+                    "text": "WRITE OPTION C"
+                  },
+                  {
+                    "id": "D",
+                    "text": "WRITE OPTION D"
+                  },
+                  {
+                    "id": "E",
+                    "text": "WRITE OPTION E"
+                  }
+                ],
+                "answers": [
+                  "B",
+                  "D"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "E"
+              }
+            ]
+          },
+          {
+            "type": "table_completion",
+            "wordLimit": 2,
+            "instruction": "Complete the table below. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+            "table": {
+              "head": [
+                "WRITE COLUMN 1",
+                "WRITE COLUMN 2"
+              ],
+              "rows": [
+                [
+                  "WRITE A CELL",
+                  "{28}"
+                ],
+                [
+                  "{29}",
+                  "WRITE A CELL"
+                ]
+              ]
+            },
+            "questions": [
+              {
+                "number": 28,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "A"
+              },
+              {
+                "number": 29,
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "B"
+              }
+            ]
+          },
+          {
+            "type": "flow_chart_completion",
+            "wordList": [
+              {
+                "id": "A",
+                "text": "WRITE WORD OR PHRASE A"
+              },
+              {
+                "id": "B",
+                "text": "WRITE WORD OR PHRASE B"
+              },
+              {
+                "id": "C",
+                "text": "WRITE WORD OR PHRASE C"
+              },
+              {
+                "id": "D",
+                "text": "WRITE WORD OR PHRASE D"
+              },
+              {
+                "id": "E",
+                "text": "WRITE WORD OR PHRASE E"
+              },
+              {
+                "id": "F",
+                "text": "WRITE WORD OR PHRASE F"
+              }
+            ],
+            "instruction": "Complete the flow chart. Choose the correct answer, A to F.",
+            "steps": [
+              "WRITE STEP 1, WITH A GAP {30}",
+              "WRITE STEP 2",
+              "WRITE STEP 3, WITH A GAP {31}"
+            ],
+            "questions": [
+              {
+                "number": 30,
+                "answers": [
+                  "D"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "C"
+              },
+              {
+                "number": 31,
+                "answers": [
+                  "A"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "D"
+              }
+            ]
+          },
+          {
+            "type": "diagram_label_completion",
+            "wordLimit": 1,
+            "image": "passage-3-diagram.png",
+            "instruction": "Label the diagram below. Choose ONE WORD ONLY from the passage for each answer.",
+            "questions": [
+              {
+                "number": 32,
+                "prompt": "Label 32",
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "E"
+              }
+            ]
+          },
+          {
+            "type": "short_answer",
+            "wordLimit": 3,
+            "instruction": "Answer the questions below. Choose NO MORE THAN THREE WORDS from the passage for each answer.",
+            "questions": [
+              {
+                "number": 33,
+                "prompt": "WRITE THE QUESTION HERE",
+                "answers": [
+                  "ANSWER"
+                ],
+                "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "source": "A"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

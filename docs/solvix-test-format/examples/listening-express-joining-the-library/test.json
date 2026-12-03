@@ -1,0 +1,108 @@
+{
+  "format": 2,
+  "module": "listening",
+  "kind": "express",
+  "title": "Joining the library",
+  "minutes": 5,
+  "listening": {
+    "checkMinutes": 1,
+    "parts": [
+      {
+        "recording": {
+          "audio": "library.mp3"
+        },
+        "groups": [
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B or C.",
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "To join for free, a student must show",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "a passport."
+                  },
+                  {
+                    "id": "B",
+                    "text": "a college card."
+                  },
+                  {
+                    "id": "C",
+                    "text": "a letter from a teacher."
+                  }
+                ],
+                "answers": [
+                  "B"
+                ],
+                "explanation": "The librarian says membership is free for students with a college card.",
+                "source": "0:08"
+              },
+              {
+                "number": 2,
+                "prompt": "Books can be borrowed for",
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "one week."
+                  },
+                  {
+                    "id": "B",
+                    "text": "two weeks."
+                  },
+                  {
+                    "id": "C",
+                    "text": "three weeks."
+                  }
+                ],
+                "answers": [
+                  "C"
+                ],
+                "explanation": "The librarian says books can be kept for three weeks.",
+                "source": "0:17"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+            "wordLimit": 2,
+            "text": "Quiet study room: on the {3} floor. Open until {4} in the evening. The library is closed on {5}.",
+            "questions": [
+              {
+                "number": 3,
+                "answers": [
+                  "second",
+                  "2nd"
+                ],
+                "explanation": "\"The quiet study room on the second floor\".",
+                "source": "0:24"
+              },
+              {
+                "number": 4,
+                "answers": [
+                  "eight",
+                  "8",
+                  "8 pm",
+                  "eight pm"
+                ],
+                "explanation": "\"Open until eight in the evening\".",
+                "source": "0:29"
+              },
+              {
+                "number": 5,
+                "answers": [
+                  "Saturdays",
+                  "Saturday"
+                ],
+                "explanation": "\"The library is closed on Saturdays\".",
+                "source": "0:36"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

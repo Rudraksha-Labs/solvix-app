@@ -19,7 +19,7 @@
  */
 export { finishUpload, requestUpload, storeStream } from "./files";
 export type { RequestUploadResult, StoreRefusal, StoreResult, UploadAddress } from "./files";
-export { attachFile, fileFacts, readAddress, uploaderOrAdmin } from "./reads";
+export { attachFile, discardFile, fileFacts, readAddress, uploaderOrAdmin } from "./reads";
 export type { ReadAddress } from "./reads";
 export type { FileFacts, Uploader } from "./rows";
 export type { FileStorage, SignedRead, SignedUpload, StoredRead } from "./storage";
