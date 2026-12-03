@@ -52,8 +52,9 @@ After changing a `tables.ts`, run `pnpm db:generate` to write the migration into
 
 ## Test and check
 
-PostgreSQL must be running for the tests (`docker compose up -d postgres`): each test file makes
-a fresh database of its own and drops it afterwards.
+PostgreSQL and MinIO must be running for the tests (`docker compose up -d postgres minio`): each
+test file makes a fresh database of its own and drops it afterwards, and the file store's tests
+make a bucket of their own and remove it afterwards.
 
 | Command         | What it does                                                                                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

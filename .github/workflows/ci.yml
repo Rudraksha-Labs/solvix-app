@@ -61,7 +61,8 @@ jobs:
       - name: Secret scan
         run: pnpm secrets
 
-  # Every test with the coverage gate, against a real PostgreSQL (a fresh database per test file).
+  # Every test with the coverage gate, against a real PostgreSQL (a fresh database per test file)
+  # and MinIO for the file store.
   tests:
     runs-on: ubuntu-latest
     services:
@@ -83,6 +84,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The file store stands in for Cloudflare R2 (ticket 16). A service container cannot be
+      # given MinIO's start command, so it is started here, as compose.yaml starts it.
+      - name: Start the file store
+        run: |
+          docker run --detach --name minio -p 9100:9000 \
+            -e MINIO_ROOT_USER=solvix-minio -e MINIO_ROOT_PASSWORD=solvix-minio-local-only \
+            chainguard/minio:latest server /data
+          for attempt in $(seq 1 30); do
+            curl --silent --fail http://localhost:9100/minio/health/live && exit 0
+            sleep 1
+          done
+          exit 1
       - name: Tests with coverage
         run: pnpm test
 

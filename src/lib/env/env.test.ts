@@ -54,10 +54,18 @@ describe("parseEnv", () => {
     ["LOG_LEVEL", "verbose"],
     ["NODE_ENV", "staging"],
     ["STORAGE_BUCKET", "Not A Bucket"],
+    ["STORAGE_INTERNAL_ENDPOINT", "minio:9000"],
     ["STORAGE_SECRET_ACCESS_KEY", "short"],
     ["SESSION_SECRET", "shorter-than-thirty-two-chars"],
   ])("refuses a wrong %s", (name, value) => {
     expect(namesRefused({ ...GOOD, [name]: value })).toEqual([name]);
+  });
+
+  it("reaches the file store at its own address only when one is given", () => {
+    expect(parseEnv(GOOD).STORAGE_INTERNAL_ENDPOINT).toBeUndefined();
+    expect(parseEnv({ ...GOOD, STORAGE_INTERNAL_ENDPOINT: "http://minio:9000" })).toMatchObject({
+      STORAGE_INTERNAL_ENDPOINT: "http://minio:9000",
+    });
   });
 
   it("logs in to the mail server only when both its user and password are given", () => {

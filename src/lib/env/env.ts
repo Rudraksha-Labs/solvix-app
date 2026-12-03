@@ -31,6 +31,11 @@ export const envSchema = z
     MAIL_FROM: z.email(),
     /** The S3-compatible store (Cloudflare R2 in production, MinIO locally). */
     STORAGE_ENDPOINT: httpUrl,
+    /**
+     * Where the server itself reaches the store, when not at STORAGE_ENDPOINT (in Docker the
+     * browser's address is not the containers'). Signed addresses always name STORAGE_ENDPOINT.
+     */
+    STORAGE_INTERNAL_ENDPOINT: httpUrl.optional(),
     STORAGE_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/),
     STORAGE_REGION: z.string().min(1).max(64),
     STORAGE_ACCESS_KEY_ID: z.string().min(1).max(256),

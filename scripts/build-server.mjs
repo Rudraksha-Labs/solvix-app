@@ -14,9 +14,10 @@ await build({
   platform: "node",
   format: "cjs",
   target: "node22",
-  // `server-only` is empty on the server; pg's optional native driver is never used.
+  // `server-only` is empty on the server; pg's optional native driver is never used. sharp is a
+  // native library loaded only when a picture is re-encoded, which the worker never does.
   conditions: ["react-server"],
-  external: ["pg-native"],
+  external: ["pg-native", "sharp"],
   sourcemap: true,
   logLevel: "warning",
 });

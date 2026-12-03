@@ -14,6 +14,7 @@ import {
 import { createLogger, type Logger, newCorrelationId, startupErrorFields } from "@/lib/logger";
 import { allStudentIds } from "@/modules/accounts";
 import { tierNames } from "@/modules/entitlements";
+import { fileStorage, UNATTACHED_FILES_CRON, unattachedFilesJob } from "@/modules/files";
 import { sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
 import {
   ALLOWANCE_RESTARTED_CRON,
@@ -72,6 +73,13 @@ async function startTrialsEnded(queue: Queue, db: Database, logger: Logger): Pro
   await scheduleJob(queue, schedule, newCorrelationId());
 }
 
+/** Every hour, remove the uploads that were never attached to anything within a day (ticket 16). */
+async function startUnattachedFiles(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const job = unattachedFilesJob({ db, storage: fileStorage(), now: () => new Date() });
+  await workOn(queue, job, logger);
+  await scheduleJob(queue, { job, cron: UNATTACHED_FILES_CRON, data: {} }, newCorrelationId());
+}
+
 async function main(): Promise<void> {
   const env = getEnv();
   const logger = createLogger({ source: "worker", level: env.LOG_LEVEL });
@@ -81,6 +89,7 @@ async function main(): Promise<void> {
   await startMail(queue, connection.db, logger);
   await startAllowanceRestarted(queue, connection.db, logger);
   await startTrialsEnded(queue, connection.db, logger);
+  await startUnattachedFiles(queue, connection.db, logger);
   logger.info("worker started");
   const stop = (): void => {
     logger.info("worker stopping");
