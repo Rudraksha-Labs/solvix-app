@@ -1,5 +1,5 @@
 import { SOMETHING_WRONG } from "../../(auth)/_components/refusal";
-import { acceptedWords, answerOf, askLead, settingsLead, trialWords } from "./words";
+import { acceptedWords, answerOf, askLead, settingsLead, trialBegins, trialWords } from "./words";
 
 // Ticket 13 (stories 3, 4 and 19): what the Partner Code pop-up and Settings say. The Trial's
 // Tier and days come from Settings (ADR 0003), so they are passed in, never written here.
@@ -28,6 +28,22 @@ describe("a code accepted (story 4)", () => {
       title: "Code accepted: Himal Education",
       line: "Your link to Himal Education now waits for an Admin to approve it. Your 3-day Plus Trial begins when it is approved.",
     });
+  });
+});
+
+describe("a Student who cannot have a Trial (story 31, ticket 15)", () => {
+  it("is never promised one", () => {
+    expect(askLead(null)).toBe(
+      "If a Consultancy gave you a Partner Code, type it here. An Admin approves the link.",
+    );
+    expect(settingsLead(null)).toBe(
+      "You are not linked to a Consultancy. If one sent you here, enter its Partner Code. An Admin approves the link.",
+    );
+    expect(acceptedWords("Himal Education", null).line).toBe(
+      "Your link to Himal Education now waits for an Admin to approve it.",
+    );
+    expect(trialBegins(offer)).toBe(" Your 3-day Plus Trial begins when it is approved.");
+    expect(trialBegins(null)).toBe("");
   });
 });
 

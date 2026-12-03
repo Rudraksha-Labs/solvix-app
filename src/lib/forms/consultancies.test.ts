@@ -3,11 +3,13 @@ import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 import { fieldMessages } from "./accounts";
 import {
   addConsultancyForm,
+  approveLinkForm,
   codeSwitchForm,
   consultancyIdForm,
   editConsultancyForm,
   partnerCodeEntry,
   partnerCodeField,
+  rejectLinkForm,
   suggestPartnerCode,
 } from "./consultancies";
 
@@ -188,5 +190,42 @@ describe("a Student entering a Partner Code (story 4)", () => {
 
   it("refuses an unknown field", () => {
     expect(partnerCodeEntry.check({ code: "HIMAL26", studentId: ID }).ok).toBe(false);
+  });
+});
+
+describe("deciding a Consultancy Link (stories 200 and 201)", () => {
+  it("approves one link by its id, and nothing else", () => {
+    expect(approveLinkForm.check({ linkId: ID })).toEqual({ ok: true, data: { linkId: ID } });
+    expect(approveLinkForm.check({ linkId: "x" }).ok).toBe(false);
+    expect(approveLinkForm.check({ linkId: ID, trial: "no" }).ok).toBe(false);
+    expect(approveLinkForm.check({}).ok).toBe(false);
+  });
+
+  it("rejects with a trimmed reason of 5 to 500 characters, new lines allowed", () => {
+    const reason = "  The Consultancy did not recognise you.\nAsk them, then try again.  ";
+    expect(rejectLinkForm.check({ linkId: ID, reason })).toEqual({
+      ok: true,
+      data: { linkId: ID, reason: reason.trim() },
+    });
+    expect(fieldMessages(rejectLinkForm.schema, { linkId: ID, reason: " no " })).toEqual({
+      reason: "Write a reason. The Student reads it.",
+    });
+    expect(fieldMessages(rejectLinkForm.schema, { linkId: ID, reason: "a".repeat(501) })).toEqual({
+      reason: "Use at most 500 characters.",
+    });
+  });
+
+  it("refuses markup, control characters, wrong types and unknown fields", () => {
+    expect(rejectLinkForm.check({ linkId: ID, reason: "<b>Not known</b>" }).ok).toBe(false);
+    expect(rejectLinkForm.check({ linkId: ID, reason: "Not known\u0000 here" }).ok).toBe(false);
+    expect(rejectLinkForm.check({ linkId: ID, reason: 12345 }).ok).toBe(false);
+    expect(rejectLinkForm.check({ linkId: ID, reason: "Not known", extra: "x" }).ok).toBe(false);
+  });
+
+  it("keeps injection-shaped reasons without markup as plain text", () => {
+    const plain = HOSTILE_STRINGS.filter((text) => !/[<>]/.test(text) && text.trim().length >= 5);
+    for (const reason of plain.filter((text) => text.length <= 500)) {
+      expect(rejectLinkForm.check({ linkId: ID, reason }).ok).toBe(true);
+    }
   });
 });

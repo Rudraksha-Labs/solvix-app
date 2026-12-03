@@ -24,7 +24,7 @@ import { studentLink } from "@/modules/consultancies";
 import { studentTier } from "@/modules/entitlements";
 
 import { accounts, browserContext } from "../../../_server/accounts";
-import { trialOffer } from "../../../_server/consultancies";
+import { linkedTrial, trialOffer } from "../../../_server/consultancies";
 import { chooseTheme } from "../../../theme-actions";
 import {
   changeMyPassword,
@@ -138,14 +138,21 @@ export async function ConsultancySection({
   student,
 }: Readonly<{ student: Student }>): Promise<ReactNode> {
   const db = getDatabase();
-  const [link, offer, tier] = await Promise.all([
+  const [link, offer, tier, trial] = await Promise.all([
     studentLink(db, student.id),
-    trialOffer(),
+    trialOffer(student.id),
     studentTier(db, student.id),
+    linkedTrial(student.id),
   ]);
   return (
     <SettingsCard id="consultancy" title="Consultancy">
-      <ConsultancyLinkShown link={link} offer={offer} tierName={tier.name} />
+      <ConsultancyLinkShown
+        link={link}
+        offer={offer}
+        tierName={tier.name}
+        freeTier={trial.freeTier}
+        trial={trial.shown}
+      />
     </SettingsCard>
   );
 }

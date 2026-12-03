@@ -74,6 +74,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A Consultancy's Students now: three figures with their words, one per line. */
+.figures {
+  display: grid;
+  gap: var(--sp-half);
+  font-size: var(--fs-sm);
+}
+
 .hidden {
   position: absolute;
   width: 1px;

@@ -4,7 +4,7 @@ import { ToastProvider } from "@/components/toast/toast";
 import type { ConsultancyDetail, ConsultancyListItem } from "@/modules/consultancies";
 
 import { AddConsultancyButton } from "./add-dialog";
-import { ConsultancyList } from "./consultancy-list";
+import { ConsultancyList, type ConsultancyRow } from "./consultancy-list";
 import { ConsultancyCards } from "./details-form";
 
 // Ticket 13 (stories 193 to 198; prototype: Admin, Consultancies): the add dialog suggests a code
@@ -29,6 +29,7 @@ const ITEM: ConsultancyListItem = {
   codeActive: true,
   studentsJoined: 3,
 };
+const ROW: ConsultancyRow = { ...ITEM, waiting: 1, onTrial: 2, paying: 0 };
 const DETAIL: ConsultancyDetail = {
   ...ITEM,
   email: "ram@himal.example",
@@ -118,8 +119,8 @@ describe("adding a Consultancy (stories 193 and 194)", () => {
 });
 
 describe("the list (stories 194 to 196)", () => {
-  it("shows the code with a copy button, how many joined, and the switch in words", () => {
-    inToasts(<ConsultancyList items={[ITEM]} />);
+  it("shows the code, how many joined, waiting, on a Trial and paying, and the switch", () => {
+    inToasts(<ConsultancyList items={[ROW]} />);
     const row = screen.getByRole("row", { name: /Himal Education/ });
     expect(within(row).getByRole("link", { name: "Himal Education" })).toHaveAttribute(
       "href",
@@ -127,6 +128,11 @@ describe("the list (stories 194 to 196)", () => {
     );
     expect(row).toHaveTextContent("HIMAL26");
     expect(row).toHaveTextContent("3");
+    expect(within(row).getByText("waiting for approval").parentElement).toHaveTextContent(
+      "1 waiting for approval",
+    );
+    expect(row).toHaveTextContent("2 on a Trial");
+    expect(row).toHaveTextContent("0 paying");
     expect(
       within(row).getByRole("button", { name: "Copy the Partner Code HIMAL26" }),
     ).toBeVisible();
@@ -137,7 +143,7 @@ describe("the list (stories 194 to 196)", () => {
   it("copies the code and says so", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    inToasts(<ConsultancyList items={[ITEM]} />);
+    inToasts(<ConsultancyList items={[ROW]} />);
     fireEvent.click(screen.getByRole("button", { name: "Copy the Partner Code HIMAL26" }));
     expect(await screen.findByText("Copied HIMAL26.")).toBeVisible();
     expect(writeText).toHaveBeenCalledWith("HIMAL26");
@@ -146,7 +152,7 @@ describe("the list (stories 194 to 196)", () => {
 
   it("switches a code off, and puts it back when that is refused", async () => {
     actions.switchCodeAction.mockResolvedValue({ ok: true, data: { problem: "not-found" } });
-    inToasts(<ConsultancyList items={[ITEM]} />);
+    inToasts(<ConsultancyList items={[ROW]} />);
     const toggle = screen.getByRole("switch", { name: "Partner Code HIMAL26" });
     fireEvent.click(toggle);
     const sent: unknown = actions.switchCodeAction.mock.calls[0]?.[1];

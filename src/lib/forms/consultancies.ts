@@ -116,6 +116,30 @@ export const partnerCodeEntry = defineForm(
   }),
 );
 
+export const REASON_MIN = 5;
+export const REASON_MAX = 500;
+const REASON_MISSING = "Write a reason. The Student reads it.";
+
+/** Approve a waiting Consultancy Link (story 200). */
+export const approveLinkForm = defineForm(z.strictObject({ linkId: z.uuid() }));
+
+/**
+ * Reject a waiting Consultancy Link with a reason the Student reads in Settings (story 201):
+ * plain words, without markup or control characters other than new lines.
+ */
+export const rejectLinkForm = defineForm(
+  z.strictObject({
+    linkId: z.uuid(),
+    reason: z
+      .string(REASON_MISSING)
+      .trim()
+      .min(REASON_MIN, REASON_MISSING)
+      .max(REASON_MAX, `Use at most ${String(REASON_MAX)} characters.`)
+      .regex(/^[^<>]*$/, "Use words without < or >.")
+      .regex(/^[^\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]*$/, "Use plain text."),
+  }),
+);
+
 const SUGGEST_MIN = 4;
 const SUGGEST_FIRST_WORD = 8;
 const SUGGEST_JOINED = 6;

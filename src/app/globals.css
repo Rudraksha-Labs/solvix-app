@@ -310,6 +310,7 @@
   --trial-ink: #1d1a39;
   /* the Monthly Allowance (10.12 .allow): a 22 px coin a mock, one bar above 12 mocks */
   --coin: 1.375rem;
+  --day-token: 0.9375rem;
   --coin-shine: 0.25rem;
   /* the Student's Settings page: the section menu on the left from 1000 px (decision 139) */
   --st-menu-w: 12.5rem;

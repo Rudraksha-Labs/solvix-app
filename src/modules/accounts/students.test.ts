@@ -1,6 +1,6 @@
 import { freshTestDatabase } from "@tests/support/database";
 
-import { allStudentIds } from "./index";
+import { adminNamesByIds, allStudentIds } from "./index";
 import { users } from "./tables";
 
 const database = freshTestDatabase();
@@ -28,5 +28,22 @@ describe("every Student, for news sent to all of them (ticket 11)", () => {
       .map((row) => row.id)
       .toSorted();
     expect(ids).toEqual(expected);
+  });
+});
+
+describe("Admins' names, for who decided something (ticket 15)", () => {
+  it("answers the names of these Admins by id, never a Student's", async () => {
+    const { db } = database();
+    const rows = await db
+      .insert(users)
+      .values([
+        { ...person("boss@example.com", "admin"), name: "Bikash Admin" },
+        { ...person("pupil@example.com", "student"), name: "Sita Student" },
+      ])
+      .returning({ id: users.id, email: users.email });
+    const ids = rows.map((row) => row.id);
+    const names = await adminNamesByIds(db, [...ids, "not-an-id"]);
+    expect([...names.values()]).toEqual(["Bikash Admin"]);
+    expect(await adminNamesByIds(db, [])).toEqual(new Map());
   });
 });

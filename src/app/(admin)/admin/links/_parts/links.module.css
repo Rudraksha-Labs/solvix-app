@@ -1,0 +1,69 @@
+/* Consultancy links (prototype: Admin, Consultancy links; design system 13.2). The table and its
+   pills come from the Consultancies pages' styles; these are the page's own pieces. */
+.page {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.section {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.section h2 {
+  margin: 0;
+}
+
+/* Approve and Reject at the row's end, side by side; full width rows on a phone. */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+@media (max-width: 1099px) {
+  .acts {
+    justify-content: flex-start;
+  }
+}
+
+/* 10.24 Pairs of a name and a value (.kv) inside the approve dialog. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--ink-2);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.trial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* The decided links' state pill for a rejection: a word and an icon on the bad ground. */
+.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

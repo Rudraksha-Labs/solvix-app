@@ -13,12 +13,14 @@ import {
 } from "@/lib/jobs";
 import { createLogger, type Logger, newCorrelationId, startupErrorFields } from "@/lib/logger";
 import { allStudentIds } from "@/modules/accounts";
+import { tierNames } from "@/modules/entitlements";
 import { sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
 import {
   ALLOWANCE_RESTARTED_CRON,
   ALLOWANCE_RESTARTED_TIME_ZONE,
   allowanceRestartedJob,
 } from "@/modules/notifications";
+import { TRIALS_ENDED_CRON, TRIALS_ENDED_TIME_ZONE, trialsEndedJob } from "@/modules/premium";
 
 /** Run the heartbeat every minute, and once now so the health address sees the worker at once. */
 async function startHeartbeat(queue: Queue, db: Database, logger: Logger): Promise<void> {
@@ -62,6 +64,14 @@ async function startAllowanceRestarted(queue: Queue, db: Database, logger: Logge
   await scheduleJob(queue, schedule, newCorrelationId());
 }
 
+/** Every day just after midnight, Nepal time, tell each Student whose Trial has run out (ticket 15). */
+async function startTrialsEnded(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const job = trialsEndedJob({ db, now: () => new Date(), tierNames: () => tierNames(db) });
+  await workOn(queue, job, logger);
+  const schedule = { job, cron: TRIALS_ENDED_CRON, data: {}, tz: TRIALS_ENDED_TIME_ZONE };
+  await scheduleJob(queue, schedule, newCorrelationId());
+}
+
 async function main(): Promise<void> {
   const env = getEnv();
   const logger = createLogger({ source: "worker", level: env.LOG_LEVEL });
@@ -70,6 +80,7 @@ async function main(): Promise<void> {
   await startHeartbeat(queue, connection.db, logger);
   await startMail(queue, connection.db, logger);
   await startAllowanceRestarted(queue, connection.db, logger);
+  await startTrialsEnded(queue, connection.db, logger);
   logger.info("worker started");
   const stop = (): void => {
     logger.info("worker stopping");

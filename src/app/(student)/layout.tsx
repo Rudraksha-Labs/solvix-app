@@ -36,7 +36,7 @@ async function partnerCodeAsk(studentId: string): Promise<ReactNode> {
   if (!(await partnerCodeAskDue(getDatabase(), studentId))) return null;
   return (
     <PartnerCodeAsk
-      offer={await trialOffer()}
+      offer={await trialOffer(studentId)}
       send={sendMyPartnerCode}
       shown={partnerCodeAskShown}
     />

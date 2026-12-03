@@ -17,7 +17,7 @@ import { acceptedWords, askLead, type TrialOffer } from "./words";
 type Shown = (values: Record<string, never>) => Promise<ActionResult<unknown>>;
 
 type AskProps = {
-  readonly offer: TrialOffer;
+  readonly offer: TrialOffer | null;
   readonly send: SendCode;
   /** Records on the account that the pop-up was shown, so it never comes again. */
   readonly shown: Shown;
@@ -78,7 +78,7 @@ function AskForm({
   onSettings,
 }: Readonly<{
   form: ReturnType<typeof usePartnerCode>;
-  offer: TrialOffer;
+  offer: TrialOffer | null;
   onSettings: () => void;
 }>): ReactNode {
   return (
@@ -108,7 +108,10 @@ function AskForm({
   );
 }
 
-function Accepted({ consultancy, offer }: Readonly<{ consultancy: string; offer: TrialOffer }>) {
+function Accepted({
+  consultancy,
+  offer,
+}: Readonly<{ consultancy: string; offer: TrialOffer | null }>) {
   const words = acceptedWords(consultancy, offer);
   return (
     <div className={styles["accepted"]} role="status">

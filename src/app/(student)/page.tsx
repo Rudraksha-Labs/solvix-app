@@ -8,6 +8,11 @@ import { dayMonthWords } from "@/lib/time";
 import { monthlyAllowance } from "@/modules/entitlements";
 
 import { currentUser } from "../_server/accounts";
+import { trialEndSeen } from "./_trial/actions";
+import { homeTrial, type HomeTrial } from "./_trial/home-trial";
+import { LinkLine } from "./_trial/link-line";
+import { TrialCard } from "./_trial/trial-card";
+import { TrialEnded } from "./_trial/trial-ended";
 import { AllowancePanel, type AllowanceShown } from "./_components/allowance-panel";
 import styles from "./home.module.css";
 
@@ -22,22 +27,37 @@ async function allowanceFor(studentId: string): Promise<AllowanceShown> {
   return { restartsOn: dayMonthWords(allowance.restartsAt), kinds: allowance.kinds };
 }
 
+/** The quiet line while a link waits, or the line saying the Trial ended (shown once). */
+function TrialLines({ trial }: Readonly<{ trial: HomeTrial }>): ReactNode {
+  return (
+    <>
+      {trial.ended === null ? null : <TrialEnded line={trial.ended} seen={trialEndSeen} />}
+      {trial.waitingFor === null ? null : <LinkLine consultancy={trial.waitingFor} />}
+    </>
+  );
+}
+
 /**
  * Home, for now (ticket 06): greets the Student by name and asks an unconfirmed Student to confirm
  * before their first test (story 6), then shows the Monthly Allowance (ticket 14, story 34). It
  * ends with the credit line (story 275). Home itself is built in ticket 33; Log out is in the
- * profile menu (ticket 09).
+ * profile menu (ticket 09). Ticket 15: the line while a Consultancy Link waits, the Trial while
+ * it runs, and the line saying it ended, once.
  */
 export default async function HomePage(): Promise<ReactNode> {
   const user = await currentUser();
   if (user === null) return null;
-  const allowance = await allowanceFor(user.id);
+  const [allowance, trial] = await Promise.all([
+    allowanceFor(user.id),
+    homeTrial(user.id, new Date()),
+  ]);
   return (
     <>
       <div className={styles["home"]}>
         <div className={styles["hello"]}>
           <h1>Welcome, {firstName(user.name)}</h1>
           <p>Your board is empty for now. One short test will fill it.</p>
+          <TrialLines trial={trial} />
         </div>
         {user.confirmed ? null : (
           <p className={styles["confirm"]}>
@@ -47,6 +67,9 @@ export default async function HomePage(): Promise<ReactNode> {
               <Link href="/confirm-email">Enter the code</Link>
             </span>
           </p>
+        )}
+        {trial.running === null ? null : (
+          <TrialCard trial={trial.running.trial} consultancy={trial.running.consultancy} />
         )}
         <AllowancePanel allowance={allowance} />
       </div>

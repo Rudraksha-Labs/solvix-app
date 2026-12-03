@@ -562,3 +562,15 @@
   background: var(--bad-soft);
   font-size: var(--fs-sm);
 }
+
+/* The Trial a link gave (prototype: Settings, `.st-trial`): on the Trial Tier's soft ground,
+   its badge with the "Trial" mark, the days left and its end (ticket 15). */
+.trial {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--m) 45%, var(--m-soft));
+  border-radius: var(--r-md);
+  background: var(--m-soft);
+}

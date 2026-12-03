@@ -8,7 +8,8 @@
  * month; what a Result for this Attempt includes (the copy taken at the start); what the Tiers
  * page may offer (request, upgrade and its amount, renew: ticket 37). Built so far (ticket 14):
  * the Tier a Student is on, the Monthly Allowance with extra mocks an Admin gives, may they start
- * and the use counted at the start, the entitlement copy, and the Trial's terms.
+ * and the use counted at the start, the entitlement copy, and the Trial's terms. Ticket 15: the
+ * Tiers' names, what a Tier gives in words, and a Student's Trial as Home and Settings show it.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -20,5 +21,7 @@ export { monthlyAllowance } from "./monthly";
 export type { MonthlyAllowance } from "./monthly";
 export { entitlementCopy, mayStart, useAllowance } from "./start";
 export type { EntitlementCopy, StartDecision, StartQuestion } from "./start";
-export { studentTier, trialTerms } from "./tier";
+export { studentTier, tierNames, trialTerms } from "./tier";
+export { tierGives, trialView } from "./trial";
+export type { TrialView } from "./trial";
 export type { StudentTier, TrialTerms } from "./tier";

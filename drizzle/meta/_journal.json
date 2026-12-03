@@ -64,6 +64,13 @@
       "when": 1796280957886,
       "tag": "0008_premium_and_allowance",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796287013938,
+      "tag": "0009_trial_notices",
+      "breakpoints": true
     }
   ]
 }

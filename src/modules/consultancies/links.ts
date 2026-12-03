@@ -4,6 +4,8 @@ import { z } from "zod";
 import type { Executor } from "@/lib/db";
 import { isPartnerCodeShape, partnerCodeEntry } from "@/lib/forms/consultancies";
 import { checkTries, type RateLimiter, type Trier } from "@/lib/rate-limit";
+import { tierNames } from "@/modules/entitlements";
+import { notify } from "@/modules/notifications";
 
 import { CONSULTANCY_LIMITS } from "./limits";
 import { consultancies, consultancyLinks } from "./tables";
@@ -63,10 +65,32 @@ async function hasOpenLink(db: Executor, studentId: string): Promise<boolean> {
   return row !== undefined;
 }
 
-/** Write the waiting link; a second open link (two requests at once) is refused by the database. */
-async function insertLink(db: Executor, row: typeof consultancyLinks.$inferInsert) {
+/** The Student's news that the link was sent (story 25), with the free Tier's name from Settings. */
+async function sentNews(db: Executor, consultancy: string) {
+  const [free] = await tierNames(db);
+  return {
+    kind: "link",
+    title: "Your Partner Code was sent for approval",
+    text: `An Admin will check your link to ${consultancy}. You can use Solvix on ${free} meanwhile.`,
+    link: "/settings/consultancy",
+  } as const;
+}
+
+/**
+ * Write the waiting link and tell the Student, together; a second open link (two requests at
+ * once) is refused by the database.
+ */
+async function insertLink(
+  db: Executor,
+  row: typeof consultancyLinks.$inferInsert,
+  consultancy: string,
+) {
   try {
-    await db.insert(consultancyLinks).values(row);
+    const news = await sentNews(db, consultancy);
+    await db.transaction(async (tx) => {
+      await tx.insert(consultancyLinks).values(row);
+      await notify(tx, row.studentId, news);
+    });
     return true;
   } catch (error) {
     if (isUniqueViolation(error)) return false;
@@ -93,7 +117,9 @@ export async function askForLink(
   if (found === null) return UNKNOWN;
   if (await hasOpenLink(deps.db, studentId)) return ALREADY;
   const link = { studentId, consultancyId: found.id, codeEntered: checked.data.code };
-  return (await insertLink(deps.db, link)) ? { ok: true, consultancy: found.name } : ALREADY;
+  return (await insertLink(deps.db, link, found.name))
+    ? { ok: true, consultancy: found.name }
+    : ALREADY;
 }
 
 /** A Student's link for Settings (story 19): open first, else the latest rejected; or none. */

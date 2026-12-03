@@ -81,6 +81,12 @@ export function nepalDate(at: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Whole calendar days in Nepal time from one moment's day to another's (negative when earlier). */
+export function nepalDaysBetween(from: Date, to: Date): number {
+  const day = (at: Date): number => Date.parse(`${nepalDate(at)}T00:00:00Z`);
+  return Math.round((day(to) - day(from)) / DAY_MS);
+}
+
 /** The day in Nepal time in words: "12 Nov 2026". */
 export function dateWords(at: Date): string {
   return DAY_MONTH_YEAR.format(at);

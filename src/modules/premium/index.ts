@@ -9,9 +9,35 @@
  *
  * Built so far (ticket 14): a Student's Tier at a moment and whether it is a Trial, and the bare
  * records of a Premium Period and a Trial, written directly by tests until tickets 15 and 38.
+ * Ticket 15: who may have a Trial, starting one from an approved Consultancy Link, a Student's
+ * Trial as it stands, its end told once by the daily job and seen once on Home, the Trials that
+ * came from links, and who among many Students is on a Trial or paying.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
 export { recordPremiumPeriod, recordTrial, tierAt } from "./standing";
 export type { PaidRank, PremiumPeriodRecord, PremiumStanding, TrialRecord } from "./standing";
+export {
+  noticeEndedTrials,
+  recordTrialEndSeen,
+  standingsOf,
+  startTrial,
+  studentTrial,
+  trialEligibility,
+  trialsFromLinks,
+} from "./trials";
+export type {
+  EndedTrial,
+  StartTrialInput,
+  StartTrialResult,
+  StudentTrial,
+  TrialEligibility,
+} from "./trials";
+export {
+  TRIALS_ENDED,
+  TRIALS_ENDED_CRON,
+  TRIALS_ENDED_TIME_ZONE,
+  trialsEndedJob,
+} from "./trials-job";
+export type { TrialsEndedDeps } from "./trials-job";

@@ -2,6 +2,7 @@ import {
   dateWords,
   dayMonthWords,
   nepalDate,
+  nepalDaysBetween,
   nepalMonth,
   nextNepalMonthStart,
   whenWords,
@@ -61,5 +62,18 @@ describe("when the next calendar month begins in Nepal time (story 55)", () => {
   it("says the day and the month in full, as the allowance panel does", () => {
     expect(dayMonthWords(new Date("2026-12-31T18:15:00Z"))).toBe("1 January");
     expect(dayMonthWords(new Date("2026-11-30T18:15:00Z"))).toBe("1 December");
+  });
+});
+
+describe("whole calendar days between two moments in Nepal time (ticket 15)", () => {
+  it("counts days on the calendar, not hours", () => {
+    const morning = new Date("2026-12-03T04:00:00Z");
+    expect(nepalDaysBetween(morning, new Date("2026-12-06T04:00:00Z"))).toBe(3);
+    expect(nepalDaysBetween(morning, new Date("2026-12-03T18:14:00Z"))).toBe(0);
+    expect(nepalDaysBetween(morning, new Date("2026-12-03T18:15:00Z"))).toBe(1);
+    expect(
+      nepalDaysBetween(new Date("2026-12-31T12:00:00Z"), new Date("2027-01-01T00:00:00Z")),
+    ).toBe(1);
+    expect(nepalDaysBetween(new Date("2026-12-06T04:00:00Z"), morning)).toBe(-3);
   });
 });

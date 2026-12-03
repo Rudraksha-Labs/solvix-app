@@ -1,6 +1,6 @@
 import type { Executor } from "@/lib/db";
 import type { TierRank, TiersSetting } from "@/lib/forms/settings";
-import { tierAt, type PremiumStanding } from "@/modules/premium";
+import { tierAt, type PaidRank, type PremiumStanding } from "@/modules/premium";
 import { readSetting } from "@/modules/settings";
 
 /**
@@ -43,10 +43,21 @@ export async function studentTier(
   return { ...standing, name: tier.name, description: tier.description };
 }
 
-/** The Trial an approved Consultancy Link gives (story 239): its Tier's name and its days. */
-export type TrialTerms = { readonly tierName: string; readonly days: number };
+/** The Trial an approved Consultancy Link gives (story 239): its Tier's name and rank, and its days. */
+export type TrialTerms = {
+  readonly tierName: string;
+  readonly tierRank: PaidRank;
+  readonly days: number;
+};
 
 export async function trialTerms(db: Executor): Promise<TrialTerms> {
   const [trial, tiers] = await Promise.all([readSetting(db, "trial"), readSetting(db, "tiers")]);
-  return { tierName: tiers.at(trial.tierRank)?.name ?? tiers[1].name, days: trial.days };
+  const tierRank: PaidRank = trial.tierRank === 2 ? 2 : 1;
+  return { tierName: tiers[tierRank].name, tierRank, days: trial.days };
+}
+
+/** The three Tiers' names by rank, from Settings (a rename shows at once, story 240). */
+export async function tierNames(db: Executor): Promise<readonly [string, string, string]> {
+  const tiers = await readSetting(db, "tiers");
+  return [tiers[0].name, tiers[1].name, tiers[2].name];
 }

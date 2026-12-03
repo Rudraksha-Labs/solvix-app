@@ -53,9 +53,17 @@ export const trials = pgTable(
     reason: text("reason"),
     endedEarlyAt: timestamp("ended_early_at", { withTimezone: true }),
     endedEarlyReason: text("ended_early_reason"),
+    /** When the daily job told the Student it ended (once; ticket 15). */
+    endNoticedAt: timestamp("end_noticed_at", { withTimezone: true }),
+    /** When the Student saw the line on Home saying it ended (shown once, story 29). */
+    endSeenAt: timestamp("end_seen_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index("trials_consultancy_link_idx").on(table.consultancyLinkId),
+    index("trials_end_unnoticed_idx")
+      .on(table.endsAt)
+      .where(sql`${table.endNoticedAt} is null`),
     check("trials_paid_tier", sql`${table.tierRank} in (1, 2)`),
     check("trials_order", sql`${table.endsAt} > ${table.startsAt}`),
   ],

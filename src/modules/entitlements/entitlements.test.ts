@@ -311,6 +311,10 @@ describe("extra mocks an Admin gives for a month (spec, Data: Allowance grant)",
 
 describe("the Trial an approved Consultancy Link gives (story 239)", () => {
   it("is the Trial Tier's name and days from Settings", async () => {
-    expect(await trialTerms(database().db)).toEqual({ tierName: "Plus", days: 3 });
+    expect(await trialTerms(database().db)).toEqual({
+      tierName: "Plus",
+      tierRank: 1,
+      days: 3,
+    });
   });
 });
