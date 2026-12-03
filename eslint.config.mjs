@@ -90,6 +90,7 @@ export default defineConfig([
       "solvix/max-variables-per-function": ["error", { max: LIMITS.variablesPerFunction }],
       "solvix/entry-points": "error",
       "solvix/module-boundaries": "error",
+      "solvix/tier-rules": "error",
     },
   },
   {
@@ -122,6 +123,17 @@ export default defineConfig([
     // reaches them. Application code (src/) keeps the rule.
     files: [...CONFIG_FILES, "tests/**"],
     rules: { "security/detect-non-literal-fs-filename": "off" },
+  },
+  {
+    // ADR 0003 (ticket 14): where reading the Tier rules is the job. Everything else asks the
+    // Entitlements module.
+    files: [
+      "src/modules/settings/**",
+      "src/modules/entitlements/**",
+      "src/app/(admin)/admin/settings/**",
+      ...TEST_FILES,
+    ],
+    rules: { "solvix/tier-rules": "off" },
   },
   {
     // ADR 0010: test files are exempt from the length rules only (a describe block may be long).

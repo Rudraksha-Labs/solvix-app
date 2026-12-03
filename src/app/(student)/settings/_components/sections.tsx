@@ -22,7 +22,6 @@ import {
 } from "@/modules/accounts";
 import { studentLink } from "@/modules/consultancies";
 import { studentTier } from "@/modules/entitlements";
-import { readSetting } from "@/modules/settings";
 
 import { accounts, browserContext } from "../../../_server/accounts";
 import { trialOffer } from "../../../_server/consultancies";
@@ -41,6 +40,7 @@ import { LogOutButton, ThemeWords } from "./little";
 import { SettingsCard } from "./settings-card";
 import styles from "./settings.module.css";
 import { AnimationsSwitch, NewTestsSwitch } from "./switches";
+import { tierEndWords } from "./words";
 
 /**
  * The sections of the Student's Settings page (ticket 12; prototype: Settings). Each reads, on
@@ -141,7 +141,7 @@ export async function ConsultancySection({
   const [link, offer, tier] = await Promise.all([
     studentLink(db, student.id),
     trialOffer(),
-    studentTier(db),
+    studentTier(db, student.id),
   ]);
   return (
     <SettingsCard id="consultancy" title="Consultancy">
@@ -150,17 +150,23 @@ export async function ConsultancySection({
   );
 }
 
-export async function TierSection(): Promise<ReactNode> {
-  const db = getDatabase();
-  const [tier, tiers] = await Promise.all([studentTier(db), readSetting(db, "tiers")]);
-  const description = tiers[tier.rank].description;
+export async function TierSection({ student }: Readonly<{ student: Student }>): Promise<ReactNode> {
+  const tier = await studentTier(getDatabase(), student.id);
+  const end = tierEndWords(tier);
   return (
     <SettingsCard id="tier" title="Tier">
       <div className={styles["row"]}>
         <TierBadge tier={tier} />
-        <span>No Premium Period is running.</span>
+        <span>
+          {end === null ? null : (
+            <>
+              {end.what} <b>{end.date}</b>.{" "}
+            </>
+          )}
+          {end !== null && !tier.trial ? null : "No Premium Period is running."}
+        </span>
       </div>
-      {description === "" ? null : <p className={styles["muted"]}>{description}</p>}
+      {tier.description === "" ? null : <p className={styles["muted"]}>{tier.description}</p>}
       <ButtonLink href={TIERS_PAGE} variant="ghost" className={styles["start"]}>
         See the Tiers
         <ArrowRight aria-hidden="true" strokeWidth={2.6} />

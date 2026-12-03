@@ -47,8 +47,8 @@ async function partnerCodeAsk(studentId: string): Promise<ReactNode> {
  * The Student side's frame (TRD, Architecture; ticket 09). Every page in it needs a login: the
  * session is checked here, on the server, and a visitor without one goes to log in and comes back
  * (story 9). An Admin goes to the admin area: Students and Admins never share a screen. The Tier
- * on the badge, the bell's unread count and its latest few are decided here, on the server, and
- * whether a new Student is asked for a Partner Code (ticket 13).
+ * on the badge (with the Trial mark during a Trial, ticket 14), the bell's unread count and its
+ * latest few are decided here, on the server, and whether a new Student is asked for a Partner Code (ticket 13).
  */
 export default async function StudentLayout({
   children,
@@ -60,12 +60,16 @@ export default async function StudentLayout({
   }
   if (access === "admin-area") redirect("/admin");
   const [tier, bell, ask] = await Promise.all([
-    studentTier(getDatabase()),
+    studentTier(getDatabase(), user.id),
     bellFor(user.id),
     partnerCodeAsk(user.id),
   ]);
   return (
-    <StudentFrame student={{ name: user.name, email: user.email }} tier={tier} bell={bell}>
+    <StudentFrame
+      student={{ name: user.name, email: user.email }}
+      tier={{ name: tier.name, rank: tier.rank, trial: tier.trial }}
+      bell={bell}
+    >
       {children}
       {ask}
     </StudentFrame>

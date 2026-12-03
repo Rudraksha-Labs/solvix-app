@@ -3,8 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CreditLine } from "@/components/ui/credit-line";
+import { getDatabase } from "@/lib/db";
+import { dayMonthWords } from "@/lib/time";
+import { monthlyAllowance } from "@/modules/entitlements";
 
 import { currentUser } from "../_server/accounts";
+import { AllowancePanel, type AllowanceShown } from "./_components/allowance-panel";
 import styles from "./home.module.css";
 
 /** The first word of the name, as Home greets the Student ("Welcome, Sita"). */
@@ -12,14 +16,22 @@ function firstName(name: string): string {
   return name.split(/\s+/)[0] ?? name;
 }
 
+/** What is left this month, decided by Entitlements on the server (stories 34 and 57). */
+async function allowanceFor(studentId: string): Promise<AllowanceShown> {
+  const allowance = await monthlyAllowance(getDatabase(), studentId);
+  return { restartsOn: dayMonthWords(allowance.restartsAt), kinds: allowance.kinds };
+}
+
 /**
  * Home, for now (ticket 06): greets the Student by name and asks an unconfirmed Student to confirm
- * before their first test (story 6). It ends with the credit line (story 275). Home itself is
- * built in ticket 33; Log out is in the profile menu (ticket 09).
+ * before their first test (story 6), then shows the Monthly Allowance (ticket 14, story 34). It
+ * ends with the credit line (story 275). Home itself is built in ticket 33; Log out is in the
+ * profile menu (ticket 09).
  */
 export default async function HomePage(): Promise<ReactNode> {
   const user = await currentUser();
   if (user === null) return null;
+  const allowance = await allowanceFor(user.id);
   return (
     <>
       <div className={styles["home"]}>
@@ -36,6 +48,7 @@ export default async function HomePage(): Promise<ReactNode> {
             </span>
           </p>
         )}
+        <AllowancePanel allowance={allowance} />
       </div>
       <CreditLine year={new Date().getFullYear()} />
     </>

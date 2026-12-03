@@ -305,6 +305,12 @@
   --sw-h: 2.125rem;
   --sw-knob: 1.625rem;
   --sw-travel: 1.5rem;
+  /* the Trial mark on a paid Tier's colour (10.12): white at 92 % with ink, in both themes */
+  --trial-ground: rgb(255 255 255 / 0.92);
+  --trial-ink: #1d1a39;
+  /* the Monthly Allowance (10.12 .allow): a 22 px coin a mock, one bar above 12 mocks */
+  --coin: 1.375rem;
+  --coin-shine: 0.25rem;
   /* the Student's Settings page: the section menu on the left from 1000 px (decision 139) */
   --st-menu-w: 12.5rem;
   --st-max: 61.25rem;
@@ -338,6 +344,10 @@
   --stagger-drop: 90ms;
   --delay-stamp: 0.35s;
   --delay-drop: 150ms;
+  /* the allowance coins pop in like coins, then the bar fills (11.1, Reveal and Fill) */
+  --dur-coin: 0.45s;
+  --stagger-coin: 28ms;
+  --delay-coin: 0.25s;
 
   /* shadcn's names, pointed at Solvix's tokens */
   --background: var(--paper);
@@ -718,6 +728,18 @@
   animation: hop var(--dur-pop) var(--spring);
 }
 
+/* The Monthly Allowance (11.1): coins pop in one after another; the bar fills from the left. */
+.coin-in {
+  animation: coin var(--dur-coin) var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger-coin) + var(--delay-coin));
+}
+
+.fill-in {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: grow var(--dur-reveal) var(--spring) var(--delay-coin) backwards;
+}
+
 .bob {
   animation: bob 1.6s var(--ease) infinite;
 }
@@ -733,6 +755,8 @@
 }
 
 [data-running-test] .enter,
+[data-running-test] .coin-in,
+[data-running-test] .fill-in,
 [data-running-test] .hop,
 [data-running-test] .bob {
   animation: none;

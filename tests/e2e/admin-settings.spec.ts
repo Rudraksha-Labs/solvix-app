@@ -20,35 +20,79 @@ async function renameFreeTier(page: Page, name: string): Promise<void> {
   ).toBeVisible();
 }
 
-test("a renamed Tier reaches a Student at once, and the history says who changed it", async ({
-  page,
-  browser,
-  baseURL,
-  visitor,
-}, testInfo) => {
-  // One project renames the shared free Tier, so two runs never cross.
-  test.skip(testInfo.project.name !== "desktop", "renames a shared Setting; desktop only");
-  const name = `Starter ${String(Date.now() % 100000)}`;
-  try {
-    await renameFreeTier(page, name);
-    await page.getByRole("button", { name: /^History/ }).click();
-    const line = page.getByRole("row", { name: new RegExp(`Basic: shown name`) }).first();
-    await expect(line).toContainText(name);
+async function setFreeExpress(page: Page, value: string): Promise<void> {
+  await page.goto("/admin/settings");
+  await page.locator("#st-express-0").fill(value);
+  await page.getByRole("button", { name: "Save the Tiers" }).click();
+  await expect(
+    page.locator("[role=status]").getByText("Saved. This is live now.").first(),
+  ).toBeVisible();
+}
 
+// The tests that change a shared Setting run one after the other, so they never cross.
+test.describe.serial("changing a shared Setting", () => {
+  test("a renamed Tier reaches a Student at once, and the history says who changed it", async ({
+    page,
+    browser,
+    baseURL,
+    visitor,
+  }, testInfo) => {
+    // One project renames the shared free Tier, so two runs never cross.
+    test.skip(testInfo.project.name !== "desktop", "renames a shared Setting; desktop only");
+    const name = `Starter ${String(Date.now() % 100000)}`;
+    try {
+      await renameFreeTier(page, name);
+      await page.getByRole("button", { name: /^History/ }).click();
+      const line = page.getByRole("row", { name: new RegExp(`Basic: shown name`) }).first();
+      await expect(line).toContainText(name);
+
+      const theirs = await browser.newContext({ ...withBase(baseURL), storageState: NO_SESSION });
+      const student = await theirs.newPage();
+      await asVisitor(student, visitor);
+      const email = newEmail();
+      await signUp(student, email);
+      await student.goto("/login");
+      await logIn(student, email);
+      await expect(
+        student.getByRole("link", { name: `Your Tier: ${name}. See Tiers` }),
+      ).toBeVisible();
+      await theirs.close();
+    } finally {
+      await renameFreeTier(page, "Basic");
+    }
+  });
+
+  test("a changed allowance reaches a Student on their next page (story 57, ticket 14)", async ({
+    page,
+    browser,
+    baseURL,
+    visitor,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "changes a shared Setting; desktop only");
+    await page.goto("/admin/settings");
+    const before = await page.locator("#st-express-0").inputValue();
     const theirs = await browser.newContext({ ...withBase(baseURL), storageState: NO_SESSION });
-    const student = await theirs.newPage();
-    await asVisitor(student, visitor);
-    const email = newEmail();
-    await signUp(student, email);
-    await student.goto("/login");
-    await logIn(student, email);
-    await expect(
-      student.getByRole("link", { name: `Your Tier: ${name}. See Tiers` }),
-    ).toBeVisible();
-    await theirs.close();
-  } finally {
-    await renameFreeTier(page, "Basic");
-  }
+    try {
+      const student = await theirs.newPage();
+      await asVisitor(student, visitor);
+      const email = newEmail();
+      await signUp(student, email);
+      await student.goto("/login");
+      await logIn(student, email);
+      const allowance = student.getByRole("region", { name: "Monthly Allowance" });
+      await expect(
+        allowance.getByRole("img", { name: `Express Mocks: ${before} of ${before} left` }),
+      ).toBeVisible();
+      await setFreeExpress(page, "3");
+      await student.reload();
+      await expect(
+        allowance.getByRole("img", { name: "Express Mocks: 3 of 3 left" }),
+      ).toBeVisible();
+    } finally {
+      await theirs.close();
+      await setFreeExpress(page, before);
+    }
+  });
 });
 
 test("a negative allowance and a Trial of no days are refused with their reasons, and nothing is stored", async ({

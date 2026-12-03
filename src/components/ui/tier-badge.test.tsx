@@ -41,3 +41,22 @@ describe("the Tier badge in a page (design system 10.12)", () => {
     expect(badge?.querySelector('[data-tier-mark="crown"]')).not.toBeNull();
   });
 });
+
+describe("the Trial mark (ticket 14, design system 10.12)", () => {
+  it("adds the word Trial beside the Trial Tier's name, and says so", () => {
+    render(<TierChip tier={{ name: "Plus", rank: 1, trial: true }} />);
+    const link = screen.getByRole("link", { name: "Your Tier: Plus, on a Trial. See Tiers" });
+    expect(link).toHaveAttribute("data-trial", "on");
+    expect(link.querySelector("[data-trial-mark]")).toHaveTextContent("Trial");
+  });
+
+  it("shows no Trial mark off a Trial", () => {
+    render(<TierChip tier={{ name: "Plus", rank: 1, trial: false }} />);
+    expect(screen.getByRole("link").querySelector("[data-trial-mark]")).toBeNull();
+  });
+
+  it("marks a Trial in a page too", () => {
+    render(<TierBadge tier={{ name: "Plus", rank: 1, trial: true }} />);
+    expect(screen.getByText("Trial")).toHaveAttribute("data-trial-mark");
+  });
+});

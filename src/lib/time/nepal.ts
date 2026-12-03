@@ -33,7 +33,16 @@ const DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+const DAY_FULL_MONTH = new Intl.DateTimeFormat("en-GB", {
+  timeZone: NEPAL_TIME_ZONE,
+  day: "numeric",
+  month: "long",
+});
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Kathmandu is 5 hours 45 minutes ahead of UTC all year (Nepal has no summer time). */
+const NEPAL_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
 
 function partsOf(at: Date): Parts {
   const parts = DATE_PARTS.formatToParts(at);
@@ -50,6 +59,20 @@ function sameDay(a: Parts, b: Parts): boolean {
 export function nepalMonth(at: Date): string {
   const { year, month } = partsOf(at);
   return `${year}-${month}`;
+}
+
+/**
+ * The moment the next calendar month begins in Nepal time: midnight in Kathmandu on the first,
+ * when the Monthly Allowance starts again (story 55).
+ */
+export function nextNepalMonthStart(at: Date): Date {
+  const { year, month } = partsOf(at);
+  return new Date(Date.UTC(Number(year), Number(month), 1) - NEPAL_OFFSET_MS);
+}
+
+/** The day and the month in full, in Nepal time: "1 January". */
+export function dayMonthWords(at: Date): string {
+  return DAY_FULL_MONTH.format(at);
 }
 
 /** The calendar day in Nepal time, as "2026-12-03" (the form a date field reads and writes). */

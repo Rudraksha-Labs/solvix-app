@@ -1,4 +1,11 @@
-import { dateWords, nepalDate, nepalMonth, whenWords } from "./index";
+import {
+  dateWords,
+  dayMonthWords,
+  nepalDate,
+  nepalMonth,
+  nextNepalMonthStart,
+  whenWords,
+} from "./index";
 
 describe("the calendar month in Nepal time (decision 15)", () => {
   it("turns at midnight in Kathmandu, 18:15 UTC the day before", () => {
@@ -32,5 +39,27 @@ describe("the calendar day in Nepal time (ticket 12)", () => {
   it("says the day, month and year", () => {
     expect(dateWords(new Date("2026-11-12T03:00:00Z"))).toBe("12 Nov 2026");
     expect(dateWords(new Date("2026-11-11T18:20:00Z"))).toBe("12 Nov 2026");
+  });
+});
+
+describe("when the next calendar month begins in Nepal time (story 55)", () => {
+  it("is midnight in Kathmandu on the first of the next month", () => {
+    expect(nextNepalMonthStart(new Date("2026-12-10T06:00:00Z"))).toEqual(
+      new Date("2026-12-31T18:15:00Z"),
+    );
+    expect(nextNepalMonthStart(new Date("2026-11-30T18:15:00Z"))).toEqual(
+      new Date("2026-12-31T18:15:00Z"),
+    );
+    expect(nextNepalMonthStart(new Date("2026-11-30T18:14:59Z"))).toEqual(
+      new Date("2026-11-30T18:15:00Z"),
+    );
+    expect(nextNepalMonthStart(new Date("2027-01-31T18:14:00Z"))).toEqual(
+      new Date("2027-01-31T18:15:00Z"),
+    );
+  });
+
+  it("says the day and the month in full, as the allowance panel does", () => {
+    expect(dayMonthWords(new Date("2026-12-31T18:15:00Z"))).toBe("1 January");
+    expect(dayMonthWords(new Date("2026-11-30T18:15:00Z"))).toBe("1 December");
   });
 });

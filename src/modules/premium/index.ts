@@ -7,7 +7,11 @@
  * Interface, in words: Send, cancel, approve, reject a request; turn Premium on or off; start or
  * end a Trial; a Student's Tier at a moment and whether it is a Trial.
  *
- * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * Built so far (ticket 14): a Student's Tier at a moment and whether it is a Trial, and the bare
+ * records of a Premium Period and a Trial, written directly by tests until tickets 15 and 38.
+ *
+ * Its tables live in `tables.ts` here and are used by no other module
+ * (`solvix/module-boundaries`).
  */
-export {};
+export { recordPremiumPeriod, recordTrial, tierAt } from "./standing";
+export type { PaidRank, PremiumPeriodRecord, PremiumStanding, TrialRecord } from "./standing";

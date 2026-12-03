@@ -1,18 +1,52 @@
 import type { Executor } from "@/lib/db";
+import type { TierRank, TiersSetting } from "@/lib/forms/settings";
+import { tierAt, type PremiumStanding } from "@/modules/premium";
 import { readSetting } from "@/modules/settings";
 
 /**
- * The Tier a Student is on, as the frame shows it (story 43; design system 2.6): its name from
- * Settings and its rank (0 the free Tier, 1 the lower paid Tier, 2 the higher), never its name, for
- * its look (DS-9). Decided on the server.
+ * The Tier a Student is on, as the frame and Settings show it (story 43; design system 2.6): its
+ * name and description from Settings, its rank (0 the free Tier, 1 the lower paid Tier, 2 the
+ * higher) for its look (DS-9), whether it is a Trial, and when the Premium Period or Trial ends.
+ * Decided on the server.
  */
-export type StudentTier = { readonly name: string; readonly rank: 0 | 1 | 2 };
+export type StudentTier = {
+  readonly name: string;
+  readonly rank: TierRank;
+  readonly trial: boolean;
+  readonly endsAt: Date | null;
+  readonly description: string;
+};
+
+/** The rules that apply to a Student at a moment: where they stand, and the Tiers from Settings. */
+export type RulesAt = { readonly standing: PremiumStanding; readonly tiers: TiersSetting };
 
 /**
- * Every Student is on the free Tier until Premium and the Trial exist (ticket 14 replaces this);
- * its name is read from Settings on each call, so a renamed Tier shows at once (story 240).
+ * Read fresh on every call (ADR 0003): the Tier from Premium (the Premium Period, else the Trial,
+ * else Basic) and the Tier rules from Settings, so a change shows on the next page (story 57).
  */
-export async function studentTier(db: Executor): Promise<StudentTier> {
-  const tiers = await readSetting(db, "tiers");
-  return { rank: 0, name: tiers[0].name };
+export async function rulesAt(db: Executor, studentId: string, at: Date): Promise<RulesAt> {
+  const [standing, tiers] = await Promise.all([
+    tierAt(db, studentId, at),
+    readSetting(db, "tiers"),
+  ]);
+  return { standing, tiers };
+}
+
+/** The Tier a Student is on now (story 43); a renamed Tier shows at once (story 240). */
+export async function studentTier(
+  db: Executor,
+  studentId: string,
+  at: Date = new Date(),
+): Promise<StudentTier> {
+  const { standing, tiers } = await rulesAt(db, studentId, at);
+  const tier = tiers[standing.rank];
+  return { ...standing, name: tier.name, description: tier.description };
+}
+
+/** The Trial an approved Consultancy Link gives (story 239): its Tier's name and its days. */
+export type TrialTerms = { readonly tierName: string; readonly days: number };
+
+export async function trialTerms(db: Executor): Promise<TrialTerms> {
+  const [trial, tiers] = await Promise.all([readSetting(db, "trial"), readSetting(db, "tiers")]);
+  return { tierName: tiers.at(trial.tierRank)?.name ?? tiers[1].name, days: trial.days };
 }

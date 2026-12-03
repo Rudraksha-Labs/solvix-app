@@ -38,7 +38,18 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  min-width: 0;
   margin-left: auto;
+}
+
+/* Only the Tier badge gives way when the row is tight; the bell, switch and profile mark keep
+   their size. */
+.right > * {
+  flex: none;
+}
+
+.right > :first-child {
+  flex: 0 1 auto;
 }
 
 /* The page: room at the bottom for the phone's bar and the Help button (12.2, 12.3). */
@@ -273,6 +284,11 @@
   .top {
     gap: var(--sp-1);
   }
+
+  /* On a Trial the badge carries the word "Trial": the right side closes up to keep one row. */
+  .top:has([data-trial="on"]) .right {
+    gap: var(--sp-half);
+  }
 }
 
 /* The narrowest phones: the top bar tightens (7, --bp-xs). */
@@ -282,6 +298,11 @@
     --mark-font: var(--fs-2xl);
     padding-right: var(--sp-3);
     padding-left: var(--sp-3);
+  }
+
+  .top:has([data-trial="on"]) {
+    padding-right: var(--sp-2);
+    padding-left: var(--sp-2);
   }
 }
 
@@ -332,13 +353,25 @@
   }
 }
 
-/* From 1300 px the navigation sits in the middle of the top bar. */
+/* From 1300 px the navigation sits in the middle of the top bar: three columns, the outer two
+   equal while there is room, so a wider Tier badge (a Trial) moves the tabs aside and never
+   covers them. */
 @media (min-width: 1300px) {
+  .top {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  }
+
+  .top > :first-child {
+    justify-self: start;
+  }
+
+  .right {
+    justify-self: end;
+  }
+
   .nav {
-    position: absolute;
-    left: 50%;
     gap: var(--sp-2);
-    transform: translateX(-50%);
   }
 
   .tab {

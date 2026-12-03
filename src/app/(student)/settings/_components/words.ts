@@ -1,4 +1,5 @@
 import type { ActionResult } from "@/lib/entry/server";
+import { dateWords } from "@/lib/time";
 
 import { slowDownText, SOMETHING_WRONG } from "../../../(auth)/_components/refusal";
 
@@ -43,3 +44,16 @@ export function outcomeOf(answer: Answer): Outcome {
 
 /** Said when a save could not even be sent (the network failed). */
 export const NOT_SENT = SOMETHING_WRONG;
+
+/**
+ * What Settings › Tier says runs now (prototype: Settings, Tier): the Premium Period's end, or
+ * the Trial's end (no Premium Period runs during a Trial), or null when nothing runs.
+ */
+export function tierEndWords(tier: {
+  readonly trial: boolean;
+  readonly endsAt: Date | null;
+}): { readonly what: string; readonly date: string } | null {
+  if (tier.endsAt === null) return null;
+  const what = tier.trial ? "Your Trial ends on" : "Your Premium Period ends on";
+  return { what, date: dateWords(tier.endsAt) };
+}

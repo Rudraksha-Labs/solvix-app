@@ -1,0 +1,62 @@
+import { sql } from "drizzle-orm";
+import { check, index, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+/**
+ * The Premium module's tables (spec, Data: Premium Period and Trial). Used by no other module
+ * (`solvix/module-boundaries`). A Student's Tier at a moment is read from these dates, so no job
+ * is needed for a Student to be on Basic after an end (spec, Tiers, Premium and the Trial).
+ */
+
+/**
+ * A Premium Period (spec, Data): the Student, the paid Tier by rank (1 or 2, DS-9), when it runs,
+ * who created it, the Premium Request it came from if any (ticket 38), and when and why it was
+ * ended early. It covers a moment from its start up to its end, or up to when it was ended early.
+ */
+export const premiumPeriods = pgTable(
+  "premium_periods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** The Student (Accounts' user); users are never deleted. */
+    studentId: uuid("student_id").notNull(),
+    tierRank: smallint("tier_rank").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    /** The Admin who created it. */
+    createdBy: uuid("created_by").notNull(),
+    requestId: uuid("request_id"),
+    endedEarlyAt: timestamp("ended_early_at", { withTimezone: true }),
+    endedEarlyReason: text("ended_early_reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("premium_periods_student_idx").on(table.studentId, table.startsAt),
+    check("premium_periods_paid_tier", sql`${table.tierRank} in (1, 2)`),
+    check("premium_periods_order", sql`${table.endsAt} > ${table.startsAt}`),
+  ],
+);
+
+/**
+ * A Trial (spec, Data): the Student, the Trial's Tier by rank as it was when it began, when it
+ * runs, the Consultancy Link it came from, or the Admin who started it by hand with a reason
+ * (tickets 15 and 40), and when and why it was ended early. A Student has at most one Trial ever.
+ */
+export const trials = pgTable(
+  "trials",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: uuid("student_id").notNull().unique("trials_student_key"),
+    tierRank: smallint("tier_rank").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    consultancyLinkId: uuid("consultancy_link_id"),
+    startedBy: uuid("started_by"),
+    reason: text("reason"),
+    endedEarlyAt: timestamp("ended_early_at", { withTimezone: true }),
+    endedEarlyReason: text("ended_early_reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("trials_paid_tier", sql`${table.tierRank} in (1, 2)`),
+    check("trials_order", sql`${table.endsAt} > ${table.startsAt}`),
+  ],
+);

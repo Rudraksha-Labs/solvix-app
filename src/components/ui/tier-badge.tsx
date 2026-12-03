@@ -9,7 +9,12 @@ import styles from "./tier-badge.module.css";
  * Settings; its look comes from its rank alone (0 the free Tier, 1 the lower paid Tier, 2 the
  * higher), never from its name (DS-9, ADR 0003).
  */
-export type TierShown = { readonly name: string; readonly rank: 0 | 1 | 2 };
+export type TierShown = {
+  readonly name: string;
+  readonly rank: 0 | 1 | 2;
+  /** On a Trial: the Trial Tier's rules for a few days (ticket 14). */
+  readonly trial?: boolean;
+};
 
 /** The Tiers page, where the badge leads (a placeholder until ticket 37). */
 export const TIERS_PAGE = "/tiers";
@@ -36,12 +41,23 @@ function TierMark({ rank }: Readonly<{ rank: TierShown["rank"] }>): ReactNode {
   );
 }
 
-/** The Tier as a small badge inside a page: its name, and the mark of a paid Tier. */
+/** The word that marks a Trial beside the Tier's name, so a Trial is never told by colour. */
+function TrialMark({ trial }: Readonly<{ trial: boolean | undefined }>): ReactNode {
+  if (trial !== true) return null;
+  return (
+    <span className={styles["trial"]} data-trial-mark="">
+      Trial
+    </span>
+  );
+}
+
+/** The Tier as a small badge inside a page: its name, the mark of a paid Tier, and "Trial". */
 export function TierBadge({ tier }: Readonly<{ tier: TierShown }>): ReactNode {
   return (
     <span className={styles["badge"]} data-rank={tier.rank}>
       <TierMark rank={tier.rank} />
       <span>{tier.name}</span>
+      <TrialMark trial={tier.trial} />
     </span>
   );
 }
@@ -53,10 +69,12 @@ export function TierChip({ tier }: Readonly<{ tier: TierShown }>): ReactNode {
       href={TIERS_PAGE}
       className={`${styles["badge"] ?? ""} ${styles["chip"] ?? ""}`}
       data-rank={tier.rank}
-      aria-label={`Your Tier: ${tier.name}. See Tiers`}
+      data-trial={tier.trial === true ? "on" : undefined}
+      aria-label={`Your Tier: ${tier.name}${tier.trial === true ? ", on a Trial" : ""}. See Tiers`}
     >
       <TierMark rank={tier.rank} />
       <span className={styles["name"]}>{tier.name}</span>
+      <TrialMark trial={tier.trial} />
       <ChevronRight aria-hidden="true" strokeWidth={3} className={styles["chevron"]} />
     </Link>
   );

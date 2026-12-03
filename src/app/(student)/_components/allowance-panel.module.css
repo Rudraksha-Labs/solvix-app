@@ -1,0 +1,145 @@
+/* The Monthly Allowance on Home (design system 10.12 `.allow`; prototype: Home). A flat piece:
+   a heading and one line, then a row for each kind of mock. Side by side once the panel is
+   wide enough (a container query, as on the prototype's Home). */
+.allow {
+  display: grid;
+  gap: var(--sp-4);
+  width: 100%;
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  container-type: inline-size;
+}
+
+.head {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.head p {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.rows {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.row {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-weight: 600;
+}
+
+.words b {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.words span {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+/* A coin a mock: violet with an edge and a shine; Module and Full Mocks are square. */
+.coin {
+  position: relative;
+  flex: none;
+  width: var(--coin);
+  height: var(--coin);
+  border: var(--border) solid var(--brand-edge);
+  border-radius: var(--r-round);
+  background: var(--brand);
+  box-shadow: 0 var(--d-1) 0 var(--brand-edge);
+}
+
+.coin::after {
+  position: absolute;
+  inset: var(--coin-shine) calc(var(--coin-shine) * 2) calc(var(--coin-shine) * 2) var(--coin-shine);
+  border-radius: var(--r-round);
+  background: var(--trial-ground);
+  opacity: 0.6;
+  content: "";
+}
+
+.row:not([data-kind="express"]) .coin {
+  border-radius: var(--r-xs);
+}
+
+.row:not([data-kind="express"]) .coin::after {
+  border-radius: var(--hair);
+}
+
+/* A used mock, or a place for a kind the Tier has none of: an empty dashed ring. */
+.coin[data-coin="used"] {
+  border-style: dashed;
+  border-color: var(--edge);
+  background: transparent;
+  box-shadow: none;
+}
+
+.coin[data-coin="used"]::after {
+  display: none;
+}
+
+:global([data-theme="dark"]) .coin[data-coin="used"],
+:global([data-theme="dark"]) .bar {
+  border-color: var(--line);
+}
+
+/* Many mocks as one bar: the filled part is what is left (an SVG, so it needs no style). */
+.bar {
+  display: block;
+  width: 100%;
+  height: var(--coin);
+  overflow: hidden;
+  border: var(--border) dashed var(--edge);
+  border-radius: var(--r-pill);
+}
+
+.bar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bar rect {
+  fill: var(--brand);
+}
+
+.bar line {
+  stroke: var(--trial-ground);
+  stroke-opacity: 0.3;
+  stroke-width: var(--hair);
+}
+
+@container (min-width: 640px) {
+  .rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4) var(--sp-8);
+    align-items: start;
+  }
+}

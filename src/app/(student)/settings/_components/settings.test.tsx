@@ -8,7 +8,7 @@ import { GoalForm, LogOutOthers, NameForm, PasswordForm } from "./forms";
 import { SettingsCard } from "./settings-card";
 import { SettingsShell } from "./settings-shell";
 import { AnimationsSwitch, NewTestsSwitch } from "./switches";
-import { outcomeOf, WRONG_PASSWORD } from "./words";
+import { outcomeOf, tierEndWords, WRONG_PASSWORD } from "./words";
 
 // Ticket 12: the Student's Settings page in the browser. One section at a time, each saving on
 // its own with a small "Saved" sign; a form is checked here first, so nothing wrong is sent.
@@ -332,5 +332,21 @@ describe("what a refusal says", () => {
     [{ ok: true, data: { ok: false, reason: "other" } }, "Something went wrong. Please try again."],
   ] as const)("%j", (answer, words) => {
     expect(outcomeOf(answer)).toEqual({ saved: false, problem: words });
+  });
+});
+
+describe("what Settings › Tier says runs now (ticket 14)", () => {
+  const endsAt = new Date("2027-01-11T18:15:00Z");
+
+  it("names the Premium Period's end, the Trial's end, or nothing", () => {
+    expect(tierEndWords({ trial: false, endsAt })).toEqual({
+      what: "Your Premium Period ends on",
+      date: "12 Jan 2027",
+    });
+    expect(tierEndWords({ trial: true, endsAt })).toEqual({
+      what: "Your Trial ends on",
+      date: "12 Jan 2027",
+    });
+    expect(tierEndWords({ trial: false, endsAt: null })).toBeNull();
   });
 });

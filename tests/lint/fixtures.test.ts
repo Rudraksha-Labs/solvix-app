@@ -34,6 +34,7 @@ const LINT_CASES: readonly (readonly [file: string, rule: string])[] = [
   ["raw-sql.ts", "no-restricted-syntax"],
   ["process-env.ts", "no-restricted-syntax"],
   ["module-tables.ts", "solvix/module-boundaries"],
+  ["tier-rules.ts", "solvix/tier-rules"],
   ["app/api/raw/route.ts", "solvix/entry-points"],
   ["actions/save.ts", "solvix/entry-points"],
 ];
