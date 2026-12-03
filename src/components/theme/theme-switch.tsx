@@ -74,20 +74,33 @@ function applyTheme(theme: Theme, from: HTMLElement | null): void {
   ripple(set, from);
 }
 
-const subscribe = (): (() => void) => () => undefined;
+/** Told whenever the theme on <html> changes, so every switch on the page shows the same. */
+function subscribe(changed: () => void): () => void {
+  const watcher = new MutationObserver(changed);
+  watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => {
+    watcher.disconnect();
+  };
+}
+
+/** The theme shown now, kept in step with <html>. */
+export function useShownTheme(): Theme {
+  return useSyncExternalStore(subscribe, shownTheme, () => "light" as const);
+}
 
 /** The theme shown now, and pressing: the other theme, spread from the button and remembered. */
 function useTheme(onChoose: (choice: ThemeChoice) => Promise<unknown>): {
   readonly dark: boolean;
   readonly press: (from: HTMLElement | null) => void;
 } {
-  const initial = useSyncExternalStore(subscribe, shownTheme, () => "light" as const);
-  const [chosen, setChosen] = useState<Theme | null>(null);
-  const dark = (chosen ?? initial) === "dark";
+  const shown = useShownTheme();
+  // The choice is shown at once, until the page's theme changes (by this press or another switch).
+  const [chosen, setChosen] = useState<{ theme: Theme; over: Theme } | null>(null);
+  const dark = (chosen !== null && chosen.over === shown ? chosen.theme : shown) === "dark";
   const press = (from: HTMLElement | null): void => {
     if (changing()) return;
     const next: Theme = dark ? "light" : "dark";
-    setChosen(next);
+    setChosen({ theme: next, over: shown });
     applyTheme(next, from);
     void onChoose({ theme: next });
   };

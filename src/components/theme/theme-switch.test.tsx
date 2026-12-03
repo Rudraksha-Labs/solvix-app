@@ -39,6 +39,22 @@ afterEach(() => {
 });
 
 describe("the light and dark switch (story 46, design system 10.18)", () => {
+  it("stays in step with the other switch on the page (Settings › Appearance, story 22)", async () => {
+    stubDevice({ dark: false });
+    render(
+      <>
+        <ThemeSwitch onChoose={() => Promise.resolve()} />
+        <ThemeSwitch onChoose={() => Promise.resolve()} />
+      </>,
+    );
+    const [top] = screen.getAllByRole("button", { name: "Switch to dark theme" });
+    if (top === undefined) throw new Error("no switch");
+    fireEvent.click(top);
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "Switch to light theme" })).toHaveLength(2);
+    });
+  });
+
   it("follows the device until chosen, then switches and remembers the choice", () => {
     stubDevice({ dark: true });
     const choose = vi.fn(() => Promise.resolve());

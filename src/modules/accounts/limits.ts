@@ -35,6 +35,12 @@ export const ACCOUNT_LIMITS = {
     byAccount: { limit: 5, windowSeconds: ONE_HOUR },
     byAddress: { limit: 20, windowSeconds: ONE_HOUR },
   },
+  /** Typing the current password to change it in Settings (ticket 12), like logging in. */
+  passwordChange: {
+    name: "password-change",
+    byAccount: { limit: 10, windowSeconds: FIFTEEN_MINUTES },
+    byAddress: { limit: 30, windowSeconds: FIFTEEN_MINUTES },
+  },
 } as const satisfies Readonly<Record<string, TryLimit>>;
 
 export type SlowDown = {

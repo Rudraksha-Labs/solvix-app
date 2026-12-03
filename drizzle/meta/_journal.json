@@ -43,6 +43,13 @@
       "when": 1796272387049,
       "tag": "0005_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796275602808,
+      "tag": "0006_student_settings",
+      "breakpoints": true
     }
   ]
 }

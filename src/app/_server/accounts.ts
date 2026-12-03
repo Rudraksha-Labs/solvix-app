@@ -10,6 +10,7 @@ import { appLogger, correlationIdFrom } from "@/lib/logger";
 import { createRateLimiter, postgresRateLimitStore } from "@/lib/rate-limit";
 import {
   createAccounts,
+  emailChoicesFrom,
   type AccountMail,
   type AccountUser,
   type Accounts,
@@ -17,7 +18,7 @@ import {
   type CookieOptions,
   type RequestContext,
 } from "@/modules/accounts";
-import { OPTIONAL_EMAILS_OFF, sendMail } from "@/modules/mail";
+import { sendMail } from "@/modules/mail";
 
 /**
  * Where the application puts Accounts together (ADR 0001): the database, the secret, the site's
@@ -37,7 +38,7 @@ async function queueMail(to: string, message: AccountMail, correlationId: string
   const deps = {
     db: getDatabase(),
     queue: await appQueue(),
-    choices: OPTIONAL_EMAILS_OFF,
+    choices: emailChoicesFrom(getDatabase()),
     now: () => new Date(),
   };
   await sendMail(deps, { to, message }, correlationId);

@@ -52,6 +52,17 @@ export function nepalMonth(at: Date): string {
   return `${year}-${month}`;
 }
 
+/** The calendar day in Nepal time, as "2026-12-03" (the form a date field reads and writes). */
+export function nepalDate(at: Date): string {
+  const { year, month, day } = partsOf(at);
+  return `${year}-${month}-${day}`;
+}
+
+/** The day in Nepal time in words: "12 Nov 2026". */
+export function dateWords(at: Date): string {
+  return DAY_MONTH_YEAR.format(at);
+}
+
 /** "Today, 11:05", "Yesterday, 17:40", "1 Dec", or "28 Nov 2025" for an earlier year. */
 export function whenWords(at: Date, now: Date): string {
   const day = partsOf(at);

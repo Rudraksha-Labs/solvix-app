@@ -299,6 +299,16 @@
   --toggle-h: 1.625rem;
   --toggle-knob: 1.125rem;
   --toggle-travel: 1.125rem;
+  /* the Student's switch (10.4 .sw): a 58 x 34 track, a 26 px knob that travels 24 px */
+  --sw-w: 3.625rem;
+  --sw-h: 2.125rem;
+  --sw-knob: 1.625rem;
+  --sw-travel: 1.5rem;
+  /* the Student's Settings page: the section menu on the left from 1000 px (decision 139) */
+  --st-menu-w: 12.5rem;
+  --st-max: 61.25rem;
+  --st-field-max: 26.25rem;
+  --st-row-h: 3.5rem;
   /* the admin Settings page (prototype: Admin, Settings) */
   --set-label-w: 15rem;
   --set-control-w: 27.5rem;

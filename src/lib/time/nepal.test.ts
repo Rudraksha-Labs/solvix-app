@@ -1,4 +1,4 @@
-import { nepalMonth, whenWords } from "./index";
+import { dateWords, nepalDate, nepalMonth, whenWords } from "./index";
 
 describe("the calendar month in Nepal time (decision 15)", () => {
   it("turns at midnight in Kathmandu, 18:15 UTC the day before", () => {
@@ -20,5 +20,17 @@ describe("when a thing happened, in words and Nepal time (decision 55)", () => {
   it("says the day and month this year, and the year before that", () => {
     expect(whenWords(new Date("2026-12-01T03:00:00Z"), now)).toBe("1 Dec");
     expect(whenWords(new Date("2025-11-28T03:00:00Z"), now)).toBe("28 Nov 2025");
+  });
+});
+
+describe("the calendar day in Nepal time (ticket 12)", () => {
+  it("turns at midnight in Kathmandu, as a date an input understands", () => {
+    expect(nepalDate(new Date("2026-12-02T18:14:59Z"))).toBe("2026-12-02");
+    expect(nepalDate(new Date("2026-12-02T18:15:00Z"))).toBe("2026-12-03");
+  });
+
+  it("says the day, month and year", () => {
+    expect(dateWords(new Date("2026-11-12T03:00:00Z"))).toBe("12 Nov 2026");
+    expect(dateWords(new Date("2026-11-11T18:20:00Z"))).toBe("12 Nov 2026");
   });
 });

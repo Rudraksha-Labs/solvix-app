@@ -1,1 +1,1 @@
-export { NEPAL_TIME_ZONE, nepalMonth, whenWords } from "./nepal";
+export { dateWords, NEPAL_TIME_ZONE, nepalDate, nepalMonth, whenWords } from "./nepal";

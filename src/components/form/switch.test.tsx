@@ -26,4 +26,22 @@ describe("the switch (design system 10.4)", () => {
     expect(screen.getByRole("switch", { name: "Animations" })).toBeChecked();
     expect(screen.getByText("On")).toBeInTheDocument();
   });
+
+  it("may be fixed, in the Student's playful form (design system 10.4, story 23)", () => {
+    const changes: boolean[] = [];
+    render(
+      <Switch
+        label="A Marking ready"
+        checked
+        disabled
+        look="play"
+        onChange={(on) => changes.push(on)}
+      />,
+    );
+    const control = screen.getByRole("switch", { name: "A Marking ready" });
+    expect(control).toBeDisabled();
+    expect(control.closest("label")).toHaveAttribute("data-look", "play");
+    fireEvent.click(control);
+    expect(changes).toEqual([]);
+  });
 });

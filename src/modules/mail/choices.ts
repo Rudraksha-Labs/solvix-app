@@ -13,8 +13,8 @@ export type EmailChoices = {
 };
 
 /**
- * Every optional email off, its default, until Accounts keeps each Student's choice (ticket 12
- * replaces this with the Student's own choice).
+ * Every optional email off, its default. The application asks Accounts instead
+ * (emailChoicesFrom, ticket 12); this is for tests and tools with no Students.
  */
 export const OPTIONAL_EMAILS_OFF: EmailChoices = {
   wantsEmail: () => Promise.resolve(false),

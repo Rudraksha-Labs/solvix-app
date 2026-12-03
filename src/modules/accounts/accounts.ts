@@ -8,6 +8,14 @@ import type { AdminCall } from "./acting-admin";
 import { deactivateAdmin, listAdmins, reactivateAdmin, type AdminList } from "./admins";
 import { createAuth, type Auth, type AccountsDeps } from "./auth";
 import { withCorrelationId } from "./correlation";
+import {
+  changePassword,
+  devices,
+  logOutOtherDevices,
+  type ChangePasswordResult,
+  type Device,
+  type LogOutOthersResult,
+} from "./devices";
 import { keepCookies, withCookies, type RequestContext } from "./cookies";
 import { ACCOUNT_LIMITS, slowedDown } from "./limits";
 import { cancelInvite, inviteAdmin, joinAsAdmin, sendInviteAgain } from "./invites";
@@ -69,6 +77,15 @@ export type Accounts = {
   readonly reactivateAdmin: AdminAction<AdminChangeResult>;
   /** Join with an invite's code, choosing a name and password; logs this browser in. */
   readonly joinAsAdmin: (input: unknown, context: RequestContext) => Promise<JoinResult>;
+  /** Change the password with the current one; other devices are logged out (ticket 12). */
+  readonly changePassword: (
+    input: unknown,
+    context: RequestContext,
+  ) => Promise<ChangePasswordResult>;
+  /** The devices logged in to this browser's account, this one first (ticket 12). */
+  readonly devices: (context: RequestContext) => Promise<readonly Device[]>;
+  /** Log out of every other device; this one stays (ticket 12). */
+  readonly logOutOtherDevices: (context: RequestContext) => Promise<LogOutOthersResult>;
 };
 
 /** An Admin's change: who is acting, what they sent, and their request. */
@@ -212,6 +229,10 @@ export function createAccounts(deps: AccountsDeps): Accounts {
     deactivateAdmin: asAdmin(deactivateAdmin),
     reactivateAdmin: asAdmin(reactivateAdmin),
     joinAsAdmin: traced(joinAsAdmin),
+    changePassword: traced(changePassword),
+    devices: (context) => devices(deps, auth, context),
+    logOutOtherDevices: (context) =>
+      withCorrelationId(context.correlationId, () => logOutOtherDevices(deps, auth, context)),
   };
 }
 

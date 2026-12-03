@@ -1,0 +1,505 @@
+/* The Student's Settings page (ticket 12; prototype .st-*; design system 10.6 and 11.3): calmer
+   than Home. One section at a time: a list then one section on a phone, a menu on the left and
+   the chosen section on the right from 1000 px (decision 139). */
+.page {
+  display: grid;
+  gap: var(--sp-4);
+  width: 100%;
+  max-width: var(--st-max);
+  margin-top: var(--sp-2);
+}
+
+.head {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.head p {
+  color: var(--ink-2);
+}
+
+.back {
+  display: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  justify-self: start;
+  color: var(--brand-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: var(--d-2);
+}
+
+.back svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+/* The section menu: on a phone a card of rows, each with a chevron. */
+.menu {
+  position: relative;
+  display: grid;
+  padding: 0 var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.jump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--st-row-h);
+  padding: 0 var(--sp-1);
+  border-bottom: var(--border) dashed var(--line);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.jump:last-child {
+  border-bottom: 0;
+}
+
+.jump svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--ink-2);
+}
+
+.marker {
+  display: none;
+}
+
+@media (max-width: 999px) {
+  .page:not([data-open]) .main {
+    display: none;
+  }
+
+  .page[data-open] .menu {
+    display: none;
+  }
+
+  .page[data-open] .back {
+    display: inline-flex;
+  }
+
+  .page[data-open] .head p {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) {
+  .wrap {
+    grid-template-columns: var(--st-menu-w) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .menu {
+    position: sticky;
+    top: var(--sp-4);
+    gap: var(--sp-1);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .jump {
+    justify-content: flex-start;
+    min-height: var(--target);
+    padding: 0 var(--sp-4);
+    border: var(--border) solid transparent;
+    border-radius: var(--r-sm);
+    color: var(--ink-2);
+    font-size: var(--fs-md);
+    transition:
+      color var(--dur-slide),
+      border-color var(--dur-quick);
+  }
+
+  .jump:last-child {
+    border-bottom: var(--border) solid transparent;
+  }
+
+  .jump svg {
+    display: none;
+  }
+
+  .jump[aria-current="page"] {
+    color: var(--nav-active);
+    font-weight: 700;
+  }
+
+  .jump:not([aria-current="page"]):hover,
+  .jump:focus-visible {
+    border-color: color-mix(in srgb, var(--nav-active) 35%, transparent);
+    color: var(--nav-active);
+  }
+
+  /* One maroon outline that slides to the chosen section (11.3); placed by the browser. */
+  .marker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    border: var(--border) solid var(--nav-active);
+    border-radius: var(--r-sm);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--dur-slide) var(--ease-slide),
+      width var(--dur-slide) var(--ease-slide),
+      height var(--dur-slide) var(--ease-slide);
+  }
+}
+
+/* A section: a flat card (10.6) with its heading and the "Saved" sign. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.cardHead h2 {
+  flex: 1;
+  font-size: var(--fs-2xl);
+}
+
+/* The heading takes the focus only to move a screen reader to the section opened on a phone; it
+   is not a control and is never reached with Tab, so it shows no ring. */
+.cardHead h2:focus {
+  outline: none;
+}
+
+/* "Saved" (10.9 .saved): a tick and the word in ink, fading in. */
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--sp-6);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.saved[data-shown] {
+  animation: fade var(--dur-reveal) var(--ease) both;
+}
+
+.saved svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--ok);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.lead {
+  margin-top: calc(-1 * var(--sp-2));
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.lead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--brand-ink);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--sp-3);
+}
+
+.form > * {
+  width: 100%;
+  max-width: var(--st-field-max);
+}
+
+.form > button {
+  width: auto;
+}
+
+@media (min-width: 700px) {
+  .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: var(--st-field-max);
+  }
+
+  .two > p,
+  .two > button {
+    grid-column: 1 / -1;
+  }
+}
+
+.field {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: var(--st-field-max);
+}
+
+.field label,
+.label {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.select {
+  width: 100%;
+  min-height: var(--h-field);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.select:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 var(--d-2) color-mix(in srgb, var(--brand) 30%, transparent);
+}
+
+.select[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.err {
+  color: var(--bad);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.hint,
+.muted {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* The email, shown and not changeable here: a sunk, dashed box. */
+.fixed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--h-field);
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--border) dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A status tag (10.12): its word and, where it has one, a mark (DS-4). */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tag svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.tag[data-tone="ok"] {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--ok-soft));
+  background: var(--ok-soft);
+  color: var(--ink);
+}
+
+.tag[data-tone="warn"] {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--warn-soft));
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+
+/* Where you are logged in. */
+.sub {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: var(--border) dashed var(--line);
+}
+
+.sub h3,
+.subHead {
+  font-size: var(--fs-base);
+}
+
+.subHead {
+  padding-top: var(--sp-2);
+}
+
+.devices {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.devices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.devices li > span:first-child {
+  display: grid;
+  gap: var(--sp-half);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A row of a name and its switch (appearance and emails). */
+.setRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-bottom: var(--border) dashed var(--line);
+}
+
+.setRow:last-child {
+  border-bottom: 0;
+}
+
+.setRow > span:first-child {
+  display: grid;
+  gap: var(--sp-half);
+  min-width: 0;
+}
+
+.setRow svg {
+  display: inline-block;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-right: var(--sp-1);
+  vertical-align: calc(-1 * var(--d-1));
+}
+
+/* An email always sent: fixed on, said in words with a tick. */
+.always {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.start {
+  justify-self: start;
+}
+
+/* "Delete my account": a quiet link that opens its explanation. */
+.delete summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: var(--d-2);
+  list-style: none;
+  cursor: pointer;
+}
+
+.delete summary::-webkit-details-marker {
+  display: none;
+}
+
+.delete p {
+  max-width: 60ch;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+/* The section's loading shape (10.17). */
+.shapeTitle,
+.shapeLine,
+.shapeField {
+  display: block;
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.shapeTitle {
+  width: min(40%, 12rem);
+  height: var(--sp-8);
+}
+
+.shapeLine {
+  width: min(80%, 24rem);
+  height: var(--sp-4);
+}
+
+.shapeField {
+  width: min(100%, var(--st-field-max));
+  height: var(--h-field);
+}

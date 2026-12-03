@@ -66,3 +66,43 @@
   outline: var(--border) solid var(--brand);
   outline-offset: var(--border);
 }
+
+.switch:has(input:disabled),
+.switch input:disabled {
+  cursor: not-allowed;
+}
+
+.switch:has(input:disabled) {
+  opacity: 0.7;
+}
+
+/* The Student's playful form (10.4 .sw): a bigger track; on, a mint knob with its edge, sprung. */
+.switch[data-look="play"] i {
+  width: var(--sw-w);
+  height: var(--sw-h);
+  border-color: var(--line);
+  box-shadow: var(--shadow-inset-track);
+}
+
+.switch[data-look="play"] i::after {
+  top: var(--d-1);
+  left: var(--d-1);
+  width: var(--sw-knob);
+  height: var(--sw-knob);
+  border: var(--border) solid var(--edge);
+  background: var(--surface);
+  transition:
+    transform var(--dur-spring) var(--spring),
+    background-color var(--dur-quick);
+}
+
+.switch[data-look="play"] input:checked + i {
+  border-color: var(--speaking-edge);
+  background: var(--speaking-soft);
+}
+
+.switch[data-look="play"] input:checked + i::after {
+  transform: translateX(var(--sw-travel));
+  border-color: var(--speaking-edge);
+  background: var(--speaking);
+}

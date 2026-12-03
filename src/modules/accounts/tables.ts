@@ -1,9 +1,11 @@
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
   pgTable,
+  real,
   text,
   timestamp,
   uuid,
@@ -17,7 +19,13 @@ import {
 
 export const role = pgEnum("role", ["student", "admin"]);
 
-/** A Student or an Admin, never both (spec, Data). Later tickets add the Goal and choices. */
+/** The light or dark theme a Student chose (story 22); none means the device's setting. */
+export const theme = pgEnum("theme", ["light", "dark"]);
+
+/**
+ * A Student or an Admin, never both (spec, Data). A Student also has a Goal, the choice of theme
+ * and animations, and their one optional email (ticket 12).
+ */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
@@ -30,6 +38,14 @@ export const users = pgTable("users", {
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  /** The Goal (story 18): a target band in half steps and an exam date, both optional. */
+  goalTargetBand: real("goal_target_band"),
+  goalExamDate: date("goal_exam_date", { mode: "string" }),
+  /** Appearance (story 22): no theme follows the device; animations are on until switched off. */
+  theme: theme("theme"),
+  animations: boolean("animations").notNull().default(true),
+  /** The one optional email (story 23, decision 112): new Tests, off until turned on. */
+  emailNewTests: boolean("email_new_tests").notNull().default(false),
 });
 
 /** One row per logged-in device; the cookie holds the signed token. */
