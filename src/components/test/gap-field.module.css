@@ -1,0 +1,39 @@
+/* 10.10 `.gap`: an inline field 150 px wide and 44 px high, inset, inside the sentence or the
+   text. Filled (`data-has`): a violet border on the soft violet ground (DS-10, decision 133).
+   Focus: a 3 px violet glow. Nothing moves. Kept clear of the strip and the keyboard when it
+   comes into view (scroll-margin). */
+.gap {
+  display: inline-block;
+  width: var(--gap-w);
+  max-width: 100%;
+  min-height: var(--target);
+  margin: var(--sp-half);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: inset 0 var(--d-2) 0 var(--sunk);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  vertical-align: middle;
+  scroll-margin: var(--sp-16);
+}
+
+.gap::placeholder {
+  color: var(--ink-2);
+  font-family: var(--display);
+}
+
+.gap[data-has] {
+  border-color: var(--brand-edge);
+  background: var(--brand-soft);
+}
+
+.gap:focus-visible,
+.gap:focus {
+  outline: none;
+  border-color: var(--brand-edge);
+  box-shadow: 0 0 0 var(--border-thick) color-mix(in srgb, var(--brand) 35%, transparent);
+}

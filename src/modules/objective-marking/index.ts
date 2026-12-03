@@ -4,11 +4,11 @@
  * Responsible for: Marking Reading and Listening by fixed rules; band conversion.
  *
  * Interface, in words: Pure functions: answers and a Test Version in, marks, word-limit reasons
- * and a Band Score out. Built (ticket 19): whether an answer matches the accepted answers, and
- * every question of a Test marked right or wrong. The word limit is ticket 21's, the Band Score
- * ticket 23's.
+ * and a Band Score out. Built (tickets 19 and 21): whether an answer matches the accepted
+ * answers, one answer marked with its word limit, and every question of a Test marked right or
+ * wrong with the reason where it is over the word limit. The Band Score is ticket 23's.
  *
  * It has no tables.
  */
-export { answerMatches, markAnswers, normalisedAnswer } from "./answers";
-export type { MarkedQuestion } from "./answers";
+export { answerMatches, markAnswer, markAnswers, normalisedAnswer } from "./answers";
+export type { Mark, MarkedQuestion, WrongReason } from "./answers";

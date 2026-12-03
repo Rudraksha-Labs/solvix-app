@@ -6,7 +6,8 @@ import styles from "./question.module.css";
 /**
  * One question in a running test (design system 10.10 `.q`): its number, the prompt, the flag at
  * the end, and its answer part below. Reading and Listening share it. The prompt is shown as
- * typed (DS-23); the answer part names itself by the prompt's id (`promptIdOf`).
+ * typed (DS-23); the answer part names itself by the prompt's id (`promptIdOf`). A sentence with
+ * its gap inside (ticket 21) is the prompt itself, with no answer part below.
  */
 
 export function promptIdOf(number: number): string {
@@ -19,10 +20,10 @@ export function questionIdOf(number: number): string {
 
 type QuestionProps = {
   readonly number: number;
-  readonly prompt: string;
+  readonly prompt: ReactNode;
   readonly flagged: boolean;
   readonly onFlag: (number: number) => void;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 };
 
 export function Question({ number, prompt, flagged, onFlag, children }: QuestionProps): ReactNode {
@@ -36,7 +37,7 @@ export function Question({ number, prompt, flagged, onFlag, children }: Question
         {prompt}
       </p>
       <FlagButton number={number} flagged={flagged} onFlag={onFlag} />
-      <div className={styles["answer"]}>{children}</div>
+      {children === undefined ? null : <div className={styles["answer"]}>{children}</div>}
     </div>
   );
 }

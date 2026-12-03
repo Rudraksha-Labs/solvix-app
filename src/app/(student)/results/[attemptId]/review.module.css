@@ -85,6 +85,14 @@
   height: var(--icon-sm);
 }
 
+/* The word limit's reason (story 126): under the answer, across the row. */
+.why {
+  grid-column: 2 / -1;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
 .home {
   display: inline-flex;
   align-items: center;

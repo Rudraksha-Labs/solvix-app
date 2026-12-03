@@ -54,7 +54,7 @@ const SHEET: ReadingSheet = {
     {
       title: "River trade",
       paragraphs: [{ letter: "A", text: "Boats carried salt upstream." }],
-      groups: [group("yes_no_not_given", [4]), group("sentence_completion", [5])],
+      groups: [group("yes_no_not_given", [4]), group("matching_headings", [5])],
     },
   ],
 };

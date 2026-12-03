@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -5,6 +6,16 @@ import type { ReactNode } from "react";
 import { loginAddress, PATH_HEADER, studentSideAccess } from "@/lib/security/login";
 
 import { currentUser } from "../_server/accounts";
+
+/**
+ * In a running test the phone's keyboard makes the page shorter instead of covering it, so the
+ * strip stays above the keyboard and a gap being typed into stays in view (ticket 21).
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
 
 /**
  * The frame of a running test (ticket 19; stories 81 and 82; design system 10.10): the Student

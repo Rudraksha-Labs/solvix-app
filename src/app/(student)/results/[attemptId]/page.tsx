@@ -12,7 +12,7 @@ import type { MarkedQuestion } from "@/modules/objective-marking";
 import { currentUser } from "../../../_server/accounts";
 import { KIND_NAMES, MODULE_NAMES } from "../../tests/_words/test-words";
 import styles from "./review.module.css";
-import { REVIEW, rightWords, submittedWords } from "./words";
+import { reasonWords, REVIEW, rightWords, submittedWords } from "./words";
 
 export const metadata: Metadata = { title: "Your answers · Solvix" };
 
@@ -28,12 +28,16 @@ function Row({ question }: Readonly<{ question: MarkedQuestion }>): ReactNode {
         <Mark aria-hidden="true" strokeWidth={2.4} />
         {question.right ? REVIEW.right : REVIEW.wrong}
       </span>
+      {question.reason === null ? null : (
+        <p className={styles["why"]}>{reasonWords(question.reason)}</p>
+      )}
     </li>
   );
 }
 
 /**
- * After submitting (ticket 19): each question right or wrong, on a plain page. The Result itself,
+ * After submitting (ticket 19): each question right or wrong, on a plain page, with the word
+ * limit's reason under a gap answer that went over it (ticket 21, every Tier and kind). The Result itself,
  * with the correct answers and the Band Score, is ticket 23's. Only the Student's own Attempt;
  * anyone else's is "not found"; one still running goes back to the test.
  */

@@ -81,6 +81,44 @@ const MARKETS = {
   },
 } as const;
 
+/** A Reading Express Test of gap questions (ticket 21): two sentences and a summary. */
+const STREETS = {
+  ...MARKETS,
+  title: "Streets",
+  reading: {
+    passages: [
+      {
+        title: "Streets for people",
+        paragraphs: [{ letter: "A", text: "Trams once ran down the middle of every street." }],
+        groups: [
+          {
+            type: "sentence_completion",
+            wordLimit: 2,
+            instruction: "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage.",
+            questions: [
+              {
+                number: 1,
+                prompt: "Trams ran down the ____.",
+                answers: ["(the) SECRETMIDDLE"],
+                explanation: "SECRET-EXPLANATION",
+                source: "A",
+              },
+              { number: 2, prompt: "They served every ____.", answers: ["SECRETSTREET"] },
+            ],
+          },
+          {
+            type: "summary_completion",
+            wordLimit: 1,
+            instruction: "Complete the summary. Choose ONE WORD ONLY from the passage.",
+            text: "Growing {3} networks moved cyclists aside.",
+            questions: [{ number: 3, answers: ["SECRETTRAM"] }],
+          },
+        ],
+      },
+    ],
+  },
+} as const;
+
 const ADMIN_ID = randomUUID();
 const admin: Uploader = { userId: ADMIN_ID, role: "admin" };
 
@@ -355,6 +393,60 @@ describe("what the browser receives (story 85)", () => {
   });
 });
 
+describe("gap questions (ticket 21, stories 92, 93, 125 and 126)", () => {
+  it("sends the sentences, the summary and the word limits, and never an accepted answer", async () => {
+    const attemptId = await started(student, await published(STREETS));
+    const open = await openAttempt(database().db, { studentId: student, attemptId, at: NOW });
+    if (open?.state !== "running") throw new Error("not running");
+    const sent = JSON.stringify(open);
+    for (const hidden of ["SECRET", '"source"', '"explanation"'])
+      expect(sent).not.toContain(hidden);
+    expect(JSON.stringify(open.sheet)).not.toContain('"answers"');
+    expect(open.sheet.passages[0]?.groups).toMatchObject([
+      {
+        type: "sentence_completion",
+        wordLimit: 2,
+        questions: [{ number: 1, prompt: "Trams ran down the ____." }, { number: 2 }],
+      },
+      {
+        type: "summary_completion",
+        wordLimit: 1,
+        text: "Growing {3} networks moved cyclists aside.",
+        questions: [{ number: 3, prompt: null, options: null }],
+      },
+    ]);
+  });
+
+  it("marks each gap after submitting, keeping the word limit's reason", async () => {
+    const attemptId = await started(student, await published(STREETS));
+    await saveAnswers(database().db, {
+      studentId: student,
+      attemptId,
+      answers: [
+        { number: 1, value: "  The secretmiddle. " },
+        { number: 2, value: "every secretstreet here" },
+        { number: 3, value: "secret tram" },
+      ],
+      at: at(1),
+    });
+    await submitAttempt(database().db, { studentId: student, attemptId, at: at(2) });
+    expect(await attemptReview(database().db, { studentId: student, attemptId })).toMatchObject({
+      right: 1,
+      total: 3,
+      questions: [
+        { number: 1, answer: "  The secretmiddle. ", right: true, reason: null },
+        {
+          number: 2,
+          answer: "every secretstreet here",
+          right: false,
+          reason: { kind: "word_limit", limit: 2 },
+        },
+        { number: 3, right: false, reason: { kind: "word_limit", limit: 1 } },
+      ],
+    });
+  });
+});
+
 describe("the clock (stories 72, 73 and 76; ADR 0004)", () => {
   it("gives the deadline and the server's time with each page and each save", async () => {
     const attemptId = await started(student, await published());
@@ -504,9 +596,9 @@ describe("submitting (stories 77 to 79)", () => {
       right: 1,
       total: 3,
       questions: [
-        { number: 1, answer: "B", right: true },
-        { number: 2, answer: "A", right: false },
-        { number: 3, answer: null, right: false },
+        { number: 1, answer: "B", right: true, reason: null },
+        { number: 2, answer: "A", right: false, reason: null },
+        { number: 3, answer: null, right: false, reason: null },
       ],
     });
     expect(await attemptInProgress(database().db, student, at(3))).toBeNull();

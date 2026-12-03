@@ -132,6 +132,18 @@
   overflow-wrap: anywhere;
 }
 
+/* A gap group's word limit, where its instruction does not say it (ticket 21). */
+.limit {
+  justify-self: start;
+  margin-top: calc(-1 * var(--sp-2));
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
 .later {
   padding: var(--sp-3) var(--sp-4);
   border: var(--border) dashed var(--line);

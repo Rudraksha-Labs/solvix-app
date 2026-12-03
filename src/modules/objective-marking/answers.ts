@@ -1,11 +1,12 @@
-import { groupsOf, type TestFile } from "@/lib/test-format";
+import { groupsOf, wordCount, type QuestionGroup, type TestFile } from "@/lib/test-format";
 
 /**
  * Marking Reading and Listening by fixed rules (spec, Marking Reading and Listening; no AI). An
  * answer is right when, trimmed, with spaces collapsed, in lower case and without one final full
  * stop, it equals one of the accepted answers treated the same way. An accepted answer may mark
- * optional words in brackets, "(the) library", so both forms are accepted. The word limit of a
- * gap is ticket 21's.
+ * optional words in brackets, "(the) library", so both forms are accepted. A gap answer with more
+ * words than its group's limit is wrong, even if it would match, and keeps that reason for the
+ * Result on every Tier and kind (story 126). No other reason is worked out (decision 104).
  */
 
 /** An answer as it is compared: trimmed, spaces collapsed, lower case, no final full stop. */
@@ -36,12 +37,40 @@ export function answerMatches(given: string, accepted: readonly string[]): boole
   );
 }
 
+/** Why an answer is wrong, where code can say: only the word limit (decision 104). */
+export type WrongReason = { readonly kind: "word_limit"; readonly limit: number };
+
+export type Mark = { readonly right: boolean; readonly reason: WrongReason | null };
+
+/**
+ * One answer marked: right when it matches an accepted answer and, for a gap, has no more words
+ * than the limit (counted as the Standard Test Format counts them, so the checker and the marker
+ * agree). Over the limit, it is wrong with the reason.
+ */
+export function markAnswer(
+  given: string,
+  accepted: readonly string[],
+  wordLimit: number | null,
+): Mark {
+  const answer = normalisedAnswer(given);
+  if (wordLimit !== null && wordCount(answer) > wordLimit)
+    return { right: false, reason: { kind: "word_limit", limit: wordLimit } };
+  return { right: answerMatches(answer, accepted), reason: null };
+}
+
 export type MarkedQuestion = {
   readonly number: number;
   /** The Student's answer as saved, or null when they gave none. */
   readonly answer: string | null;
   readonly right: boolean;
+  readonly reason: WrongReason | null;
 };
+
+function limitOf(group: QuestionGroup): number | null {
+  return "wordLimit" in group ? (group.wordLimit ?? null) : null;
+}
+
+const UNANSWERED: Mark = { right: false, reason: null };
 
 /** Every question of a Reading or Listening Test, in order, marked against the answers given. */
 export function markAnswers(
@@ -51,8 +80,9 @@ export function markAnswers(
   return groupsOf(test).flatMap((group) =>
     group.questions.map((question) => {
       const answer = answers[question.number] ?? null;
-      const right = answer !== null && answerMatches(answer, question.answers);
-      return { number: question.number, answer, right };
+      const mark =
+        answer === null ? UNANSWERED : markAnswer(answer, question.answers, limitOf(group));
+      return { number: question.number, answer, ...mark };
     }),
   );
 }

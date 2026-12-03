@@ -89,3 +89,19 @@ export const HIGHLIGHT = {
 export function flaggedWords(flagged: readonly number[]): string {
   return flagged.length === 0 ? "" : `Still flagged: ${flagged.join(", ")}.`;
 }
+
+const LIMIT_NUMBERS = ["one", "two", "three", "four", "five"] as const;
+
+/** A gap group's word limit, shown when its instruction does not say it (ticket 21). */
+export function limitWords(limit: number): string {
+  const count = LIMIT_NUMBERS[limit - 1] ?? String(limit);
+  const words = `${count} word${limit === 1 ? "" : "s"} at most for each answer.`;
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Whether an instruction already says the word limit: "NO MORE THAN TWO WORDS", "ONE WORD". */
+export function statesLimit(instruction: string, limit: number): boolean {
+  return [...instruction.toLowerCase().matchAll(/\b(one|two|three|four|five|\d+)\s+words?\b/g)]
+    .map((found) => found[1] ?? "")
+    .some((count) => count === String(limit) || count === LIMIT_NUMBERS[limit - 1]);
+}

@@ -91,12 +91,12 @@ const READING: TestFile = testFileSchema.parse({
 describe("marking an Attempt's answers", () => {
   it("lists every question in order, right, wrong or unanswered", () => {
     expect(markAnswers(READING, { 1: "B", 2: "C" })).toEqual([
-      { number: 1, answer: "B", right: true },
-      { number: 2, answer: "C", right: false },
-      { number: 3, answer: null, right: false },
-      { number: 4, answer: null, right: false },
-      { number: 5, answer: null, right: false },
-      { number: 6, answer: null, right: false },
+      { number: 1, answer: "B", right: true, reason: null },
+      { number: 2, answer: "C", right: false, reason: null },
+      { number: 3, answer: null, right: false, reason: null },
+      { number: 4, answer: null, right: false, reason: null },
+      { number: 5, answer: null, right: false, reason: null },
+      { number: 6, answer: null, right: false, reason: null },
     ]);
   });
 
@@ -105,6 +105,7 @@ describe("marking an Attempt's answers", () => {
       number: 3,
       answer: "false",
       right: true,
+      reason: null,
     });
   });
 
@@ -124,11 +125,12 @@ describe("marking an Attempt's answers", () => {
       number,
       answer,
       right,
+      reason: null,
     });
   });
 
   it("does not take NOT for NOT GIVEN", () => {
-    expect(markAnswers(READING, { 4: "NOT" })[3]).toMatchObject({ right: false });
+    expect(markAnswers(READING, { 4: "NOT" })[3]).toMatchObject({ right: false, reason: null });
   });
 
   it("has nothing to mark in a Writing Test", () => {

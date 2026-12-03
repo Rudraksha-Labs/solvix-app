@@ -238,6 +238,8 @@
   --h-field: 3.25rem;
   --h-area: 6rem;
   --field-trailing: 5.25rem;
+  /* a gap typed into in a running test (10.10 `.gap`): 150 px */
+  --gap-w: 9.375rem;
   --bar-h: 0.5rem;
   --mark-size: 1.875rem;
   --chip-board: 3.625rem;

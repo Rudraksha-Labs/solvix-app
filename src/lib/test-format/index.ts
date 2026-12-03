@@ -23,6 +23,7 @@ export { testFileSchema } from "./schema";
 export type { ListeningTest, ReadingTest, SpeakingTest, TestFile, WritingTest } from "./schema";
 export {
   CURRENT_RELEASE,
+  GAP,
   MEDIA_ENDINGS,
   MODULES,
   QUESTION_TYPE_IDS,
@@ -33,5 +34,6 @@ export {
   TRUE_FALSE,
   YES_NO,
   capitalised,
+  wordCount,
 } from "./words";
 export type { MediaKind, QuestionType, TestKind, TestModule } from "./words";
