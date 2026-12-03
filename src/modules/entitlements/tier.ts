@@ -1,4 +1,5 @@
-import { STARTING_TIER_NAMES } from "@/modules/settings";
+import type { Executor } from "@/lib/db";
+import { readSetting } from "@/modules/settings";
 
 /**
  * The Tier a Student is on, as the frame shows it (story 43; design system 2.6): its name from
@@ -7,7 +8,11 @@ import { STARTING_TIER_NAMES } from "@/modules/settings";
  */
 export type StudentTier = { readonly name: string; readonly rank: 0 | 1 | 2 };
 
-/** Every Student is on the free Tier until Premium and the Trial exist (ticket 14 replaces this). */
-export function studentTier(): StudentTier {
-  return { rank: 0, name: STARTING_TIER_NAMES[0] };
+/**
+ * Every Student is on the free Tier until Premium and the Trial exist (ticket 14 replaces this);
+ * its name is read from Settings on each call, so a renamed Tier shows at once (story 240).
+ */
+export async function studentTier(db: Executor): Promise<StudentTier> {
+  const tiers = await readSetting(db, "tiers");
+  return { rank: 0, name: tiers[0].name };
 }

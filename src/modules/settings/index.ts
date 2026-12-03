@@ -3,10 +3,29 @@
  *
  * Responsible for: Every Setting, its validation and its history (ADR 0003).
  *
- * Interface, in words: Read a typed Setting; change it (who, why).
+ * Interface, in words: Read a typed Setting; change it (who), refused with a reason when it makes
+ * no sense; the history of changes; seed the starting values once. Built so far (ticket 10): the
+ * Tiers (names, prices, descriptions, Monthly Allowances, what a Module Mock Result includes),
+ * Premium (payment instructions, the default Premium Period) and the Trial. The band tables
+ * (ticket 23) and the AI Provider (ticket 30) are added as keys here.
  *
- * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Until ticket 10 builds the stored Settings, only their starting
- * values are here.
+ * Its tables live in `tables.ts` here and are used by no other module
+ * (`solvix/module-boundaries`).
  */
-export { STARTING_TIER_NAMES } from "./starting-values";
+export {
+  changeSetting,
+  readSetting,
+  seedSettings,
+  SETTING_KEYS,
+  settingsHistory,
+} from "./settings";
+export type {
+  SettingChange,
+  SettingChangeResult,
+  SettingHistoryLine,
+  SettingKey,
+  SettingsAdmin,
+  SettingValues,
+} from "./settings";
+export type { ChangeLine } from "./describe";
+export { STARTING_SETTINGS } from "./starting-values";

@@ -60,8 +60,10 @@ test("the top bar: the Tier badge opens the Tiers page, the bell Notifications, 
   page,
 }) => {
   await asNewStudent(page);
-  const badge = page.getByRole("link", { name: "Your Tier: Basic. See Tiers" });
+  // The free Tier's name is a Setting (an admin journey may rename it for a moment).
+  const badge = page.getByRole("link", { name: /^Your Tier: .+\. See Tiers$/ });
   await expect(badge).toBeVisible();
+  const tierName = (await badge.innerText()).trim();
   await badge.click();
   await expect(page.getByRole("heading", { name: "Tiers" })).toBeVisible();
   await expect(page.getByText("Coming soon")).toBeVisible();
@@ -72,7 +74,7 @@ test("the top bar: the Tier badge opens the Tiers page, the bell Notifications, 
   const profile = page.getByLabel("Profile: Sita Gurung");
   await profile.click();
   const menu = page.locator("details[open]");
-  await expect(menu.getByText("Basic")).toHaveCount(0);
+  await expect(menu.getByText(tierName, { exact: true })).toHaveCount(0);
   await menu.getByRole("link", { name: "My tickets" }).click();
   await expect(page.getByRole("heading", { name: "My tickets" })).toBeVisible();
 

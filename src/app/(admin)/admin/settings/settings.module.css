@@ -1,0 +1,438 @@
+/* The admin Settings page (prototype: Admin, Settings; design system 13.2): sections that open one
+   at a time, forms as aligned rows of a label and its control, one level of box. */
+.sections {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.section {
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.sectionHead {
+  margin: 0;
+  font-size: inherit;
+}
+
+.sectionHead button {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sectionHead button:focus-visible {
+  outline: var(--border) solid var(--brand);
+  outline-offset: calc(-1 * var(--border));
+}
+
+.sectionHead svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  color: var(--ink-2);
+  transition: transform var(--dur-quick) var(--ease);
+}
+
+.sectionHead button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.sectionWords {
+  display: grid;
+  flex: 1;
+  gap: var(--hair);
+  min-width: 0;
+}
+
+.sectionWords b {
+  font-family: var(--display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.sectionWords span {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  border-top: var(--border-thin) solid var(--line);
+}
+
+/* the three Tiers: one column, side by side from 1300 px */
+.tiers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+@media (min-width: 1300px) {
+  .tiers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+}
+
+.tierHead {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.group[data-first="true"] {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.groupHead {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* a label on the left, its control on the right; stacked below 380 px */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.grid[data-wide="true"] {
+  grid-template-columns: minmax(0, var(--set-label-w)) minmax(0, var(--set-control-w));
+}
+
+@media (max-width: 699px) {
+  .grid[data-wide="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-1);
+  }
+}
+
+@media (max-width: 379px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-1);
+  }
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: var(--target);
+}
+
+.rowError {
+  grid-column: 1 / -1;
+}
+
+.inp {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: var(--fs-base);
+}
+
+.inp:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 var(--d-2) color-mix(in srgb, var(--brand) 30%, transparent);
+}
+
+.inp[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.area {
+  resize: vertical;
+  line-height: var(--lh-body);
+}
+
+.narrow {
+  width: var(--set-narrow-w);
+  flex: none;
+}
+
+.number {
+  width: var(--set-number-w);
+  flex: none;
+}
+
+.unit {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.allow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.allowOne {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.allowOne label {
+  align-self: end;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.allowIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-width: 0;
+}
+
+.allowIn > span {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.marking {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.radios {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.radio:has(input:checked) {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.radio:has(input:focus-visible) {
+  outline: var(--border) solid var(--brand);
+  outline-offset: var(--border);
+}
+
+.radio input {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.hint,
+.muted {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.err {
+  color: var(--bad);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* "Not saved." (.ax-note bad): an icon and the words on the soft ground; the words stay ink */
+.note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: var(--border) solid color-mix(in srgb, var(--bad) 45%, var(--bad-soft));
+  border-radius: var(--r-sm);
+  background: var(--bad-soft);
+  color: var(--ink);
+}
+
+.note:focus-visible {
+  outline: var(--border) solid var(--brand);
+  outline-offset: var(--border);
+}
+
+.note svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  color: var(--bad);
+}
+
+.note p {
+  margin: 0;
+}
+
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--ok);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.saved svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+/* the history: a table from 1100 px; each change a block of label and value lines below */
+.tableBox {
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-md);
+}
+
+.table thead th {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table td,
+.table tbody th {
+  padding: var(--sp-2) var(--sp-3);
+  border-top: var(--border-thin) solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+@media (max-width: 1099px) {
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: grid;
+    gap: var(--sp-1);
+    padding: var(--sp-3);
+  }
+
+  .table tr + tr {
+    border-top: var(--border-thin) solid var(--line);
+  }
+
+  .table td,
+  .table tbody th {
+    display: grid;
+    grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
+    gap: var(--sp-2);
+    padding: 0;
+    border: 0;
+  }
+
+  .table tbody th {
+    display: block;
+  }
+
+  .table td::before {
+    color: var(--ink-2);
+    content: attr(data-label);
+    font-size: var(--fs-sm);
+  }
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

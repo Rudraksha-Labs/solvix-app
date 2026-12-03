@@ -29,6 +29,13 @@
       "when": 1796230178744,
       "tag": "0003_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796270104503,
+      "tag": "0004_settings",
+      "breakpoints": true
     }
   ]
 }

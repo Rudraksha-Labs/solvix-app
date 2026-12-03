@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { getDatabase } from "@/lib/db";
 import { loginAddress, PATH_HEADER, studentSideAccess } from "@/lib/security/login";
 import { studentTier } from "@/modules/entitlements";
 
@@ -24,7 +25,10 @@ export default async function StudentLayout({
   }
   if (access === "admin-area") redirect("/admin");
   return (
-    <StudentFrame student={{ name: user.name, email: user.email }} tier={studentTier()}>
+    <StudentFrame
+      student={{ name: user.name, email: user.email }}
+      tier={await studentTier(getDatabase())}
+    >
       {children}
     </StudentFrame>
   );

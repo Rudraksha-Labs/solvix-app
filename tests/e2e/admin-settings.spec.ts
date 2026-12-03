@@ -1,0 +1,110 @@
+import type { Page } from "@playwright/test";
+
+import { ADMIN_SESSION, withBase } from "./support/admin";
+import { asVisitor, expect, logIn, newEmail, signUp, test } from "./support/accounts";
+
+// Ticket 10: the Settings page (stories 234 to 242) at 1440 and 390 px against the running
+// local stack: a Setting change reaching a Student at once (TRD 11, Journeys), a change that
+// makes no sense refused with its reason, the history, and every width.
+
+test.use({ storageState: ADMIN_SESSION });
+
+const NO_SESSION = { cookies: [], origins: [] };
+
+async function renameFreeTier(page: Page, name: string): Promise<void> {
+  await page.goto("/admin/settings");
+  await page.locator("#st-name-0").fill(name);
+  await page.getByRole("button", { name: "Save the Tiers" }).click();
+  await expect(
+    page.locator("[role=status]").getByText("Saved. This is live now.").first(),
+  ).toBeVisible();
+}
+
+test("a renamed Tier reaches a Student at once, and the history says who changed it", async ({
+  page,
+  browser,
+  baseURL,
+  visitor,
+}, testInfo) => {
+  // One project renames the shared free Tier, so two runs never cross.
+  test.skip(testInfo.project.name !== "desktop", "renames a shared Setting; desktop only");
+  const name = `Starter ${String(Date.now() % 100000)}`;
+  try {
+    await renameFreeTier(page, name);
+    await page.getByRole("button", { name: /^History/ }).click();
+    const line = page.getByRole("row", { name: new RegExp(`Basic: shown name`) }).first();
+    await expect(line).toContainText(name);
+
+    const theirs = await browser.newContext({ ...withBase(baseURL), storageState: NO_SESSION });
+    const student = await theirs.newPage();
+    await asVisitor(student, visitor);
+    const email = newEmail();
+    await signUp(student, email);
+    await student.goto("/login");
+    await logIn(student, email);
+    await expect(
+      student.getByRole("link", { name: `Your Tier: ${name}. See Tiers` }),
+    ).toBeVisible();
+    await theirs.close();
+  } finally {
+    await renameFreeTier(page, "Basic");
+  }
+});
+
+test("a negative allowance and a Trial of no days are refused with their reasons, and nothing is stored", async ({
+  page,
+}) => {
+  await page.goto("/admin/settings");
+  const express = page.locator("#st-express-1");
+  const before = await express.inputValue();
+  await express.fill("-1");
+  await page.getByRole("button", { name: "Save the Tiers" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText(
+    "Not saved. Express Mocks: give a whole number, 0 or more.",
+  );
+  await expect(express).toHaveAttribute("aria-invalid", "true");
+
+  await page.getByRole("button", { name: /^Trial/ }).click();
+  await page.getByLabel("Number of days").fill("0");
+  await page.getByRole("button", { name: "Save the Trial" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText(
+    "Not saved. A Trial has to last at least 1 day.",
+  );
+
+  await page.reload();
+  await expect(page.locator("#st-express-1")).toHaveValue(before);
+});
+
+/** True when the page scrolls sideways at this width in this theme. */
+async function scrollsSideways(page: Page, theme: string, width: number): Promise<boolean> {
+  await page.evaluate((chosen) => {
+    document.documentElement.dataset["theme"] = chosen;
+  }, theme);
+  await page.setViewportSize({ width, height: 900 });
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+}
+
+const TARGETS =
+  "main button:visible, main input:not([type=radio]):not([role=switch]):visible, main select:visible, main label:has([role=switch])";
+
+test("the Settings page fits every width with 44 px targets, in light and dark", async ({
+  page,
+}) => {
+  await page.goto("/admin/settings");
+  for (const [theme, width] of ["light", "dark"].flatMap((t) =>
+    [1440, 1024, 820, 390, 360].map((w) => [t, w] as const),
+  ))
+    expect(await scrollsSideways(page, theme, width), `${theme} at ${String(width)} px`).toBe(
+      false,
+    );
+  const boxes = await page.locator(TARGETS).evaluateAll((all) =>
+    all.map((one) => ({
+      name: one.id || one.textContent,
+      height: one.getBoundingClientRect().height,
+    })),
+  );
+  expect(boxes.length).toBeGreaterThan(10);
+  for (const box of boxes) expect(box.height, box.name).toBeGreaterThanOrEqual(44);
+});

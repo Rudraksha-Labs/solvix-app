@@ -1,0 +1,68 @@
+/* 10.4 The switch, in the admin side's quiet form (.ax-switch): ink when on, the word beside it. */
+.switch {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch i {
+  position: relative;
+  flex: none;
+  width: var(--toggle-w);
+  height: var(--toggle-h);
+  border: var(--border) solid var(--edge);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  transition:
+    background-color var(--dur-quick),
+    border-color var(--dur-quick);
+}
+
+.switch i::after {
+  position: absolute;
+  top: var(--hair);
+  left: var(--hair);
+  width: var(--toggle-knob);
+  height: var(--toggle-knob);
+  border-radius: var(--r-round);
+  background: var(--ink-2);
+  content: "";
+  transition:
+    transform var(--dur-quick) var(--ease),
+    background-color var(--dur-quick);
+}
+
+.switch input:checked + i {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.switch input:checked + i::after {
+  transform: translateX(var(--toggle-travel));
+  background: var(--paper);
+}
+
+.switch input:not(:checked) ~ span {
+  color: var(--ink-2);
+}
+
+.switch input:focus-visible + i {
+  outline: var(--border) solid var(--brand);
+  outline-offset: var(--border);
+}

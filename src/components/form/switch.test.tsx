@@ -1,0 +1,29 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+
+import { Switch } from "./switch";
+
+describe("the switch (design system 10.4)", () => {
+  it("is a switch named in full, with its state in words beside it", () => {
+    const changes: boolean[] = [];
+    render(
+      <Switch
+        label="Estimated Band Score for Plus"
+        checked={false}
+        onChange={(on) => changes.push(on)}
+        onText="Included"
+        offText="Not included"
+      />,
+    );
+    const control = screen.getByRole("switch", { name: "Estimated Band Score for Plus" });
+    expect(control).not.toBeChecked();
+    expect(screen.getByText("Not included")).toBeInTheDocument();
+    fireEvent.click(control);
+    expect(changes).toEqual([true]);
+  });
+
+  it("says On and Off by default", () => {
+    render(<Switch label="Animations" checked onChange={() => undefined} />);
+    expect(screen.getByRole("switch", { name: "Animations" })).toBeChecked();
+    expect(screen.getByText("On")).toBeInTheDocument();
+  });
+});

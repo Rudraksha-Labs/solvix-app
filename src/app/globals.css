@@ -286,6 +286,16 @@
   --admin-side: 15.25rem;
   --admin-avatar: 2.125rem;
   --admin-icon: 1.125rem;
+  /* the on and off switch (10.4; the admin side's .ax-switch) */
+  --toggle-w: 2.75rem;
+  --toggle-h: 1.625rem;
+  --toggle-knob: 1.125rem;
+  --toggle-travel: 1.125rem;
+  /* the admin Settings page (prototype: Admin, Settings) */
+  --set-label-w: 15rem;
+  --set-control-w: 27.5rem;
+  --set-number-w: 4.5rem;
+  --set-narrow-w: 7rem;
   /* room under a page for the phone's bottom bar (12.2, a large clearance) */
   --bottom-room: 6.875rem;
   --toast-max: 35rem;
