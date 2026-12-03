@@ -139,3 +139,15 @@
 .bar[data-filled="10"] i {
   transform: none;
 }
+
+/* 10.4 Textarea: at least 96 px, grows downwards only. */
+.area {
+  min-height: var(--h-area);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.aside {
+  color: var(--ink-2);
+  font-weight: 400;
+}

@@ -17,6 +17,10 @@ type DialogProps = {
   readonly children: ReactNode;
   /** The buttons, safe choice first, in one row at the end. */
   readonly footer?: ReactNode;
+  /** The Student side's dialog (`.dlg`): rounder, roomier, two equal buttons (10.7). */
+  readonly student?: boolean;
+  /** Where focus goes when it opens; the first focusable thing when not given. */
+  readonly onOpenAutoFocus?: (event: Event) => void;
 };
 
 /**
@@ -31,6 +35,8 @@ export function Dialog({
   sheet = false,
   children,
   footer,
+  student = false,
+  onOpenAutoFocus,
 }: Readonly<DialogProps>): ReactNode {
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
@@ -39,6 +45,8 @@ export function Dialog({
         <Radix.Content
           className={styles["dialog"]}
           data-sheet={sheet ? "true" : undefined}
+          data-look={student ? "student" : undefined}
+          onOpenAutoFocus={onOpenAutoFocus}
           aria-describedby={description === undefined ? undefined : "dialog-description"}
         >
           <div className={styles["head"]}>

@@ -16,6 +16,7 @@ export const ADMIN_ACTION_SUBJECTS = [
   "admin",
   "invite",
   "student",
+  "consultancy",
   "request",
   "period",
   "trial",

@@ -13,7 +13,8 @@
  * Admin from the deploy values, and inviting, deactivating and reactivating Admins; every active
  * Student's id (ticket 11); and the Student's Settings (ticket 12): the name, the Goal, the theme
  * and animations, the new Tests email (and the choices Mail asks for), changing the password,
- * the devices logged in and logging out of the others.
+ * the devices logged in and logging out of the others. Ticket 13: whether the Partner Code
+ * pop-up is due and recording that it was shown, and Students' names and emails by id.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -21,6 +22,8 @@
 export { createAccounts, mayStartTests } from "./accounts";
 export { createFirstAdmin } from "./admin-user";
 export { allStudentIds } from "./students";
+export { partnerCodeAskDue, recordPartnerCodeAsked, studentsByIds } from "./partner-code-ask";
+export type { StudentSummary } from "./partner-code-ask";
 export {
   emailChoicesFrom,
   renameStudent,

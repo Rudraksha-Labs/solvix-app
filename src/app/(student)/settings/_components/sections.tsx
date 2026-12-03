@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/form/button";
 import { ThemeSwitch } from "@/components/theme/theme-switch";
-import { ComingSoon } from "@/components/ui/coming-soon";
 import { TierBadge, TIERS_PAGE } from "@/components/ui/tier-badge";
 import { getDatabase } from "@/lib/db";
 import {
@@ -21,10 +20,12 @@ import {
   studentProfile,
   type AccountUser,
 } from "@/modules/accounts";
+import { studentLink } from "@/modules/consultancies";
 import { studentTier } from "@/modules/entitlements";
 import { readSetting } from "@/modules/settings";
 
 import { accounts, browserContext } from "../../../_server/accounts";
+import { trialOffer } from "../../../_server/consultancies";
 import { chooseTheme } from "../../../theme-actions";
 import {
   changeMyPassword,
@@ -34,6 +35,7 @@ import {
   saveMyGoal,
   saveMyName,
 } from "../actions";
+import { ConsultancyLinkShown } from "./consultancy-link";
 import { GoalForm, LogOutOthers, NameForm, PasswordForm } from "./forms";
 import { LogOutButton, ThemeWords } from "./little";
 import { SettingsCard } from "./settings-card";
@@ -132,13 +134,18 @@ export async function GoalSection({ student }: Readonly<{ student: Student }>): 
   );
 }
 
-export function ConsultancySection(): ReactNode {
+export async function ConsultancySection({
+  student,
+}: Readonly<{ student: Student }>): Promise<ReactNode> {
+  const db = getDatabase();
+  const [link, offer, tier] = await Promise.all([
+    studentLink(db, student.id),
+    trialOffer(),
+    studentTier(db),
+  ]);
   return (
     <SettingsCard id="consultancy" title="Consultancy">
-      <div className={styles["row"]}>
-        <p>If a Consultancy sent you to Solvix, you will enter its Partner Code here.</p>
-        <ComingSoon />
-      </div>
+      <ConsultancyLinkShown link={link} offer={offer} tierName={tier.name} />
     </SettingsCard>
   );
 }

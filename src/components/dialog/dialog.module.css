@@ -28,6 +28,13 @@
   animation: dialog-in var(--dur-quick) var(--ease);
 }
 
+/* 10.7 The Student's dialog (.dlg, the Partner Code pop-up .code-ask): rounder and roomier. */
+.dialog[data-look="student"] {
+  width: min(var(--dialog-student-max), calc(100vw - var(--sp-8)));
+  padding: var(--sp-6) var(--sp-5) var(--sp-5);
+  border-radius: var(--r-lg);
+}
+
 .dialog::-webkit-scrollbar {
   display: none;
 }
@@ -110,6 +117,23 @@
 @media (max-width: 559px) {
   .foot > * {
     flex: 1;
+  }
+}
+
+/* The Student's buttons: one row of two equal columns, the safe choice first (10.7). */
+.dialog[data-look="student"] .foot {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+@media (max-width: 359px) {
+  .dialog[data-look="student"] .foot {
+    grid-auto-flow: row;
+  }
+
+  .dialog[data-look="student"] .foot > :last-child {
+    order: -1;
   }
 }
 

@@ -1,0 +1,322 @@
+/* Consultancies and one Consultancy (prototype: Admin, Consultancies; design system 13.2). */
+.page {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  margin-bottom: var(--sp-2);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.back svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--sp-5);
+  border: var(--border-thin) dashed var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+/* 13.2 Tables: a table in a bordered box from 1100 px; below, each row a plain block. */
+.box {
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.table tbody tr + tr {
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 1100px) {
+  .table .number {
+    text-align: right;
+  }
+}
+
+@media (max-width: 1099px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .table th,
+  .table td {
+    padding: 0;
+  }
+
+  .table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: var(--sp-3);
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
+.sub {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+.codeRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* A Partner Code: capitals in the numbers' font, on a quiet chip. */
+.code,
+.bigCode {
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.bigCode {
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-2xl);
+}
+
+/* the admin status pill (.ax-st): a word and an icon on the soft ground of its kind */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--border-thin) solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.state svg {
+  width: var(--fs-xs);
+  height: var(--fs-xs);
+}
+
+.state[data-kind="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.state[data-kind="wait"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* Forms: the add dialog and the Details card. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.form > button {
+  align-self: flex-start;
+}
+
+.two {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+@media (min-width: 560px) {
+  .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.codeField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-2);
+}
+
+.codeInput {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.label {
+  font-weight: 600;
+}
+
+/* 10.7 the admin dialog's error box: its words with the bad ground, never colour alone. */
+.refusal {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-thin) solid color-mix(in srgb, var(--bad) 45%, var(--bad-soft));
+  border-radius: var(--r-sm);
+  background: var(--bad-soft);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* One Consultancy: Details beside Partner Code from 1100 px, then its Students. */
+.grid {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+/* 10.6 Note (.ax-note, info): why the code cannot change. */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  font-size: var(--fs-sm);
+}
+
+.note svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  color: var(--ink-2);
+}
+
+.switchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}

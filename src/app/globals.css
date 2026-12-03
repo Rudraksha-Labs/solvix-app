@@ -234,6 +234,7 @@
   --target: 2.75rem;
   --h-btn: 3.125rem;
   --h-field: 3.25rem;
+  --h-area: 6rem;
   --field-trailing: 5.25rem;
   --bar-h: 0.5rem;
   --mark-size: 1.875rem;
@@ -318,6 +319,8 @@
   --bottom-room: 6.875rem;
   --toast-max: 35rem;
   --dialog-max: 32.5rem;
+  /* the Student's dialogs (10.7): the Partner Code pop-up is 460 px wide */
+  --dialog-student-max: 28.75rem;
 
   /* movement (11.2) */
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);

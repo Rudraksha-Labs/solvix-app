@@ -4,9 +4,23 @@
  * Responsible for: Consultancies, Partner Codes, Consultancy Links.
  *
  * Interface, in words: Check a code; ask for a link; approve or reject a link (approval asks
- * Premium to start the Trial); list and count.
+ * Premium to start the Trial); list and count. Built so far (ticket 13): add and edit a
+ * Consultancy and its one Partner Code (never changed once used), switch the code off and on,
+ * list them with how many Students joined, a Consultancy's Students, and a Student entering a code
+ * (checked at once, limited, leaving the link waiting) and their link as it stands. Approving and
+ * rejecting are ticket 15's.
  *
- * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * Its tables live in `tables.ts` here and are used by no other module
+ * (`solvix/module-boundaries`).
  */
-export {};
+export { addConsultancy, editConsultancy, switchPartnerCode } from "./consultancies";
+export type {
+  AddConsultancyResult,
+  EditConsultancyResult,
+  SwitchCodeResult,
+} from "./consultancies";
+export { consultancyDetail, consultancyLinksOf, listConsultancies } from "./reads";
+export type { ConsultancyDetail, ConsultancyLinkItem, ConsultancyListItem } from "./reads";
+export { askForLink, studentLink } from "./links";
+export type { AskForLinkDeps, AskForLinkResult, StudentLink } from "./links";
+export { CONSULTANCY_LIMITS } from "./limits";

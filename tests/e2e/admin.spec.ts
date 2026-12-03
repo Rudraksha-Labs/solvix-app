@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 
 import { ADMIN_ROUTES } from "@/app/(admin)/admin/_components/menu";
@@ -46,11 +48,14 @@ test.describe(() => {
   });
 });
 
+/** Every admin address, a record's [id] filled with an id that could be anyone's. */
+const ADDRESSES = ADMIN_ROUTES.map((route) => route.replace("[id]", randomUUID()));
+
 test("every admin address answers not found to a visitor and to a Student", async ({
   page,
   request,
 }) => {
-  for (const route of ADMIN_ROUTES) {
+  for (const route of ADDRESSES) {
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(404);
     await expect(page.getByRole("navigation", { name: "Admin menu" })).toHaveCount(0);
@@ -60,7 +65,7 @@ test("every admin address answers not found to a visitor and to a Student", asyn
   await page.getByLabel("Code").fill(await codeFor(request, email));
   await page.getByRole("button", { name: "Confirm my email" }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Sita" })).toBeVisible();
-  for (const route of ADMIN_ROUTES) {
+  for (const route of ADDRESSES) {
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(404);
     await expect(page.getByText("Admins")).toHaveCount(0);

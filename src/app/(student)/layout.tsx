@@ -4,10 +4,14 @@ import type { ReactNode } from "react";
 
 import { getDatabase } from "@/lib/db";
 import { loginAddress, PATH_HEADER, studentSideAccess } from "@/lib/security/login";
+import { partnerCodeAskDue } from "@/modules/accounts";
 import { studentTier } from "@/modules/entitlements";
 import { latestNotifications, unreadCount } from "@/modules/notifications";
 
 import { currentUser } from "../_server/accounts";
+import { trialOffer } from "../_server/consultancies";
+import { partnerCodeAskShown, sendMyPartnerCode } from "./_partner-code/actions";
+import { PartnerCodeAsk } from "./_partner-code/partner-code-ask";
 import { showNotification, type ShownNotification } from "./_components/shown-notification";
 import { StudentFrame } from "./_components/student-frame";
 
@@ -27,11 +31,24 @@ async function bellFor(
   return { unread, latest: latest.map((item) => showNotification(item, now)) };
 }
 
+/** The Partner Code pop-up, on a new Student's first arrival only (story 3, decision 120). */
+async function partnerCodeAsk(studentId: string): Promise<ReactNode> {
+  if (!(await partnerCodeAskDue(getDatabase(), studentId))) return null;
+  return (
+    <PartnerCodeAsk
+      offer={await trialOffer()}
+      send={sendMyPartnerCode}
+      shown={partnerCodeAskShown}
+    />
+  );
+}
+
 /**
  * The Student side's frame (TRD, Architecture; ticket 09). Every page in it needs a login: the
  * session is checked here, on the server, and a visitor without one goes to log in and comes back
  * (story 9). An Admin goes to the admin area: Students and Admins never share a screen. The Tier
- * on the badge, the bell's unread count and its latest few are decided here, on the server.
+ * on the badge, the bell's unread count and its latest few are decided here, on the server, and
+ * whether a new Student is asked for a Partner Code (ticket 13).
  */
 export default async function StudentLayout({
   children,
@@ -42,10 +59,15 @@ export default async function StudentLayout({
     redirect(loginAddress((await headers()).get(PATH_HEADER) ?? "/"));
   }
   if (access === "admin-area") redirect("/admin");
-  const [tier, bell] = await Promise.all([studentTier(getDatabase()), bellFor(user.id)]);
+  const [tier, bell, ask] = await Promise.all([
+    studentTier(getDatabase()),
+    bellFor(user.id),
+    partnerCodeAsk(user.id),
+  ]);
   return (
     <StudentFrame student={{ name: user.name, email: user.email }} tier={tier} bell={bell}>
       {children}
+      {ask}
     </StudentFrame>
   );
 }

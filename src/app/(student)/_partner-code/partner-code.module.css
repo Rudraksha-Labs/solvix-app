@@ -1,0 +1,66 @@
+/* The Partner Code pop-up (10.7 .code-ask) and Settings › Consultancy's code box (ticket 13). */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.hint {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.hint a {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+/* A code is shown in capitals as it is typed; it is matched ignoring case. */
+.code {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.code::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.send {
+  justify-self: start;
+}
+
+/* 10.6 Note: the code accepted, with its tick and words (DS-4). */
+.accepted {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--ok) 45%, var(--ok-soft));
+  border-radius: var(--r-md);
+  background: var(--ok-soft);
+  color: var(--ink);
+}
+
+.accepted svg {
+  flex: none;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--ok);
+}
+
+.accepted div {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.accepted p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}

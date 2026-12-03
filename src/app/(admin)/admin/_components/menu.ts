@@ -55,8 +55,14 @@ export const ADMIN_MENU: readonly AdminMenuItem[] = [
   { id: "admins", href: "/admin/admins", label: "Admins", short: "Admins", phone: false },
 ];
 
+/** Admin pages for one record, below a menu item's page: their address with its [id]. */
+export const ADMIN_RECORD_ROUTES: readonly string[] = ["/admin/consultancies/[id]"];
+
 /** Every admin address with a page (tests/admin-guard.test.ts keeps it true). */
-export const ADMIN_ROUTES: readonly string[] = ADMIN_MENU.map((item) => item.href);
+export const ADMIN_ROUTES: readonly string[] = [
+  ...ADMIN_MENU.map((item) => item.href),
+  ...ADMIN_RECORD_ROUTES,
+];
 
 /** The menu item a path belongs to: the longest matching address. */
 export function menuItemFor(pathname: string): AdminMenuItem | undefined {

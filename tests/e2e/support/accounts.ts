@@ -26,15 +26,39 @@ export function newAddress(): string {
   return `203.0.${String(randomInt(OCTET))}.${String(randomInt(1, OCTET))}`;
 }
 
-export async function asVisitor(page: Page, address = newAddress()): Promise<void> {
+/**
+ * This page as a visitor from its own address. The Partner Code pop-up is skipped whenever it
+ * shows, unless the journey is about it ("keep").
+ */
+export async function asVisitor(
+  page: Page,
+  address = newAddress(),
+  partnerCodeAsk: "skip" | "keep" = "skip",
+): Promise<void> {
   await page.setExtraHTTPHeaders({ "cf-connecting-ip": address });
+  if (partnerCodeAsk === "skip") await skipPartnerCodeAsk(page);
 }
 
-export const test = base.extend<{ visitor: string }>({
+/** The Partner Code pop-up a new Student sees once on arriving in the app (ticket 13). */
+export const PARTNER_CODE_ASK = "Did a Consultancy send you?";
+
+/**
+ * Skip the Partner Code pop-up whenever it covers this page, as a Student who has no code
+ * would: journeys about something else are not stopped by it. Its own journeys turn this off.
+ */
+export async function skipPartnerCodeAsk(page: Page): Promise<void> {
+  const ask = page.getByRole("dialog", { name: PARTNER_CODE_ASK });
+  await page.addLocatorHandler(ask, async () => {
+    await ask.getByRole("button", { name: "Skip for now" }).click();
+  });
+}
+
+export const test = base.extend<{ visitor: string; partnerCodeAsk: "skip" | "keep" }>({
+  partnerCodeAsk: ["skip", { option: true }],
   visitor: [
-    async ({ page }, use) => {
+    async ({ page, partnerCodeAsk }, use) => {
       const address = newAddress();
-      await asVisitor(page, address);
+      await asVisitor(page, address, partnerCodeAsk);
       await use(address);
     },
     { auto: true },

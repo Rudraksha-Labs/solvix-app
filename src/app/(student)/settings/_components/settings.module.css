@@ -503,3 +503,62 @@
   width: min(100%, var(--st-field-max));
   height: var(--h-field);
 }
+
+/* Settings › Consultancy (ticket 13): pairs of a name and a value (10.24 .kv). */
+.kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--ink-2);
+}
+
+.kv dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.codeValue {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.tag[data-tone="bad"] {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--bad-soft));
+  background: var(--bad-soft);
+  color: var(--ink);
+}
+
+.tag {
+  justify-self: start;
+}
+
+.locked {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.locked svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+/* 10.6 Note (.st-why): the Admin's reason, on the soft ground of its status. */
+.why {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--bad) 45%, var(--bad-soft));
+  border-radius: var(--r-md);
+  background: var(--bad-soft);
+  font-size: var(--fs-sm);
+}

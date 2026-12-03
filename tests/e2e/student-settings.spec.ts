@@ -226,7 +226,9 @@ test("Emails: new Tests is off until turned on; the others are always sent, with
 test("Consultancy, Tier and Account", async ({ page }) => {
   await asNewStudent(page);
   await page.goto("/settings/consultancy");
-  await expect(section(page, "Consultancy").getByText("Coming soon")).toBeVisible();
+  const consultancy = section(page, "Consultancy");
+  await expect(consultancy.getByText(/You are not linked to a Consultancy/)).toBeVisible();
+  await expect(consultancy.getByLabel("Partner Code")).toBeVisible();
   await page.goto("/settings/tier");
   const tier = section(page, "Tier");
   await expect(tier.getByText("Basic", { exact: true })).toBeVisible();

@@ -186,3 +186,15 @@ describe("the forgot password forms (story 12)", () => {
     expect(Object.keys(fieldMessages(resetForm.schema, input)).length).toBeGreaterThan(0);
   });
 });
+
+describe("the sign-up form asks for nothing else (story 1, decision 120)", () => {
+  it("has only the name, email and password: no Partner Code", () => {
+    expect(Object.keys(signUpForm.schema.shape).sort()).toEqual(["email", "name", "password"]);
+  });
+
+  it("refuses a Partner Code sent with it", () => {
+    const values = { name: "Sita", email: "sita@example.com", password: "correct-horse-1" };
+    expect(signUpForm.check(values).ok).toBe(true);
+    expect(signUpForm.check({ ...values, partnerCode: "HIMAL26" }).ok).toBe(false);
+  });
+});

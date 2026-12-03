@@ -46,6 +46,11 @@ export const users = pgTable("users", {
   animations: boolean("animations").notNull().default(true),
   /** The one optional email (story 23, decision 112): new Tests, off until turned on. */
   emailNewTests: boolean("email_new_tests").notNull().default(false),
+  /**
+   * When the Partner Code pop-up was shown (story 3, decision 120): it is shown once, on a new
+   * Student's first arrival in the app, and never again.
+   */
+  partnerCodeAskedAt: timestamp("partner_code_asked_at", { withTimezone: true }),
 });
 
 /** One row per logged-in device; the cookie holds the signed token. */

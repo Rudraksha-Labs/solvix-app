@@ -50,6 +50,13 @@
       "when": 1796275602808,
       "tag": "0006_student_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796278153919,
+      "tag": "0007_consultancies",
+      "breakpoints": true
     }
   ]
 }
