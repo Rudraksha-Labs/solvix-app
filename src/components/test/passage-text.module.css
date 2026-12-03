@@ -1,0 +1,38 @@
+/* A Reading passage (design system 10.10 `.passage`): the reading face at one size (--rs, no text
+   size buttons: decision 76) with line-height 1.72; paragraph letters in the body face, bold, in
+   the Module's ink in a narrow column; highlights in --mark, pressed to remove. */
+.passage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  --rs: var(--fs-lg);
+}
+
+.passage h2 {
+  font: 600 var(--fs-xl) / var(--lh-tight) var(--read);
+}
+
+.passage p {
+  display: grid;
+  grid-template-columns: var(--sp-6) minmax(0, 1fr);
+  gap: var(--sp-2);
+  font: 400 var(--rs) / var(--lh-read) var(--read);
+  overflow-wrap: anywhere;
+}
+
+.passage p b {
+  color: var(--m-ink);
+  font: 700 var(--fs-md) / var(--lh-read) var(--body);
+}
+
+.passage mark {
+  border-radius: var(--d-2);
+  background: var(--mark);
+  color: inherit;
+  cursor: pointer;
+}
+
+.passage mark:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}

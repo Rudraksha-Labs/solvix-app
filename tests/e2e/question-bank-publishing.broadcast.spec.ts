@@ -8,7 +8,7 @@ import { z } from "zod";
 import { zipFiles } from "@/lib/zip";
 
 import { expect, logIn, newEmail, signUp, test } from "./support/accounts";
-import { ADMIN_SESSION, withBase } from "./support/admin";
+import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 import { openNotificationsPage } from "./support/notifications";
 
 // Ticket 18: publishing, hiding, copying, downloading and deleting a Test (stories 209 and 226
@@ -63,14 +63,7 @@ async function expectFits(page: Page): Promise<void> {
 
 /** Imports the Reading example under this title and opens its page. */
 async function importAndOpen(page: Page, title: string): Promise<void> {
-  await page.goto("/admin/tests/import");
-  await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
-    name: "rooftop.zip",
-    mimeType: "application/zip",
-    buffer: readingZip(title),
-  });
-  await page.getByRole("button", { name: "Import" }).click();
-  await page.getByRole("link", { name: "Open the Test" }).click();
+  await importAndOpenTest(page, "rooftop.zip", readingZip(title));
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
 }
 

@@ -1,13 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
-import { ChoiceOptions } from "./choice-options";
 import { clockWords, urgencyOf } from "./clock";
 import { SavingSign } from "./saving-sign";
 import { Timer } from "./timer";
 
 // Ticket 19 (stories 72 to 75; design system 10.9 and 10.10; ADR 0004): the countdown is drawn
 // from the server's deadline and the server's time, never the device's clock; its warnings carry
-// words; the saving sign says what happened; a chosen option is a radio, chosen by the Student.
+// words; the saving sign says what happened.
 
 const MINUTE = 60 * 1000;
 const SERVER_NOW = Date.UTC(2026, 11, 10, 6, 0, 0);
@@ -92,30 +91,5 @@ describe("the saving sign", () => {
     );
     rerender(<SavingSign status="retrying" />);
     expect(screen.getByRole("status")).toHaveTextContent("Not saved yet: trying again");
-  });
-});
-
-describe("Multiple Choice", () => {
-  it("is a group of radios named by its question, chosen by the Student", () => {
-    const onChoose = vi.fn();
-    render(
-      <ChoiceOptions
-        number={4}
-        prompt="Why do markets open late?"
-        options={[
-          { id: "A", text: "<b>Cooler</b>" },
-          { id: "B", text: "Busier" },
-        ]}
-        chosen="B"
-        onChoose={onChoose}
-      />,
-    );
-    expect(screen.getByRole("radiogroup")).toHaveAccessibleName(
-      /Question 4:\s*Why do markets open late\?/,
-    );
-    expect(screen.getByRole("radio", { name: "B Busier" })).toBeChecked();
-    expect(screen.getByText("<b>Cooler</b>")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "A <b>Cooler</b>" }));
-    expect(onChoose).toHaveBeenCalledWith("A");
   });
 });

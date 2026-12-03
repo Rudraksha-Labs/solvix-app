@@ -1,0 +1,94 @@
+/* The question strip (design system 10.10 `.strip`): 44 px squares in a row that scrolls
+   sideways with no scrollbar (DS-19), the next square showing half at the edge (12.6). Answered:
+   violet with a bar under the number; flagged: a sun corner fold; current: an ink outline. No
+   green or red (2.5) and no movement (11.4). */
+.row {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.strip {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.square,
+.step {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: 700 var(--fs-md) / 1 var(--display);
+  cursor: pointer;
+}
+
+.step svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.square[data-answered] {
+  border-color: var(--brand-edge);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+/* The bar under an answered square's number: a shape, not only colour (DS-4). */
+.square[data-answered]::after {
+  content: "";
+  position: absolute;
+  right: var(--sp-3);
+  bottom: var(--sp-1);
+  left: var(--sp-3);
+  height: var(--d-2);
+  border-radius: var(--d-2);
+  background: currentColor;
+}
+
+/* A flagged square's corner fold, in sun. */
+.square[data-flagged]::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--border));
+  right: calc(-1 * var(--border));
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border-top-right-radius: var(--r-sm);
+  background: var(--writing);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.square[aria-current="true"] {
+  outline: var(--border) solid var(--ink);
+  outline-offset: var(--d-1);
+}
+
+.square:focus-visible,
+.step:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}

@@ -23,3 +23,24 @@ export async function logInAsFirstAdmin(page: Page): Promise<void> {
 export function withBase(baseURL: string | undefined): { baseURL?: string } {
   return baseURL === undefined ? {} : { baseURL };
 }
+
+/**
+ * Import one Test's .zip on the import page and open the imported Test (ticket 17's page). The
+ * file is chosen again until the page has taken it: chosen before the page is ready, the choice
+ * is lost and Import sends nothing (seen under load in the full run, ticket 20).
+ */
+export async function importAndOpenTest(page: Page, name: string, buffer: Buffer): Promise<void> {
+  await page.goto("/admin/tests/import");
+  const open = page.getByRole("link", { name: "Open the Test" });
+  await expect(async () => {
+    await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
+      name,
+      mimeType: "application/zip",
+      buffer,
+    });
+    await page.getByRole("button", { name: "Import" }).click();
+    await expect(open).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 60_000 });
+  await open.click();
+  await expect(page).toHaveURL(/\/admin\/tests\/[0-9a-f-]{36}$/);
+}

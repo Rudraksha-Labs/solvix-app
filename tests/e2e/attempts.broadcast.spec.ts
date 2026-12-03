@@ -5,7 +5,7 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { zipFiles } from "@/lib/zip";
 
 import { asVisitor, codeFor, expect, logIn, newEmail, signUp, test } from "./support/accounts";
-import { ADMIN_SESSION, withBase } from "./support/admin";
+import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 
 // Ticket 19 (stories 70 to 82 and 85): a Student opens a published Reading Test's start page,
 // confirms "Start the test now?", answers Multiple Choice on the plain test screen, leaves and
@@ -67,14 +67,7 @@ async function publishedTest(browser: Browser, baseURL: string | undefined): Pro
   const context = await browser.newContext({ storageState: ADMIN_SESSION, ...withBase(baseURL) });
   const page = await context.newPage();
   const title = `Night markets ${String(randomInt(1e9))}`;
-  await page.goto("/admin/tests/import");
-  await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
-    name: "markets.zip",
-    mimeType: "application/zip",
-    buffer: marketsZip(title),
-  });
-  await page.getByRole("button", { name: "Import" }).click();
-  await page.getByRole("link", { name: "Open the Test" }).click();
+  await importAndOpenTest(page, "markets.zip", marketsZip(title));
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   const testId = /\/admin\/tests\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
   await page.getByRole("main").getByRole("button", { name: "Publish", exact: true }).click();
@@ -156,7 +149,8 @@ async function startThroughThePage(page: Page, testId: string): Promise<string> 
 /** Answer one question, then leave and come back to the same answer. */
 async function answerLeaveAndReturn(page: Page, attemptUrl: string): Promise<void> {
   await expect(page.getByRole("timer", { name: "Time left" })).toContainText(/^\s*[45]:\d\d/);
-  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(page.getByRole("navigation")).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Questions" })).toBeVisible();
   expect(await page.content()).not.toContain(SECRET);
   await question(page, 1).getByText("Markets open after dark").click();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();

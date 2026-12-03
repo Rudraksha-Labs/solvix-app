@@ -1,35 +1,9 @@
-/* A question with its options (design system 10.10 `.q` and `.choice`). The number box, the
-   prompt, then the options: pressable faces with a drawn radio circle. A chosen option sinks
+/* A question's options (design system 10.10 `.choice` and `.tfng`): pressable faces with a drawn
+   radio circle, or a choice of three in equal columns with no circle. A chosen option sinks
    into place with a violet border and ground (DS-10); the press is the only movement, ending
    within 0.34 s, and instant with less motion (11.4). */
-.question {
-  display: grid;
-  grid-template-columns: var(--target) minmax(0, 1fr);
-  gap: var(--sp-2) var(--sp-3);
-  align-items: start;
-  scroll-margin: var(--sp-4);
-}
-
-.number {
-  display: grid;
-  place-items: center;
-  width: var(--target);
-  height: var(--target);
-  border: var(--border) solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--sunk);
-  font: 700 var(--fs-md) / 1 var(--display);
-}
-
-.prompt {
-  padding-top: var(--sp-2);
-  font-size: var(--fs-base);
-  font-weight: 600;
-}
-
 .options {
   display: grid;
-  grid-column: 2 / -1;
   gap: var(--sp-2);
   min-width: 0;
 }
@@ -115,4 +89,28 @@
 .choice input:focus-visible + .face {
   outline: var(--border-thick) solid var(--brand-ink);
   outline-offset: var(--d-2);
+}
+
+/* 10.10 `.tfng`: three equal columns, centred words, no radio; the chosen one adds a tick. */
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.three .face {
+  justify-content: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+.three .face::before {
+  display: none;
+}
+
+.three input:checked + .face::after {
+  content: "✓";
+  color: var(--m-ink);
+  font-weight: 700;
 }

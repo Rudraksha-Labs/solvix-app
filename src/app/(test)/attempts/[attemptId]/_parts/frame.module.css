@@ -1,7 +1,7 @@
 /* The running test (design system 10.10 `.test`): it fills the screen in three rows, the bar, the
    body and the foot. No site navigation, Help button or credit line. Nothing here moves: only
-   the timer and the saving sign do (11.4). The proper Reading screen, with its two panes and the
-   question strip, is ticket 20's; this is the plain screen of ticket 19. */
+   the timer and the saving sign do (11.4). The body is the Reading screen (reading.module.css),
+   whose panes scroll on their own; the foot holds the question strip. */
 .frame {
   position: fixed;
   inset: 0;
@@ -91,84 +91,14 @@
 }
 
 .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--sp-4) var(--sp-4) var(--sp-10);
+  overflow: hidden;
   outline: none;
 }
 
-.sheet {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-8);
-  max-width: var(--test-max);
-  margin: 0 auto;
-}
-
-.part {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-6);
-}
-
-/* 10.10 `.passage`: the reading face, lettered paragraphs in a narrow column. */
-.passage {
-  display: grid;
-  gap: var(--sp-4);
-  --rs: var(--fs-lg);
-}
-
-.passage h2 {
-  font: 600 var(--fs-xl) / var(--lh-tight) var(--read);
-}
-
-.passage p {
-  display: grid;
-  grid-template-columns: var(--sp-6) minmax(0, 1fr);
-  gap: var(--sp-2);
-  font: 400 var(--rs) / var(--lh-read) var(--read);
-  overflow-wrap: anywhere;
-}
-
-.passage p b {
-  color: var(--m-ink);
-  font: 700 var(--fs-md) / var(--lh-read) var(--body);
-}
-
-/* 10.10 `.qgroup`: its heading, the instruction, then the questions. */
-.group {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-4);
-  padding-bottom: var(--sp-4);
-  border-bottom: var(--border) dashed var(--line);
-}
-
-.group:last-child {
-  border-bottom: 0;
-}
-
-.group h3 {
-  font-size: var(--fs-lg);
-}
-
-.instruction,
-.later {
-  color: var(--ink-2);
-  font-size: var(--fs-base);
-  overflow-wrap: anywhere;
-}
-
-.later {
-  padding: var(--sp-3) var(--sp-4);
-  border: var(--border) dashed var(--line);
-  border-radius: var(--r-md);
-  background: var(--sunk);
-}
-
-/* 10.10 `.t-foot`: the count and Submit, by the thumb (12.1). */
+/* 10.10 `.t-foot`: the question strip, the count (from 760 px) and Submit, by the thumb (12.1). */
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -180,7 +110,8 @@
 }
 
 .count {
-  flex: 1 1 auto;
+  display: none;
+  flex: none;
   color: var(--ink-2);
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -208,8 +139,8 @@
     display: inline-flex;
   }
 
-  .body {
-    padding: var(--sp-6) var(--sp-6) var(--sp-12);
+  .count {
+    display: inline;
   }
 
   .titleWords h1 {

@@ -30,6 +30,8 @@ export {
   QUESTION_TYPES,
   SAFE_FILE_NAME,
   TEST_KINDS,
+  TRUE_FALSE,
+  YES_NO,
   capitalised,
 } from "./words";
 export type { MediaKind, QuestionType, TestKind, TestModule } from "./words";

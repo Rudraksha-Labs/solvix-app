@@ -1,0 +1,67 @@
+/* One question in a running test (design system 10.10 `.q` and `.flagb`): the number box, the
+   prompt, the 44 px flag at the end, and the answer part below. Nothing here moves (11.4). */
+.question {
+  display: grid;
+  grid-template-columns: var(--target) minmax(0, 1fr) var(--target);
+  gap: var(--sp-2) var(--sp-3);
+  align-items: start;
+  scroll-margin: var(--sp-4);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  font: 700 var(--fs-md) / 1 var(--display);
+}
+
+.prompt {
+  padding-top: var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.answer {
+  display: grid;
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+/* 10.10 `.flagb`: an outline flag in --ink-2; flagged, a filled flag in --warn on --warn-soft
+   with a sun border (not red, 2.5). */
+.flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--sp-2);
+  border: var(--border) solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.flag svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.flag[aria-pressed="true"] {
+  border-color: var(--writing-edge);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.flag:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}

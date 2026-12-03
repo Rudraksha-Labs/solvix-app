@@ -101,7 +101,9 @@ describe("the running test", () => {
     expect(screen.getByRole("timer")).toHaveTextContent("5:00");
     expect(within(question(1)).getByRole("radio", { name: "A One" })).toBeChecked();
     expect(screen.getByText("1 of 3 answered")).toBeInTheDocument();
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual([
+      "Questions",
+    ]);
     expect(document.querySelector("[data-running-test]")).not.toBeNull();
   });
 

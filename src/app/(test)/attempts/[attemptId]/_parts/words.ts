@@ -62,5 +62,30 @@ export const SUBMIT = {
   timeUp: "The time is up. Submitting your answers…",
 } as const;
 
-/** The line under a group whose Question Type has no screen part yet (tickets 20 to 22). */
+/** The line under a group whose Question Type has no screen part yet (tickets 21 and 22). */
 export const NOT_SHOWN_YET = "These questions are not shown on this screen yet.";
+
+/** The Reading screen's panes and passages (ticket 20; prototype: Reading test). */
+export const PANES = {
+  show: "Show",
+  passage: "Passage",
+  questions: "Questions",
+  passages: "Passages",
+} as const;
+
+/** "Passage 2". */
+export function passageName(index: number): string {
+  return `Passage ${String(index + 1)}`;
+}
+
+/** The highlighter's words (story 88; prototype: Reading test). */
+export const HIGHLIGHT = {
+  tool: "Highlight",
+  off: "Turn on Highlight, then select words to mark them.",
+  on: "Highlight is on: select words in the passage to mark them. Press a mark to remove it.",
+} as const;
+
+/** The Submit confirmation's line about flags: "Still flagged: 3, 7." */
+export function flaggedWords(flagged: readonly number[]): string {
+  return flagged.length === 0 ? "" : `Still flagged: ${flagged.join(", ")}.`;
+}

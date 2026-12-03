@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ModuleGlyph } from "@/components/brand/module-glyph";
 import { Button } from "@/components/form/button";
 import { clockWords } from "@/components/test/clock";
+import { QuestionStrip } from "@/components/test/question-strip";
 import { SavingSign } from "@/components/test/saving-sign";
 import { Timer } from "@/components/test/timer";
 import type { ThemeChoice } from "@/components/theme/theme";
@@ -15,7 +16,9 @@ import type { ReadingSheet } from "@/modules/attempts";
 
 import { LeaveDialog, SubmitDialog } from "./finish-dialogs";
 import styles from "./frame.module.css";
-import { SheetView } from "./sheet-view";
+import { ReadingBody } from "./reading-body";
+import { ScreenTools } from "./reading-tools";
+import { useReadingScreen, type ReadingScreen } from "./reading-view";
 import {
   useAttempt,
   type AttemptStart,
@@ -25,13 +28,21 @@ import {
   type SaveAction,
   type SubmitAction,
 } from "./use-attempt";
-import { answeredWords, sheetNumbers, SUBMIT, unanswered, unansweredWords } from "./words";
+import {
+  answeredWords,
+  flaggedWords,
+  sheetNumbers,
+  SUBMIT,
+  unanswered,
+  unansweredWords,
+} from "./words";
 
 /**
- * The running test (ticket 19; stories 72 to 82; design system 10.9 and 10.10): it fills the
- * screen with no menus, Help button or credit line. The bar has "Leave test", the title with the
- * saving sign, the timer and the theme switch (which never ripples here); the foot has the count
- * and Submit. Nothing moves but the timer and the saving sign (`data-running-test`).
+ * The running test (tickets 19 and 20; stories 72 to 91; design system 10.9 and 10.10): it fills
+ * the screen with no menus, Help button or credit line. The bar has "Leave test", the title with
+ * the saving sign, the timer, the theme switch (which never ripples here) and the Reading tools;
+ * the body is the Reading screen; the foot has the question strip, the count and Submit. Nothing
+ * moves but the timer and the saving sign (`data-running-test`).
  */
 
 export type ShownAttempt = AttemptStart & {
@@ -77,9 +88,10 @@ type BarProps = {
   readonly run: RunningTest;
   readonly chooseTheme: FrameProps["chooseTheme"];
   readonly show: (open: Open) => void;
+  readonly tools: ReactNode;
 };
 
-function Bar({ attempt, run, chooseTheme, show }: Readonly<BarProps>): ReactNode {
+function Bar({ attempt, run, chooseTheme, show, tools }: Readonly<BarProps>): ReactNode {
   return (
     <header className={styles["bar"]}>
       <button
@@ -113,22 +125,35 @@ function Bar({ attempt, run, chooseTheme, show }: Readonly<BarProps>): ReactNode
           <ThemeSwitch onChoose={chooseTheme} />
         </span>
       </div>
+      {tools}
     </header>
   );
 }
 
-type Counted = { readonly numbers: readonly number[]; readonly missing: readonly number[] };
+type Counted = {
+  readonly numbers: readonly number[];
+  readonly missing: readonly number[];
+  readonly flagged: readonly number[];
+};
 
 type FootProps = {
   readonly run: RunningTest;
   readonly counted: Counted;
+  readonly screen: ReadingScreen;
   readonly onSubmit: () => void;
 };
 
-function Foot({ run, counted, onSubmit }: Readonly<FootProps>): ReactNode {
+function Foot({ run, counted, screen, onSubmit }: Readonly<FootProps>): ReactNode {
   const { numbers, missing } = counted;
   return (
     <footer className={styles["foot"]}>
+      <QuestionStrip
+        numbers={numbers}
+        answered={new Set(numbers.filter((number) => !missing.includes(number)))}
+        flagged={screen.flags.flagged}
+        current={screen.place.current}
+        onGo={screen.place.goTo}
+      />
       <span className={styles["count"]}>
         {answeredWords(numbers.length - missing.length, numbers.length)}
       </span>
@@ -169,6 +194,7 @@ function Dialogs({ open, show, run, counted, timeLeft }: Readonly<DialogsProps>)
         open={open === "submit"}
         onOpenChange={close}
         unanswered={unansweredWords(counted.missing, counted.numbers.length)}
+        flagged={flaggedWords(counted.flagged)}
         timeLeft={timeLeft}
         pending={run.finishing === "submitting"}
         onSubmit={() => {
@@ -179,10 +205,14 @@ function Dialogs({ open, show, run, counted, timeLeft }: Readonly<DialogsProps>)
   );
 }
 
-/** The questions and those not answered yet. */
-function countOf(sheet: ReadingSheet, answers: Readonly<Record<number, string>>): Counted {
+/** The questions, those not answered yet, and those still flagged. */
+function countOf(sheet: ReadingSheet, run: RunningTest, flagged: ReadonlySet<number>): Counted {
   const numbers = sheetNumbers(sheet);
-  return { numbers, missing: unanswered(numbers, answers) };
+  return {
+    numbers,
+    missing: unanswered(numbers, run.state.answers),
+    flagged: numbers.filter((number) => flagged.has(number)),
+  };
 }
 
 type Shown = { readonly open: Open; readonly timeLeft: string };
@@ -200,19 +230,50 @@ function useDialogs(clock: Clock): { readonly shown: Shown; readonly show: (open
   return { shown, show };
 }
 
+type BodyProps = {
+  readonly attempt: ShownAttempt;
+  readonly run: RunningTest;
+  readonly screen: ReadingScreen;
+};
+
+function Body({ attempt, run, screen }: Readonly<BodyProps>): ReactNode {
+  return (
+    <main id="main" className={styles["body"]} tabIndex={-1}>
+      <ReadingBody
+        sheet={attempt.sheet}
+        place={screen.place}
+        highlighting={screen.highlighting}
+        highlights={screen.highlights}
+        answering={{
+          answers: run.state.answers,
+          onAnswer: run.answer,
+          flagged: screen.flags.flagged,
+          onFlag: screen.flags.flag,
+        }}
+      />
+    </main>
+  );
+}
+
 export function TestFrame({ attempt, save, submit, chooseTheme }: FrameProps): ReactNode {
   const run = useAttempt(attempt, save, submit);
   const { shown, show } = useDialogs(run.clock);
-  const counted = countOf(attempt.sheet, run.state.answers);
+  const screen = useReadingScreen(attempt.attemptId, attempt.sheet);
+  const counted = countOf(attempt.sheet, run, screen.flags.flagged);
   return (
     <div className={styles["frame"]} data-running-test="" data-m={attempt.module}>
-      <Bar attempt={attempt} run={run} chooseTheme={chooseTheme} show={show} />
-      <main id="main" className={styles["body"]} tabIndex={-1}>
-        <SheetView sheet={attempt.sheet} answers={run.state.answers} onAnswer={run.answer} />
-      </main>
+      <Bar
+        attempt={attempt}
+        run={run}
+        chooseTheme={chooseTheme}
+        show={show}
+        tools={<ScreenTools screen={screen} />}
+      />
+      <Body attempt={attempt} run={run} screen={screen} />
       <Foot
         run={run}
         counted={counted}
+        screen={screen}
         onSubmit={() => {
           show("submit");
         }}

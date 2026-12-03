@@ -69,7 +69,18 @@ const READING: TestFile = testFileSchema.parse({
           {
             type: "true_false_not_given",
             instruction: "Choose TRUE, FALSE or NOT GIVEN.",
-            questions: [{ number: 3, prompt: "They open at dawn.", answers: ["FALSE"] }],
+            questions: [
+              { number: 3, prompt: "They open at dawn.", answers: ["FALSE"] },
+              { number: 4, prompt: "They are loud.", answers: ["NOT GIVEN"] },
+            ],
+          },
+          {
+            type: "yes_no_not_given",
+            instruction: "Choose YES, NO or NOT GIVEN.",
+            questions: [
+              { number: 5, prompt: "The writer likes them.", answers: ["YES"] },
+              { number: 6, prompt: "The writer goes weekly.", answers: ["NOT GIVEN"] },
+            ],
           },
         ],
       },
@@ -83,6 +94,9 @@ describe("marking an Attempt's answers", () => {
       { number: 1, answer: "B", right: true },
       { number: 2, answer: "C", right: false },
       { number: 3, answer: null, right: false },
+      { number: 4, answer: null, right: false },
+      { number: 5, answer: null, right: false },
+      { number: 6, answer: null, right: false },
     ]);
   });
 
@@ -92,6 +106,29 @@ describe("marking an Attempt's answers", () => {
       answer: "false",
       right: true,
     });
+  });
+
+  // Ticket 20 (story 91): the choices of three are saved as the format's own value.
+  it.each([
+    [3, "FALSE", true],
+    [3, "TRUE", false],
+    [3, "NOT GIVEN", false],
+    [4, "NOT GIVEN", true],
+    [4, "FALSE", false],
+    [5, "YES", true],
+    [5, "NO", false],
+    [6, "NOT GIVEN", true],
+    [6, "NO", false],
+  ])("marks question %i answered %j as right: %s", (number, answer, right) => {
+    expect(markAnswers(READING, { [number]: answer }).find((q) => q.number === number)).toEqual({
+      number,
+      answer,
+      right,
+    });
+  });
+
+  it("does not take NOT for NOT GIVEN", () => {
+    expect(markAnswers(READING, { 4: "NOT" })[3]).toMatchObject({ right: false });
   });
 
   it("has nothing to mark in a Writing Test", () => {
