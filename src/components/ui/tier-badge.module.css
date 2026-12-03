@@ -1,0 +1,107 @@
+/* 2.6 and 10.12: the Tier badge, styled by rank (DS-9). Rank 0 plain and neutral, with no mark. */
+.badge {
+  --e: var(--edge);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-half);
+  padding: var(--sp-half) var(--sp-3) var(--sp-half) var(--sp-2);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-1) 0 var(--e);
+  font-family: var(--body);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: var(--lh-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.badge[data-rank="0"] {
+  padding-left: var(--sp-3);
+}
+
+.badge[data-rank="1"] {
+  --e: var(--brand-edge);
+  border-color: var(--brand-edge);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.badge[data-rank="2"] {
+  --e: var(--gold-edge);
+  border-color: var(--gold-edge);
+  background: linear-gradient(160deg, var(--gold-hi), var(--gold) 62%);
+  color: var(--on-m-ink);
+}
+
+.mark {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  fill: currentcolor;
+}
+
+/* At the top: a pressable link, 44 px high, with a chevron (10.12, decision 83). */
+.chip {
+  gap: var(--sp-2);
+  min-height: var(--target);
+  margin-bottom: var(--d-2);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  box-shadow: 0 var(--d-2) 0 var(--e);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-spring) var(--spring),
+    box-shadow var(--dur-spring) var(--spring);
+}
+
+.chip .mark {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.chevron {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  opacity: 0.8;
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    transform: translateY(calc(-1 * var(--d-1)));
+    box-shadow: 0 calc(var(--d-2) + var(--d-1)) 0 var(--e);
+  }
+}
+
+.chip:active {
+  transform: translateY(calc(var(--d-2) - var(--hair)));
+  box-shadow: 0 var(--hair) 0 var(--e);
+  transition-duration: var(--dur-press);
+}
+
+@media (max-width: 480px) {
+  .chip {
+    gap: var(--sp-1);
+    padding: 0 var(--sp-1) 0 var(--sp-2);
+  }
+
+  .chip[data-rank="0"] {
+    padding-left: var(--sp-3);
+  }
+}
+
+/* The narrowest phones: the badge drops its chevron (7, --bp-xs). */
+@media (max-width: 379px) {
+  .chip,
+  .chip[data-rank="0"] {
+    padding: 0 var(--sp-2);
+  }
+
+  .chevron {
+    display: none;
+  }
+}

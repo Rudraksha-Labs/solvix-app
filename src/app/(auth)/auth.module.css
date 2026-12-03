@@ -51,10 +51,6 @@
 }
 
 /* The four shapes drop in one after another, each slightly turned (11.1, 8.3). */
-.board > span[data-module] {
-  animation: drop var(--dur-reveal) var(--spring) backwards;
-}
-
 .board > span[data-module]:nth-child(1) {
   --rot: -8deg;
   animation-delay: var(--delay-drop);

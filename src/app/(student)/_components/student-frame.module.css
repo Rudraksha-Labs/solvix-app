@@ -1,0 +1,369 @@
+/* The Student frame (design system 10.14, 10.15, 10.19 and 12), phone first. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.skip {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 50;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+/* 10.15 The top bar: the mark, then the badge, the bell, the switch and the profile mark. */
+.top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: var(--page-max);
+  min-height: var(--top-h);
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+/* The page: room at the bottom for the phone's bar and the Help button (12.2, 12.3). */
+.main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--sp-8);
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--sp-2) var(--sp-4) var(--bottom-room);
+  outline: none;
+}
+
+/* 10.14 The navigation: a bar at the bottom of a phone, by the thumb. */
+.nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-1);
+  overflow: hidden;
+  padding: var(--sp-1) var(--sp-2) calc(var(--sp-1) + env(safe-area-inset-bottom));
+  border-top: var(--border) solid var(--line);
+  background: var(--surface);
+}
+
+.tab {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-half);
+  min-width: 0;
+  min-height: var(--nav-item-h);
+  padding: var(--sp-2) 0 var(--sp-1);
+  border: var(--border) solid transparent;
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+  font-family: var(--body);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--dur-slide),
+    border-color var(--dur-quick);
+}
+
+.tab svg {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke var(--dur-slide),
+    fill var(--dur-slide);
+}
+
+.tab span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The page open: maroon words, underlined, the icon filled a little; the outline is the marker. */
+.tab[aria-current="page"] {
+  color: var(--nav-active);
+  font-weight: 700;
+}
+
+.tab[aria-current="page"] span {
+  text-decoration: underline;
+  text-decoration-thickness: var(--border);
+  text-underline-offset: var(--d-2);
+}
+
+.tab[aria-current="page"] svg {
+  fill: color-mix(in srgb, var(--nav-active) 24%, transparent);
+}
+
+.tab:focus-visible {
+  outline-color: var(--nav-active);
+  outline-offset: calc(-1 * var(--d-2));
+  color: var(--nav-active);
+}
+
+@media (hover: hover) {
+  .tab:not([aria-current="page"]):hover {
+    border-color: color-mix(in srgb, var(--nav-active) 35%, transparent);
+    color: var(--nav-active);
+  }
+}
+
+/* 11.3 One maroon outline that slides from tab to tab; never a fill (decision 79). */
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: var(--border) solid var(--nav-active);
+  border-radius: var(--r-md);
+  pointer-events: none;
+  transition:
+    transform var(--dur-slide) var(--ease-slide),
+    width var(--dur-slide) var(--ease-slide),
+    height var(--dur-slide) var(--ease-slide),
+    opacity var(--dur-quick);
+}
+
+/* The bell (10.16): a 44 px pressable square leading to Notifications. */
+.bell {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-bottom: var(--d-2);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bell svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.bell[aria-current="page"] {
+  border-color: var(--nav-active);
+  color: var(--nav-active);
+  box-shadow: 0 var(--hair) 0 var(--nav-active);
+  transform: translateY(var(--d-1));
+}
+
+/* The profile mark (10.15): the initials in an ink circle, opening a small menu. */
+.me {
+  position: relative;
+}
+
+.me > summary {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-bottom: var(--d-2);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--r-round);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  font-family: var(--display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1;
+  list-style: none;
+  cursor: pointer;
+}
+
+.me > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pop {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: var(--sp-2);
+  width: min(var(--menu-w), calc(100vw - var(--sp-8)));
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.who {
+  font-family: var(--display);
+  font-size: var(--fs-xl);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-2);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.act svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+@media (hover: hover) {
+  .act:hover {
+    background: var(--sunk);
+  }
+}
+
+/* 10.19 The Help button's place, bottom right, above the bottom bar (ticket 41 fills it). */
+.help {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: calc(var(--help-lift) + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: grid;
+  place-items: center;
+}
+
+.help:empty {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .top {
+    gap: var(--sp-1);
+  }
+}
+
+/* The narrowest phones: the top bar tightens (7, --bp-xs). */
+@media (max-width: 379px) {
+  .top {
+    --mark-size: var(--mark-size-small);
+    --mark-font: var(--fs-2xl);
+    padding-right: var(--sp-3);
+    padding-left: var(--sp-3);
+  }
+}
+
+/* From 1080 px the navigation moves into the top bar; the Help button to the corner. */
+@media (min-width: 1080px) {
+  .top {
+    gap: var(--sp-6);
+    min-height: var(--top-h-wide);
+    padding: var(--sp-4) var(--page-pad-lg);
+  }
+
+  .main {
+    padding: var(--sp-3) var(--page-pad-lg) var(--sp-12);
+  }
+
+  .nav {
+    position: relative;
+    inset: auto;
+    display: flex;
+    gap: var(--sp-half);
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .tab {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: var(--nav-item-h-wide);
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-md);
+  }
+
+  .tab svg {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+  }
+
+  .tab:focus-visible {
+    outline-offset: var(--d-2);
+  }
+
+  .help {
+    right: var(--sp-6);
+    bottom: var(--sp-6);
+  }
+}
+
+/* From 1300 px the navigation sits in the middle of the top bar. */
+@media (min-width: 1300px) {
+  .nav {
+    position: absolute;
+    left: 50%;
+    gap: var(--sp-2);
+    transform: translateX(-50%);
+  }
+
+  .tab {
+    padding: 0 var(--sp-4);
+  }
+}

@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: Readonly<{ children: ReactNode 
         </p>
         <div className={styles["board"]} aria-hidden="true">
           {MODULES.map((module) => (
-            <ModuleChip key={module} module={module} />
+            <ModuleChip key={module} module={module} drop />
           ))}
           <span className={styles["stamp"]}>
             <Stamp value="7.0" label="estimate" module="writing" small />

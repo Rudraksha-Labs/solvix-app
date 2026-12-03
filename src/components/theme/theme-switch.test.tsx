@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { ThemeSwitch } from "./theme-switch";
 
@@ -15,10 +15,12 @@ function stubDevice({ dark = false, lessMotion = false } = {}): void {
   );
 }
 
-function stubTransition(): ReturnType<typeof vi.fn<Transition>> {
+function stubTransition(
+  finished: Promise<void> = Promise.resolve(),
+): ReturnType<typeof vi.fn<Transition>> {
   const transition = vi.fn<Transition>((update) => {
     update();
-    return { finished: Promise.resolve(), ready: Promise.resolve() };
+    return { finished, ready: Promise.resolve() };
   });
   Object.defineProperty(document, "startViewTransition", {
     value: transition,
@@ -29,7 +31,9 @@ function stubTransition(): ReturnType<typeof vi.fn<Transition>> {
 }
 
 afterEach(() => {
+  document.documentElement.className = "";
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-theme-changing");
   document.documentElement.removeAttribute("data-motion");
   Reflect.deleteProperty(document, "startViewTransition");
 });
@@ -77,5 +81,70 @@ describe("the light and dark switch (story 46, design system 10.18)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(transition).not.toHaveBeenCalled();
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+  });
+
+  it("has no ripple inside a test in progress (story 262)", () => {
+    stubDevice();
+    const transition = stubTransition();
+    render(
+      <div data-running-test>
+        <ThemeSwitch onChoose={() => Promise.resolve()} />
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    expect(transition).not.toHaveBeenCalled();
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+  });
+});
+
+describe("the switch never flickers (story 278, design system 11.5)", () => {
+  function frames(): void {
+    vi.stubGlobal("requestAnimationFrame", (step: FrameRequestCallback) => {
+      step(0);
+      return 0;
+    });
+  }
+
+  it("pauses colour transitions during the ripple and draws the switch above it", async () => {
+    stubDevice();
+    frames();
+    let end = (): void => undefined;
+    stubTransition(
+      new Promise<void>((resolve) => {
+        end = resolve;
+      }),
+    );
+    render(<ThemeSwitch onChoose={() => Promise.resolve()} />);
+    const button = screen.getByRole("button", { name: "Switch to dark theme" });
+    fireEvent.click(button);
+    expect(document.documentElement).toHaveClass("theme-switching");
+    expect(button.style.viewTransitionName).toBe("theme-switch");
+    end();
+    await waitFor(() => {
+      expect(document.documentElement).not.toHaveClass("theme-switching");
+    });
+    expect(button.style.viewTransitionName).toBe("");
+  });
+
+  it("lets a second press wait for the first ripple", () => {
+    stubDevice();
+    frames();
+    const transition = stubTransition(new Promise<void>(() => undefined));
+    const choose = vi.fn(() => Promise.resolve());
+    render(<ThemeSwitch onChoose={choose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
+    expect(transition).toHaveBeenCalledTimes(1);
+    expect(choose).toHaveBeenCalledTimes(1);
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+  });
+
+  it("pauses colour transitions for an instant change too, and turns them back on", () => {
+    stubDevice({ lessMotion: true });
+    frames();
+    render(<ThemeSwitch onChoose={() => Promise.resolve()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    expect(document.documentElement).not.toHaveClass("theme-switching");
   });
 });

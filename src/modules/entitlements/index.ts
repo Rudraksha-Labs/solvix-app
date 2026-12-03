@@ -10,4 +10,5 @@
  * Its tables, when it has some, live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`). Empty until the ticket that builds it.
  */
-export {};
+export { studentTier } from "./tier";
+export type { StudentTier } from "./tier";

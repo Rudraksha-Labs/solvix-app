@@ -248,6 +248,9 @@
   --line-hero: 13ch;
   --line-intro: 38ch;
   --page-pad-wide: 3.5rem;
+  /* the page column's side padding (4): 16 px, and 28 px from 1080 px */
+  --page-pad: 1rem;
+  --page-pad-lg: 1.75rem;
   --page-max: 73.75rem;
 
   /* the light and dark switch (10.18) */
@@ -259,6 +262,24 @@
   --switch-travel: 1.75rem;
   --switch-travel-small: 1.5rem;
 
+  /* icons (9) */
+  --icon-xs: 0.875rem;
+  --icon-sm: 0.9375rem;
+  --icon-md: 1.0625rem;
+  --icon-lg: 1.375rem;
+  --icon-xl: 1.625rem;
+  /* the Student frame (10.14, 10.15, 10.19) */
+  --top-h: 4rem;
+  --top-h-wide: 4.75rem;
+  --mark-size-small: 1.5rem;
+  --nav-item-h: 3.375rem;
+  --nav-item-h-wide: 3rem;
+  --menu-w: 17.5rem;
+  --help-size: 3.5rem;
+  --help-size-wide: 3.75rem;
+  --help-lift: 5rem;
+  --missing-min: 70dvh;
+  --line-kind: 36ch;
   /* the admin frame (13.1) */
   --admin-top: 3.5rem;
   --mark-size-admin: 1.5rem;
@@ -435,10 +456,18 @@
     font-size: 100%;
     line-height: var(--lh-body);
     -webkit-text-size-adjust: 100%;
+  }
+
+  /* DS-19, story 47: pages and every pane scroll as usual, with no visible scrollbar. */
+  html,
+  body,
+  body * {
     scrollbar-width: none;
   }
 
-  html::-webkit-scrollbar {
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  body *::-webkit-scrollbar {
     display: none;
   }
 
@@ -522,6 +551,153 @@
   }
 }
 
+@keyframes ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.7);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes coin {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  70% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes tickin {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes growy {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes drawln {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes seat {
+  0% {
+    transform: translateY(0);
+  }
+
+  45% {
+    transform: translateY(6px);
+  }
+
+  100% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes hop {
+  0% {
+    transform: translateY(0);
+  }
+
+  35% {
+    transform: translateY(-9px) scale(1.08);
+  }
+
+  70% {
+    transform: translateY(2px) scale(0.96);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The primitives as classes (11.1), for any component: an entrance staggered by --i
+ * (staggerStyle in @/lib/motion), and the small helpers. A running test is still (11.4): no
+ * entrance, hop or bob inside it.
+ */
+.enter {
+  animation: pop var(--dur-pop) var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/* The sign-up shapes drop in; the stamp lands (11.1, Reveal). Delays are set where used. */
+.drop-in {
+  animation: drop var(--dur-reveal) var(--spring) backwards;
+}
+
+.stamp-in {
+  animation: stamp var(--dur-reveal) var(--ease) var(--delay-stamp) backwards;
+}
+
+.hop {
+  animation: hop var(--dur-pop) var(--spring);
+}
+
+.bob {
+  animation: bob 1.6s var(--ease) infinite;
+}
+
+.pulse {
+  animation: pulse 1.2s var(--ease) infinite;
+}
+
+.shimmer {
+  background: linear-gradient(90deg, var(--sunk), var(--m-soft), var(--sunk));
+  background-size: 200% 100%;
+  animation: shimmer var(--dur-shimmer) linear infinite;
+}
+
+[data-running-test] .enter,
+[data-running-test] .hop,
+[data-running-test] .bob {
+  animation: none;
+}
+
 /* 11.5: the theme spreads as a ripple from the switch (a view transition; the switch sets where). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -531,6 +707,22 @@
 
 ::view-transition-new(root) {
   animation: ripple 0.52s var(--ease);
+}
+
+/* The switch is drawn above the ripple, so its knob is seen travelling. */
+::view-transition-group(theme-switch) {
+  z-index: 1;
+  animation: none;
+}
+
+/*
+ * No flicker (decision 140, story 278): while the theme changes, no colour glides; only the
+ * switch's knob moves. Turned back on two frames after the theme has settled.
+ */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 @keyframes ripple {

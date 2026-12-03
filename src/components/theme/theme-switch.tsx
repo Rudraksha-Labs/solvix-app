@@ -2,13 +2,16 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { rippleAllowed } from "@/lib/motion";
+
 import styles from "./theme-switch.module.css";
 import type { Theme, ThemeChoice } from "./theme";
 
 /**
  * The light and dark switch (story 46; design system 10.18 and 11.5): a track with a sun and a
- * moon and a knob that slides. The new theme spreads as a ripple from the knob, except when the
- * device asks for less motion, animations are off or the browser cannot; then it changes at once.
+ * moon and a knob that slides. The new theme spreads as a ripple from the knob, except inside a
+ * running test, when the device asks for less motion, animations are off or the browser cannot;
+ * then it changes at once. It never flickers: no colour glides during the change (story 278).
  * Until chosen it follows the device; the choice is sent to be remembered.
  */
 
@@ -21,25 +24,54 @@ function shownTheme(): Theme {
   return chosen === "dark" || chosen === "light" ? chosen : deviceTheme();
 }
 
-function motionAllowed(): boolean {
-  if (document.documentElement.getAttribute("data-motion") === "off") return false;
-  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Only one change of theme at a time: a second press during a ripple waits for the first. */
+const CHANGING = "data-theme-changing";
+
+function changing(): boolean {
+  return document.documentElement.hasAttribute(CHANGING);
 }
 
-/** Spread the theme as a circle from the button's centre (11.5), or set it at once. */
-function applyTheme(theme: Theme, from: HTMLElement | null): void {
+/** No colour glides while the theme changes (11.5, no flicker); back on two frames after. */
+function calmOn(): void {
+  document.documentElement.classList.add("theme-switching");
+}
+
+function calmOff(): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (!changing()) document.documentElement.classList.remove("theme-switching");
+    });
+  });
+}
+
+/** Spread the theme as a circle from the button's centre (11.5); the switch is drawn above it. */
+function ripple(set: () => void, from: HTMLElement): void {
   const root = document.documentElement;
-  const set = (): void => {
-    root.setAttribute("data-theme", theme);
-  };
-  if (from === null || !motionAllowed() || !("startViewTransition" in document)) {
-    set();
-    return;
-  }
   const box = from.getBoundingClientRect();
   root.style.setProperty("--ripple-x", `${String(box.left + box.width / 2)}px`);
   root.style.setProperty("--ripple-y", `${String(box.top + box.height / 2)}px`);
-  document.startViewTransition(set);
+  from.style.viewTransitionName = "theme-switch";
+  root.setAttribute(CHANGING, "");
+  const done = (): void => {
+    root.removeAttribute(CHANGING);
+    from.style.viewTransitionName = "";
+    calmOff();
+  };
+  document.startViewTransition(set).finished.then(done, done);
+}
+
+/** Set the theme on <html>: as a ripple where movement is allowed, otherwise at once. */
+function applyTheme(theme: Theme, from: HTMLElement | null): void {
+  const set = (): void => {
+    document.documentElement.setAttribute("data-theme", theme);
+  };
+  calmOn();
+  if (from === null || !rippleAllowed(from) || !("startViewTransition" in document)) {
+    set();
+    calmOff();
+    return;
+  }
+  ripple(set, from);
 }
 
 const subscribe = (): (() => void) => () => undefined;
@@ -53,6 +85,7 @@ function useTheme(onChoose: (choice: ThemeChoice) => Promise<unknown>): {
   const [chosen, setChosen] = useState<Theme | null>(null);
   const dark = (chosen ?? initial) === "dark";
   const press = (from: HTMLElement | null): void => {
+    if (changing()) return;
     const next: Theme = dark ? "light" : "dark";
     setChosen(next);
     applyTheme(next, from);

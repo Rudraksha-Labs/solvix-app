@@ -6,6 +6,7 @@
  * Interface, in words: Read a typed Setting; change it (who, why).
  *
  * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * (`solvix/module-boundaries`). Until ticket 10 builds the stored Settings, only their starting
+ * values are here.
  */
-export {};
+export { STARTING_TIER_NAMES } from "./starting-values";

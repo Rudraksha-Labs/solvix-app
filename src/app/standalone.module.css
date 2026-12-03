@@ -1,0 +1,19 @@
+/* A page drawn outside any frame (not found, something went wrong): the page column. */
+.standalone {
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-4) var(--sp-8);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  min-height: var(--top-h);
+}
+
+@media (min-width: 1080px) {
+  .standalone {
+    padding: var(--sp-4) var(--page-pad-lg) var(--sp-12);
+  }
+}

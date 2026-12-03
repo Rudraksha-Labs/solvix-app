@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 import styles from "./button.module.css";
@@ -36,4 +37,14 @@ export function Button({
       data-small={small ? "true" : undefined}
     />
   );
+}
+
+/** A link that looks like a button, for a way somewhere ("Back to Home"). */
+export function ButtonLink({
+  variant = "primary",
+  className,
+  ...props
+}: Readonly<ComponentProps<typeof Link> & { readonly variant?: ButtonVariant }>): ReactNode {
+  const classes = [styles["btn"], className].filter(Boolean).join(" ");
+  return <Link {...props} className={classes} data-variant={variant} />;
 }

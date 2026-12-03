@@ -22,7 +22,7 @@ import { Dialog } from "@/components/dialog/dialog";
 
 import styles from "./admin-frame.module.css";
 import { ADMIN_MENU, menuItemFor, type AdminCounts, type AdminMenuItem } from "./menu";
-import { useMarker } from "./use-marker";
+import { useMarker } from "@/components/nav/use-marker";
 
 /**
  * The admin menu (story 175; design system 13.1): from 1100 px a side column of every page; below

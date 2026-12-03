@@ -1,0 +1,22 @@
+/* A page head (title, then one line) with the "Coming soon" label beside the title. */
+.page {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.head h1 {
+  overflow-wrap: anywhere;
+}
+
+.line {
+  max-width: 56ch;
+  color: var(--ink-2);
+}

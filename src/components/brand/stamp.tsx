@@ -14,7 +14,11 @@ export function Stamp({
   small = false,
 }: Readonly<{ value: string; label: string; module: Module; small?: boolean }>): ReactNode {
   return (
-    <span className={styles["stamp"]} data-m={module} data-size={small ? "small" : undefined}>
+    <span
+      className={small ? `${styles["stamp"] ?? ""} stamp-in` : styles["stamp"]}
+      data-m={module}
+      data-size={small ? "small" : undefined}
+    >
       <b>{value}</b>
       <small>{label}</small>
     </span>

@@ -26,6 +26,7 @@ test("sign up, confirm with the emailed code, log out and log in again", async (
   await expect(page.getByRole("heading", { name: "Welcome, Sita" })).toBeVisible();
   await expect(page.getByText("Confirm your email before your first test")).toHaveCount(0);
 
+  await page.getByLabel("Profile: Sita Gurung").click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/");
