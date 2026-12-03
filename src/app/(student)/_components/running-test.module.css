@@ -1,0 +1,63 @@
+/* A test left running (prototype: Home's "Left running" piece): on the Module's colour with ink
+   text (DS-8), the time left in the display face, and an ink button back to it. */
+.run {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-5);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r);
+  background: var(--m);
+  color: var(--on-m);
+}
+
+.run h2 {
+  overflow-wrap: anywhere;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.eyebrow svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-4);
+  font-weight: 600;
+}
+
+.left b {
+  font: 600 var(--fs-3xl) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-5);
+  border: var(--border) solid var(--ink-edge);
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 var(--d-3) 0 var(--ink-edge);
+  font-weight: 700;
+}
+
+.go svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}

@@ -1,0 +1,5 @@
+/* The Tests page, for now: its head, then a test left running (ticket 19). */
+.tests {
+  display: grid;
+  gap: var(--sp-6);
+}

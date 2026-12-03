@@ -137,6 +137,11 @@
   }
 }
 
+/* Inside a running test nothing moves but the timer and the saving sign (11.4). */
+.dialog[data-still="true"] {
+  animation: none;
+}
+
 /* 10.7: a dialog rises into place, keeping its centring. */
 @keyframes dialog-in {
   from {

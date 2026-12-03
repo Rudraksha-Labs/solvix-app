@@ -1,0 +1,60 @@
+/* The timer (design system 10.9): in the test bar, the time in the display face with tabular
+   figures. The last five minutes in the warn colours with words; the last minute on ink with
+   words and a slow pulse, the one animation allowed in a test besides the saving sign. No red
+   in a running test (2.5). */
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--ink);
+  font: 600 var(--fs-2xl) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timer svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex: none;
+}
+
+.time {
+  min-width: 4ch;
+}
+
+.timer em {
+  font: 700 var(--fs-2xs) / 1.1 var(--body);
+  font-style: normal;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.timer[data-u="five"] {
+  border-color: var(--writing-edge);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.timer[data-u="one"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  animation: last-minute 1s ease-in-out infinite;
+}
+
+@keyframes last-minute {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (min-width: 760px) {
+  .timer {
+    font-size: var(--fs-3xl);
+  }
+}

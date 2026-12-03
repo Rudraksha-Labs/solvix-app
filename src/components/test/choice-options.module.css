@@ -1,0 +1,118 @@
+/* A question with its options (design system 10.10 `.q` and `.choice`). The number box, the
+   prompt, then the options: pressable faces with a drawn radio circle. A chosen option sinks
+   into place with a violet border and ground (DS-10); the press is the only movement, ending
+   within 0.34 s, and instant with less motion (11.4). */
+.question {
+  display: grid;
+  grid-template-columns: var(--target) minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-3);
+  align-items: start;
+  scroll-margin: var(--sp-4);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  font: 700 var(--fs-md) / 1 var(--display);
+}
+
+.prompt {
+  padding-top: var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.options {
+  display: grid;
+  grid-column: 2 / -1;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.choice {
+  position: relative;
+  display: block;
+  --m: var(--brand);
+  --m-edge: var(--brand-edge);
+  --m-soft: var(--brand-soft);
+  --m-ink: var(--brand-ink);
+}
+
+/* The radio itself is kept for the keyboard and screen readers, out of sight: pressing the face,
+   inside its label, chooses it. */
+.choice input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice {
+  cursor: pointer;
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--h-btn);
+  margin-bottom: var(--sp-1);
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 var(--d-3) 0 var(--edge);
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  transition:
+    transform var(--dur-spring) var(--spring),
+    box-shadow var(--dur-spring) var(--spring);
+}
+
+.face::before {
+  content: "";
+  flex: none;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border: var(--border) solid var(--ink-2);
+  border-radius: var(--r-round);
+}
+
+.face b {
+  flex: none;
+  font-family: var(--display);
+}
+
+.choice:active .face {
+  transform: translateY(var(--d-2));
+  box-shadow: 0 var(--hair) 0 var(--edge);
+  transition-duration: var(--dur-press);
+}
+
+.choice input:checked + .face {
+  transform: translateY(var(--d-3));
+  border-color: var(--m-edge);
+  background: var(--m-soft);
+  box-shadow: 0 0 0 var(--m-edge);
+  font-weight: 600;
+}
+
+.choice input:checked + .face::before {
+  border-color: var(--m-edge);
+  background: radial-gradient(circle, var(--m-ink) 0 35%, transparent 45%);
+}
+
+.choice input:focus-visible + .face {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-2);
+}

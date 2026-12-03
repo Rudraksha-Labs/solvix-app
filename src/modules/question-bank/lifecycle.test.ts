@@ -25,6 +25,7 @@ import {
   listTests,
   NEW_TESTS_MAIL,
   newTestsMailJob,
+  publishedTest,
   publishTest,
   saveTestContent,
   startVersion,
@@ -374,6 +375,23 @@ describe("versions: history stays true (story 228)", () => {
     expect(await testVersion(database().db, randomUUID())).toBeNull();
     expect(await testVersion(database().db, "not-an-id")).toBeNull();
     expect(await startVersion(database().db, "not-an-id")).toBeNull();
+  });
+});
+
+describe("the Test a Student may start (ticket 19, story 70)", () => {
+  it("is the published Test's live version, read without counting it", async () => {
+    const testId = await published(READING);
+    const shown = await publishedTest(database().db, testId);
+    expect(shown).toMatchObject({ testId, number: 1, test: { title: "Rooftop gardens" } });
+    expect((await testForAdmin(database().db, testId))?.timesTaken).toBe(0);
+  });
+
+  it("is nothing for a Draft, a Hidden Test, or an unknown or malformed id", async () => {
+    const draft = await imported(READING);
+    const hidden = await published(WRITING);
+    await hideTest(database().db, by(hidden));
+    for (const id of [draft, hidden, randomUUID(), "not-an-id"])
+      expect(await publishedTest(database().db, id)).toBeNull();
   });
 });
 

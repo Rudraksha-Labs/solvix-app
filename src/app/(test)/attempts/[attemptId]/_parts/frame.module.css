@@ -1,0 +1,218 @@
+/* The running test (design system 10.10 `.test`): it fills the screen in three rows, the bar, the
+   body and the foot. No site navigation, Help button or credit line. Nothing here moves: only
+   the timer and the saving sign do (11.4). The proper Reading screen, with its two panes and the
+   question strip, is ticket 20's; this is the plain screen of ticket 19. */
+.frame {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* 10.10 `.t-bar`: two rows on a phone, one from 760 px. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: var(--border) solid var(--line);
+  background: var(--surface);
+}
+
+/* 10.10 `.tbtn`: a 44 px tool with its edge; it sinks under the finger. */
+.tool {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--target);
+  min-height: var(--target);
+  margin-bottom: var(--d-2);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  cursor: pointer;
+}
+
+.tool:active {
+  transform: translateY(var(--d-1));
+  box-shadow: 0 var(--d-1) 0 var(--edge);
+}
+
+.tool svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.title {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  color: var(--m-ink);
+}
+
+/* 10.10 `.t-title .glyph`: the Module's glyph, small, in its ink. */
+.title > svg {
+  flex: none;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.titleWords {
+  display: grid;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.titleWords h1 {
+  overflow: hidden;
+  font: 600 var(--fs-md) / var(--lh-tight) var(--display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+/* 10.18: the theme switch sits in the test bar only from 760 px. */
+.theme {
+  display: none;
+}
+
+.body {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-4) var(--sp-4) var(--sp-10);
+  outline: none;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-8);
+  max-width: var(--test-max);
+  margin: 0 auto;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+}
+
+/* 10.10 `.passage`: the reading face, lettered paragraphs in a narrow column. */
+.passage {
+  display: grid;
+  gap: var(--sp-4);
+  --rs: var(--fs-lg);
+}
+
+.passage h2 {
+  font: 600 var(--fs-xl) / var(--lh-tight) var(--read);
+}
+
+.passage p {
+  display: grid;
+  grid-template-columns: var(--sp-6) minmax(0, 1fr);
+  gap: var(--sp-2);
+  font: 400 var(--rs) / var(--lh-read) var(--read);
+  overflow-wrap: anywhere;
+}
+
+.passage p b {
+  color: var(--m-ink);
+  font: 700 var(--fs-md) / var(--lh-read) var(--body);
+}
+
+/* 10.10 `.qgroup`: its heading, the instruction, then the questions. */
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-4);
+  border-bottom: var(--border) dashed var(--line);
+}
+
+.group:last-child {
+  border-bottom: 0;
+}
+
+.group h3 {
+  font-size: var(--fs-lg);
+}
+
+.instruction,
+.later {
+  color: var(--ink-2);
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+
+.later {
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+}
+
+/* 10.10 `.t-foot`: the count and Submit, by the thumb (12.1). */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom));
+  border-top: var(--border) solid var(--line);
+  background: var(--surface);
+}
+
+.count {
+  flex: 1 1 auto;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.finishing {
+  flex-basis: 100%;
+  order: -1;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.dialogLine {
+  color: var(--ink-2);
+}
+
+@media (min-width: 760px) {
+  .bar {
+    flex-wrap: nowrap;
+    padding: var(--sp-2) var(--sp-4);
+  }
+
+  .theme {
+    display: inline-flex;
+  }
+
+  .body {
+    padding: var(--sp-6) var(--sp-6) var(--sp-12);
+  }
+
+  .titleWords h1 {
+    font-size: var(--fs-lg);
+  }
+}

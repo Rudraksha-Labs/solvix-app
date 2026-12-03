@@ -1,0 +1,174 @@
+/* A Test's start page (prototype: Start page; design system 10.6). The hero on the Module's
+   colour with ink text (DS-8), then "What is inside", "Before you start" and the action. One
+   column on a phone; side by side from 820 px. */
+.page {
+  display: grid;
+  gap: var(--sp-3);
+  max-width: var(--st-max);
+  margin: 0 auto;
+}
+
+.back,
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  justify-self: start;
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.back svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.hero {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-5);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r);
+  background: var(--m);
+  color: var(--on-m);
+}
+
+.hero h1 {
+  font-size: var(--fs-hero);
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 700;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.fact {
+  display: grid;
+  gap: var(--sp-half);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.fact b {
+  font: 600 var(--fs-2xl) / var(--lh-tight) var(--display);
+}
+
+.fact span {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.stack {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.inside {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.inside li {
+  display: grid;
+  grid-template-columns: var(--icon-md) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: var(--border) dashed var(--line);
+  overflow-wrap: anywhere;
+}
+
+.inside li:last-child {
+  border-bottom: 0;
+}
+
+.inside svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--m-ink);
+}
+
+.action {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.startButton {
+  font-size: var(--fs-lg);
+}
+
+.startButton svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+/* Why the test cannot start: words and a mark, never colour alone (DS-4). */
+.note,
+.failed {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--warn) 45%, var(--warn-soft));
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.note svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--warn);
+}
+
+@media (min-width: 820px) {
+  .start {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .hero {
+    min-height: 100%;
+    padding: var(--sp-8);
+  }
+}

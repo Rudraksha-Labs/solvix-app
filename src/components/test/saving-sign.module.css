@@ -1,0 +1,42 @@
+/* The saving sign (design system 10.9): small and quiet. "Saved" in ink with a tick, fading in
+   over half a second; offline and a failed save in the warn colour with an icon. */
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--sp-6);
+  min-width: 0;
+  color: var(--ink-2);
+  font: 600 var(--fs-sm) / 1.2 var(--body);
+}
+
+.saved svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  flex: none;
+}
+
+.words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved[data-status="saved"] {
+  color: var(--ink);
+}
+
+.saved[data-status="saved"] .words {
+  animation: saved-fade 0.5s ease-out;
+}
+
+.saved[data-status="offline"],
+.saved[data-status="retrying"] {
+  color: var(--warn);
+}
+
+@keyframes saved-fade {
+  from {
+    opacity: 0;
+  }
+}

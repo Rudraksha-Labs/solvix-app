@@ -4,9 +4,11 @@
  * Responsible for: Marking Reading and Listening by fixed rules; band conversion.
  *
  * Interface, in words: Pure functions: answers and a Test Version in, marks, word-limit reasons
- * and a Band Score out.
+ * and a Band Score out. Built (ticket 19): whether an answer matches the accepted answers, and
+ * every question of a Test marked right or wrong. The word limit is ticket 21's, the Band Score
+ * ticket 23's.
  *
- * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * It has no tables.
  */
-export {};
+export { answerMatches, markAnswers, normalisedAnswer } from "./answers";
+export type { MarkedQuestion } from "./answers";

@@ -4,9 +4,29 @@
  * Responsible for: Starting, the clock, saving answers, submitting, the sweep (ADR 0004).
  *
  * Interface, in words: Start; save an answer; submit; the Attempt in progress; submit those past
- * their deadline.
+ * their deadline. Built (ticket 19): the start page's facts and starting in one transaction
+ * (Entitlements asked and counted, one Attempt in progress, the entitlement copied); opening an
+ * Attempt with its sheet (never its answers), its answers and the server's clock; saving within
+ * the deadline plus 30 seconds; submitting by the Student or the clock, safe twice; the sweep
+ * job; and the plain list of right and wrong after submitting. Reading only: Listening comes with
+ * ticket 25, Writing with ticket 27 (`takeable`).
  *
- * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * Its tables live in `tables.ts` here and are used by no other module
+ * (`solvix/module-boundaries`).
  */
-export {};
+export { openAttempt } from "./open";
+export type { OpenAttempt, OpenInput, RunningAttempt } from "./open";
+export { OVERDUE_ATTEMPTS, OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "./overdue-job";
+export type { OverdueAttemptsDeps } from "./overdue-job";
+export { attemptReview } from "./review";
+export type { AttemptReview } from "./review";
+export { GRACE_MS } from "./rows";
+export { attemptInProgress } from "./running";
+export type { InProgress } from "./running";
+export { saveAnswers } from "./save";
+export type { AnswerInput, SaveInput, SaveResult } from "./save";
+export type { ReadingSheet, SheetChoice, SheetGroup, SheetPassage, SheetQuestion } from "./sheet";
+export { startAttempt, startFacts } from "./start";
+export type { StartFacts, StartInput, StartResult } from "./start";
+export { submitAttempt, submitOverdueAttempts } from "./submit";
+export type { SubmitInput, SubmitResult } from "./submit";

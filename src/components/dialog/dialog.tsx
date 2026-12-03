@@ -19,9 +19,33 @@ type DialogProps = {
   readonly footer?: ReactNode;
   /** The Student side's dialog (`.dlg`): rounder, roomier, two equal buttons (10.7). */
   readonly student?: boolean;
+  /** Inside a running test: it appears without moving (design system 11.4). */
+  readonly still?: boolean;
   /** Where focus goes when it opens; the first focusable thing when not given. */
   readonly onOpenAutoFocus?: (event: Event) => void;
 };
+
+/** The title, its close button and the line under it. */
+function Head({
+  title,
+  description,
+}: Readonly<{ title: string; description: string | undefined }>): ReactNode {
+  return (
+    <>
+      <div className={styles["head"]}>
+        <Radix.Title className={styles["title"]}>{title}</Radix.Title>
+        <Radix.Close className={styles["close"]} aria-label="Close">
+          <X aria-hidden="true" strokeWidth={2.4} />
+        </Radix.Close>
+      </div>
+      {description === undefined ? null : (
+        <Radix.Description id="dialog-description" className={styles["description"]}>
+          {description}
+        </Radix.Description>
+      )}
+    </>
+  );
+}
 
 /**
  * A dialog (design system 10.7) on Radix's: focus moves in and stays, Escape and the close button
@@ -36,6 +60,7 @@ export function Dialog({
   children,
   footer,
   student = false,
+  still = false,
   onOpenAutoFocus,
 }: Readonly<DialogProps>): ReactNode {
   return (
@@ -46,20 +71,11 @@ export function Dialog({
           className={styles["dialog"]}
           data-sheet={sheet ? "true" : undefined}
           data-look={student ? "student" : undefined}
+          data-still={still ? "true" : undefined}
           onOpenAutoFocus={onOpenAutoFocus}
           aria-describedby={description === undefined ? undefined : "dialog-description"}
         >
-          <div className={styles["head"]}>
-            <Radix.Title className={styles["title"]}>{title}</Radix.Title>
-            <Radix.Close className={styles["close"]} aria-label="Close">
-              <X aria-hidden="true" strokeWidth={2.4} />
-            </Radix.Close>
-          </div>
-          {description === undefined ? null : (
-            <Radix.Description id="dialog-description" className={styles["description"]}>
-              {description}
-            </Radix.Description>
-          )}
+          <Head title={title} description={description} />
           <div className={styles["body"]}>{children}</div>
           {footer === undefined ? null : <div className={styles["foot"]}>{footer}</div>}
         </Radix.Content>

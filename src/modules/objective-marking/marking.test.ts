@@ -1,0 +1,110 @@
+import { testFileSchema, type TestFile } from "@/lib/test-format";
+
+import { answerMatches, markAnswers } from "./index";
+
+/**
+ * Ticket 19: the objective marker (spec, Marking Reading and Listening), pure and table-driven.
+ * An answer is right when, trimmed, with spaces collapsed, in lower case and without a final full
+ * stop, it equals one of the accepted answers treated the same way; brackets mark optional words.
+ */
+
+describe("an answer against the accepted answers", () => {
+  it.each([
+    ["B", ["B"], true],
+    ["b", ["B"], true],
+    ["  the   Library. ", ["the library"], true],
+    ["library", ["(the) library"], true],
+    ["the library", ["(the) library"], true],
+    ["a library", ["(the) library"], false],
+    ["solar power", ["(cheap) solar (power)"], true],
+    ["cheap solar", ["(cheap) solar (power)"], true],
+    ["neighbors", ["neighbours", "neighbors"], true],
+    ["C", ["B"], false],
+    ["", ["B"], false],
+    ["   ", [" "], false],
+    ["library..", ["library"], false],
+  ])("%j against %j is %s", (given, accepted, right) => {
+    expect(answerMatches(given, accepted)).toBe(right);
+  });
+});
+
+const READING: TestFile = testFileSchema.parse({
+  format: 2,
+  module: "reading",
+  kind: "express",
+  title: "Markets",
+  minutes: 5,
+  reading: {
+    passages: [
+      {
+        title: "Night markets",
+        paragraphs: [{ letter: "A", text: "Night markets open after dark." }],
+        groups: [
+          {
+            type: "multiple_choice",
+            instruction: "Choose the correct letter, A, B or C.",
+            questions: [
+              {
+                number: 1,
+                prompt: "When do night markets open?",
+                options: [
+                  { id: "A", text: "At dawn" },
+                  { id: "B", text: "After dark" },
+                  { id: "C", text: "At noon" },
+                ],
+                answers: ["B"],
+              },
+              {
+                number: 2,
+                prompt: "What is sold?",
+                options: [
+                  { id: "A", text: "Food" },
+                  { id: "B", text: "Cars" },
+                  { id: "C", text: "Houses" },
+                ],
+                answers: ["A"],
+              },
+            ],
+          },
+          {
+            type: "true_false_not_given",
+            instruction: "Choose TRUE, FALSE or NOT GIVEN.",
+            questions: [{ number: 3, prompt: "They open at dawn.", answers: ["FALSE"] }],
+          },
+        ],
+      },
+    ],
+  },
+});
+
+describe("marking an Attempt's answers", () => {
+  it("lists every question in order, right, wrong or unanswered", () => {
+    expect(markAnswers(READING, { 1: "B", 2: "C" })).toEqual([
+      { number: 1, answer: "B", right: true },
+      { number: 2, answer: "C", right: false },
+      { number: 3, answer: null, right: false },
+    ]);
+  });
+
+  it("marks every question of a group, not only Multiple Choice", () => {
+    expect(markAnswers(READING, { 3: "false" })[2]).toEqual({
+      number: 3,
+      answer: "false",
+      right: true,
+    });
+  });
+
+  it("has nothing to mark in a Writing Test", () => {
+    const writing = testFileSchema.parse({
+      format: 2,
+      module: "writing",
+      kind: "express",
+      title: "Rivers",
+      minutes: 20,
+      writing: {
+        tasks: [{ task: 2, text: "Discuss rivers.", minWords: 250, modelAnswer: "Rivers." }],
+      },
+    });
+    expect(markAnswers(writing, {})).toEqual([]);
+  });
+});

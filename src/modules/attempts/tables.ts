@@ -1,0 +1,80 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/**
+ * The Attempts module's tables (spec, Data: Attempt; ADR 0004). Used by no other module
+ * (`solvix/module-boundaries`): the Attempts module is the only writer of answers.
+ */
+
+/**
+ * An Attempt (glossary): one Student taking one Test Version once. The deadline is worked out
+ * from the start and the length only, on the server. It is in progress until submitted, by the
+ * Student or by the clock. The entitlement copy, taken at the start, is what its Result includes.
+ */
+export const attempts = pgTable(
+  "attempts",
+  {
+    id: uuid("id").primaryKey(),
+    /** The Student (Accounts' user); users are never deleted. */
+    studentId: uuid("student_id").notNull(),
+    /** The Test and the version it was taken on (Question Bank). */
+    testId: uuid("test_id").notNull(),
+    versionId: uuid("version_id").notNull(),
+    module: text("module").notNull(),
+    kind: text("kind").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    /** The length of the timer, in seconds. */
+    seconds: integer("seconds").notNull(),
+    deadline: timestamp("deadline", { withTimezone: true }).notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    /** Who submitted it: the Student, or the clock at zero (by the page or the sweep). */
+    submittedBy: text("submitted_by"),
+    /** The entitlement copied at the start (Entitlements' `entitlementCopy`). */
+    entitlement: jsonb("entitlement").notNull(),
+  },
+  (table) => [
+    // A Student has at most one Attempt in progress (story 80; ADR 0004).
+    uniqueIndex("attempts_one_in_progress")
+      .on(table.studentId)
+      .where(sql`${table.submittedAt} is null`),
+    index("attempts_student_idx").on(table.studentId, table.startedAt),
+    index("attempts_due_idx")
+      .on(table.deadline)
+      .where(sql`${table.submittedAt} is null`),
+    check("attempts_seconds", sql`${table.seconds} > 0`),
+    check("attempts_kind", sql`${table.kind} in ('express', 'module')`),
+    check(
+      "attempts_submitted",
+      sql`(${table.submittedAt} is null) = (${table.submittedBy} is null)`,
+    ),
+    check("attempts_submitted_by", sql`${table.submittedBy} in ('student', 'clock')`),
+  ],
+);
+
+/** One answer of an Attempt, by question number, saved as it is given (story 74). */
+export const attemptAnswers = pgTable(
+  "attempt_answers",
+  {
+    attemptId: uuid("attempt_id")
+      .notNull()
+      .references(() => attempts.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    value: text("value").notNull(),
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ name: "attempt_answers_pk", columns: [table.attemptId, table.number] }),
+    check("attempt_answers_value", sql`char_length(${table.value}) between 1 and 200`),
+  ],
+);

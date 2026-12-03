@@ -194,6 +194,8 @@
   --fs-hero: clamp(1.875rem, 8vw, 3.375rem);
   --lh-tight: 1.12;
   --lh-body: 1.5;
+  /* a passage in a running test (10.10 `.passage`) */
+  --lh-read: 1.72;
 
   /* spacing (4): Tailwind's steps 0.5 to 16 are the same values */
   --sp-half: 0.125rem;
@@ -324,6 +326,8 @@
   --set-narrow-w: 7rem;
   /* the Question Bank's format page: reading text at most 70 characters wide (13.2) */
   --bank-prose-w: 70ch;
+  /* a running test's column of passage and questions (10.10 `.t-pane > .in`) */
+  --test-max: 42.5rem;
   /* room under a page for the phone's bottom bar (12.2, a large clearance) */
   --bottom-room: 6.875rem;
   --toast-max: 35rem;

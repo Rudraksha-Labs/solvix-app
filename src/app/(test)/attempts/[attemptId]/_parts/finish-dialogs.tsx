@@ -1,0 +1,93 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { Dialog } from "@/components/dialog/dialog";
+import { Button } from "@/components/form/button";
+
+import styles from "./frame.module.css";
+import { LEAVE, SUBMIT } from "./words";
+
+/**
+ * Leaving and submitting (stories 79 and 81; prototype: the test frame). Each is one dialog with
+ * its buttons in one row, the safe choice first (DS-18). Neither moves (11.4).
+ */
+
+type DialogState = { readonly open: boolean; readonly onOpenChange: (open: boolean) => void };
+
+export function LeaveDialog({
+  open,
+  onOpenChange,
+  onLeave,
+}: Readonly<DialogState & { onLeave: () => void }>): ReactNode {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={LEAVE.title}
+      student
+      still
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onOpenChange(false);
+            }}
+          >
+            {LEAVE.stay}
+          </Button>
+          <Button variant="danger" onClick={onLeave}>
+            {LEAVE.leave}
+          </Button>
+        </>
+      }
+    >
+      <p>
+        <b>{LEAVE.timer}</b>
+      </p>
+      <p>{LEAVE.saved}</p>
+    </Dialog>
+  );
+}
+
+type SubmitDialogProps = DialogState & {
+  readonly unanswered: string;
+  readonly timeLeft: string;
+  readonly pending: boolean;
+  readonly onSubmit: () => void;
+};
+
+export function SubmitDialog(props: Readonly<SubmitDialogProps>): ReactNode {
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      title={SUBMIT.title}
+      student
+      still
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              props.onOpenChange(false);
+            }}
+          >
+            {SUBMIT.keep}
+          </Button>
+          <Button disabled={props.pending} onClick={props.onSubmit}>
+            {SUBMIT.submit}
+          </Button>
+        </>
+      }
+    >
+      <p>
+        <b>{props.unanswered}</b>
+      </p>
+      <p className={styles["dialogLine"]}>
+        {props.timeLeft} is left on the timer. {SUBMIT.final}
+      </p>
+    </Dialog>
+  );
+}

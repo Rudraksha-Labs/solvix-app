@@ -70,6 +70,18 @@ export async function startVersion(db: Executor, testId: string): Promise<Starte
   return { versionId: live.versionId, test: live.test };
 }
 
+/**
+ * The Test a Student may start, as its start page shows it (story 70), without counting it: the
+ * newest complete version of a published Test. Null for a Draft, a Hidden Test or an unknown id.
+ */
+export async function publishedTest(db: Executor, testId: string): Promise<HeldVersion | null> {
+  if (!idSchema.safeParse(testId).success) return null;
+  const [test] = await db.select({ state: tests.state }).from(tests).where(eq(tests.id, testId));
+  if (test?.state !== "published") return null;
+  const live = await liveVersion(db, testId);
+  return live === null ? null : { testId, number: live.number, test: live.test };
+}
+
 /** One version as it was taken, for a Result (story 228); null for an unknown id. */
 export async function testVersion(db: Executor, versionId: string): Promise<HeldVersion | null> {
   if (!idSchema.safeParse(versionId).success) return null;

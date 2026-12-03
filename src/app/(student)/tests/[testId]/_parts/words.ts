@@ -1,0 +1,68 @@
+import { QUESTION_TYPE_NAMES, type QuestionType, type TestKind } from "@/lib/test-format";
+
+import { KIND_PLURALS, plural } from "../../_words/test-words";
+
+/**
+ * The words of a Test's start page and its confirmation (ticket 19; stories 70 and 71; decision
+ * 127; prototype: Start page). Pure, so they are tested on their own.
+ */
+
+export const START = {
+  back: "All Tests",
+  inside: "What is inside",
+  before: "Before you start",
+  paused: "The timer cannot be paused.",
+  pausedMore: "If you leave, it keeps running.",
+  ask: "Start the test now?",
+  notYet: "Not yet",
+  start: "Start the test",
+  starting: "Starting…",
+  seeTiers: "See the Tiers",
+  backToTests: "Back to Tests",
+  goBack: "Go back to the test",
+  confirmEmail: "Confirm your email before your first test.",
+  enterCode: "Enter the code",
+  failed: "The test did not start. Check your connection and try again.",
+} as const;
+
+/** The big button: "Start the 60-minute timer". */
+export function startButtonWords(minutes: number): string {
+  return `Start the ${String(minutes)}-minute timer`;
+}
+
+/** "One passage: “After dark”" or "3 passages: “After dark”". */
+export function passageWords(count: number, title: string | null): string {
+  const head = count === 1 ? "One passage" : `${String(count)} passages`;
+  return title === null ? head : `${head}: “${title}”`;
+}
+
+/** "Multiple Choice: 3 questions". */
+export function partWords(type: QuestionType, questions: number): string {
+  return `${QUESTION_TYPE_NAMES[type]}: ${plural(questions, "question", "questions")}`;
+}
+
+/** The allowance line of "Before you start" (story 70). */
+export function allowanceWords(kind: TestKind, left: number, restartsOn: string): string {
+  return `Uses 1 of this month's ${KIND_PLURALS[kind]}. You have ${String(left)} left; the count starts again on ${restartsOn}.`;
+}
+
+/** The confirmation's one paragraph (decision 127): the length, no pausing, and the allowance. */
+export function askWords(minutes: number, kind: TestKind, left: number): string {
+  return `The ${String(minutes)}-minute timer starts as soon as the test opens and cannot be paused. It uses 1 of this month's ${KIND_PLURALS[kind]} (${String(left)} left).`;
+}
+
+/** Why it cannot start: the Tier does not include it. */
+export function notOnTierWords(kind: TestKind, comesWith: string | null): string {
+  if (comesWith === null) return `${KIND_PLURALS[kind]} are not part of your Tier.`;
+  return `${KIND_PLURALS[kind]} come with ${comesWith}.`;
+}
+
+/** Why it cannot start: none left this month. */
+export function noneLeftWords(kind: TestKind, restartsOn: string): string {
+  return `You have used this month's ${KIND_PLURALS[kind]}. The count starts again on ${restartsOn}.`;
+}
+
+/** Another test is running (story 80). */
+export function inProgressWords(title: string): string {
+  return `“${title}” is still in progress. Finish it before you start another test.`;
+}

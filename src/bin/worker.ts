@@ -13,6 +13,7 @@ import {
 } from "@/lib/jobs";
 import { createLogger, type Logger, newCorrelationId, startupErrorFields } from "@/lib/logger";
 import { allStudentIds, emailChoicesFrom, newTestsRecipients } from "@/modules/accounts";
+import { OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "@/modules/attempts";
 import { tierNames } from "@/modules/entitlements";
 import { fileStorage, UNATTACHED_FILES_CRON, unattachedFilesJob } from "@/modules/files";
 import { sendMail, sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
@@ -91,6 +92,13 @@ async function startUnattachedFiles(queue: Queue, db: Database, logger: Logger):
   await scheduleJob(queue, { job, cron: UNATTACHED_FILES_CRON, data: {} }, newCorrelationId());
 }
 
+/** Every minute, submit every Attempt past its deadline, open page or not (ticket 19, ADR 0004). */
+async function startOverdueAttempts(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const job = overdueAttemptsJob({ db, now: () => new Date() });
+  await workOn(queue, job, logger);
+  await scheduleJob(queue, { job, cron: OVERDUE_ATTEMPTS_CRON, data: {} }, newCorrelationId());
+}
+
 async function main(): Promise<void> {
   const env = getEnv();
   const logger = createLogger({ source: "worker", level: env.LOG_LEVEL });
@@ -102,6 +110,7 @@ async function main(): Promise<void> {
   await startAllowanceRestarted(queue, connection.db, logger);
   await startTrialsEnded(queue, connection.db, logger);
   await startUnattachedFiles(queue, connection.db, logger);
+  await startOverdueAttempts(queue, connection.db, logger);
   logger.info("worker started");
   const stop = (): void => {
     logger.info("worker stopping");

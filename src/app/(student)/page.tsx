@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { CreditLine } from "@/components/ui/credit-line";
 import { getDatabase } from "@/lib/db";
 import { dayMonthWords } from "@/lib/time";
+import { attemptInProgress } from "@/modules/attempts";
 import { monthlyAllowance } from "@/modules/entitlements";
 
 import { currentUser } from "../_server/accounts";
@@ -14,6 +15,7 @@ import { LinkLine } from "./_trial/link-line";
 import { TrialCard } from "./_trial/trial-card";
 import { TrialEnded } from "./_trial/trial-ended";
 import { AllowancePanel, type AllowanceShown } from "./_components/allowance-panel";
+import { RunningTest } from "./_components/running-test";
 import styles from "./home.module.css";
 
 /** The first word of the name, as Home greets the Student ("Welcome, Sita"). */
@@ -42,14 +44,16 @@ function TrialLines({ trial }: Readonly<{ trial: HomeTrial }>): ReactNode {
  * before their first test (story 6), then shows the Monthly Allowance (ticket 14, story 34). It
  * ends with the credit line (story 275). Home itself is built in ticket 33; Log out is in the
  * profile menu (ticket 09). Ticket 15: the line while a Consultancy Link waits, the Trial while
- * it runs, and the line saying it ended, once.
+ * it runs, and the line saying it ended, once. Ticket 19: a test left running, with the way back.
  */
 export default async function HomePage(): Promise<ReactNode> {
   const user = await currentUser();
   if (user === null) return null;
-  const [allowance, trial] = await Promise.all([
+  const now = new Date();
+  const [allowance, trial, running] = await Promise.all([
     allowanceFor(user.id),
-    homeTrial(user.id, new Date()),
+    homeTrial(user.id, now),
+    attemptInProgress(getDatabase(), user.id, now),
   ]);
   return (
     <>
@@ -68,6 +72,7 @@ export default async function HomePage(): Promise<ReactNode> {
             </span>
           </p>
         )}
+        {running === null ? null : <RunningTest running={running} now={now} />}
         {trial.running === null ? null : (
           <TrialCard trial={trial.running.trial} consultancy={trial.running.consultancy} />
         )}
