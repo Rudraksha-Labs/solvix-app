@@ -1,0 +1,105 @@
+/* A Test's actions (prototype: Admin, Question Bank, the row's More menu, and a Test's page;
+   design system 10.7 and 13.2). Tokens only. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.buttons svg,
+.sheetRow svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+/* Download is a link styled as a small ghost button. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  border-color: var(--ink);
+}
+
+.link:focus-visible,
+.sheetRow:focus-visible {
+  outline: var(--d-2) solid var(--brand);
+  outline-offset: var(--d-2);
+}
+
+.why {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.why:empty {
+  display: none;
+}
+
+.bullets {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: var(--sp-5);
+  overflow-wrap: anywhere;
+}
+
+/* The More menu's rows (.ax-sheetrow): an icon, a bold label and one line under it. */
+.sheet {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.sheetRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-thin) solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheetRow:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--sunk);
+}
+
+.sheetRow > span {
+  display: grid;
+  gap: var(--sp-half);
+}
+
+.sheetRow[data-danger="true"] {
+  color: var(--bad);
+}
+
+.sheetRow:disabled {
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+.line {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}

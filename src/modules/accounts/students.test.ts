@@ -1,6 +1,6 @@
 import { freshTestDatabase } from "@tests/support/database";
 
-import { adminNamesByIds, allStudentIds } from "./index";
+import { adminNamesByIds, allStudentIds, newTestsRecipients } from "./index";
 import { users } from "./tables";
 
 const database = freshTestDatabase();
@@ -45,5 +45,22 @@ describe("Admins' names, for who decided something (ticket 15)", () => {
     const names = await adminNamesByIds(db, [...ids, "not-an-id"]);
     expect([...names.values()]).toEqual(["Bikash Admin"]);
     expect(await adminNamesByIds(db, [])).toEqual(new Map());
+  });
+});
+
+describe("who is emailed about new Tests (ticket 18; story 23, decision 112)", () => {
+  it("answers only active, confirmed Students who switched the email on, with their address", async () => {
+    const { db } = database();
+    const on = { emailNewTests: true, emailVerified: true };
+    await db.insert(users).values([
+      { ...person("wants@example.com", "student"), ...on },
+      { ...person("quiet@example.com", "student"), emailVerified: true },
+      { ...person("unconfirmed@example.com", "student"), emailNewTests: true },
+      { ...person("left@example.com", "student", false), ...on },
+      { ...person("staff@example.com", "admin"), ...on },
+    ]);
+    const recipients = await newTestsRecipients(db);
+    expect(recipients.map((item) => item.email)).toEqual(["wants@example.com"]);
+    expect(recipients[0]?.studentId).toMatch(/^[0-9a-f-]{36}$/);
   });
 });

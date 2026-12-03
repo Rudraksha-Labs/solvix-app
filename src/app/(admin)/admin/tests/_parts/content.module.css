@@ -1,0 +1,147 @@
+/* A Test's content on its page (ticket 18; prototype: a Test's page, its passages, parts and
+   questions; design system 13.2). Tokens only. */
+.content {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.content h2,
+.content h3,
+.content h4,
+.content p {
+  margin: 0;
+}
+
+.hint,
+.instruction,
+.line,
+.file {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.instruction {
+  font-style: italic;
+}
+
+.section {
+  display: grid;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.paragraph {
+  display: flex;
+  gap: var(--sp-3);
+  max-width: var(--bank-prose-w);
+}
+
+.letter,
+.number {
+  flex: none;
+  min-width: var(--sp-6);
+  font-variant-numeric: tabular-nums;
+}
+
+.model {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  white-space: pre-line;
+}
+
+.group {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.questions,
+.choices {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question {
+  display: grid;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: var(--border-thin) dashed var(--line);
+}
+
+.prompt {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.choices > li {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-xs);
+}
+
+.choices > li[data-correct="true"] {
+  background: var(--ok-soft);
+}
+
+.correct {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: var(--sp-2);
+  color: var(--ok);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.correct svg {
+  width: var(--fs-xs);
+  height: var(--fs-xs);
+}
+
+.why {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.facts {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.facts > div {
+  display: grid;
+  gap: var(--sp-half) var(--sp-3);
+}
+
+.facts dt {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+@media (min-width: 820px) {
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  }
+}

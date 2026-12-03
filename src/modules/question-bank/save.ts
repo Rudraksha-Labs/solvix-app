@@ -1,3 +1,5 @@
+import { eq } from "drizzle-orm";
+
 import type { Database, Executor } from "@/lib/db";
 import type { TestFile } from "@/lib/test-format";
 import {
@@ -120,6 +122,41 @@ export async function saveDraft(
     await linkMedia(tx, version.id, media, keeping.at);
     return row.id;
   });
+}
+
+export type NewVersion = {
+  readonly testId: string;
+  readonly number: number;
+  readonly content: TestFile;
+  readonly at: Date;
+  /** The version whose kept files the new one carries, by the same names (ticket 18). */
+  readonly filesFrom: string;
+};
+
+/** Adds a version to a Test, carrying another version's files; answers its id. */
+export async function addVersion(tx: Executor, version: NewVersion): Promise<string> {
+  const [made] = await tx
+    .insert(testVersions)
+    .values({
+      testId: version.testId,
+      number: version.number,
+      content: version.content,
+      createdAt: version.at,
+    })
+    .returning({ id: testVersions.id });
+  if (made === undefined) throw new Error("The Test Version was not saved.");
+  const media = await tx.select().from(testMedia).where(eq(testMedia.versionId, version.filesFrom));
+  if (media.length > 0)
+    await tx.insert(testMedia).values(
+      media.map(({ name, kind, fileId }) => ({
+        name,
+        kind,
+        fileId,
+        addedAt: version.at,
+        versionId: made.id,
+      })),
+    );
+  return made.id;
 }
 
 export type { Keeping };

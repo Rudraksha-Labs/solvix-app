@@ -7,12 +7,15 @@ import type { BankRow } from "@/modules/question-bank";
 
 import styles from "./bank.module.css";
 import { StatePill } from "./state-pill";
-import { KIND_WORDS, MODULE_WORDS, whyHead, whyLine } from "./words";
+import { actionTest } from "./action-test";
+import { TestActions } from "./test-actions";
+import { KIND_WORDS, MODULE_WORDS, takenWords, whyHead, whyLine } from "./words";
 
 /**
  * The Question Bank's Tests (story 209; prototype: Admin, Question Bank): each with its title as
- * a link to its page, its Module, Test Kind, state as a word and a shape, and its size; under a
- * Test that cannot be published, why. Titles are shown exactly as typed.
+ * a link to its page, its Module, Test Kind, state as a word and a shape, its size, how many
+ * times it was taken and its More menu (ticket 18); under a Test that cannot be published, why.
+ * Titles are shown exactly as typed.
  */
 export function BankList({ rows }: Readonly<{ rows: readonly BankRow[] }>): ReactNode {
   if (rows.length === 0) return <p className={styles["empty"]}>No Tests match these filters.</p>;
@@ -33,8 +36,14 @@ export function BankList({ rows }: Readonly<{ rows: readonly BankRow[] }>): Reac
               <StatePill state={row.state} />
             </span>
             <span className={`${styles["fact"] ?? ""} ${styles["number"] ?? ""}`}>{row.size}</span>
+            <span className={`${styles["fact"] ?? ""} ${styles["number"] ?? ""}`}>
+              {takenWords(row.timesTaken)}
+            </span>
+            <span className={styles["fact"]}>
+              <TestActions test={actionTest(row)} where="row" />
+            </span>
           </span>
-          {row.problems.length === 0 ? null : (
+          {row.problems.length === 0 || row.state === "published" ? null : (
             <p className={styles["why"]}>
               <TriangleAlert aria-hidden="true" strokeWidth={2.2} />
               <span>

@@ -14,7 +14,18 @@ import { AdminPageHead } from "../../_components/admin-page";
 import { AddFile } from "../_parts/add-file";
 import styles from "../_parts/bank.module.css";
 import { StatePill } from "../_parts/state-pill";
-import { KIND_WORDS, laterReleaseLine, MODULE_WORDS, whyHead } from "../_parts/words";
+import { actionTest } from "../_parts/action-test";
+import { TestActions } from "../_parts/test-actions";
+import { TestContent } from "../_parts/test-content";
+import {
+  KIND_WORDS,
+  laterReleaseLine,
+  MODULE_WORDS,
+  problemsHead,
+  problemsLine,
+  STATE_MEANING,
+  takenWords,
+} from "../_parts/words";
 
 export const metadata: Metadata = { title: "A Test" };
 
@@ -28,7 +39,14 @@ function Facts({ test }: Readonly<{ test: AdminTest }>): ReactNode {
       </span>,
     ],
     ["Test Kind", KIND_WORDS[test.kind]],
-    ["State", <StatePill key="s" state={test.state} />],
+    [
+      "State",
+      <span key="s" className={styles["fact"]}>
+        <StatePill state={test.state} />
+        {STATE_MEANING[test.state]}
+      </span>,
+    ],
+    ["Times taken", takenWords(test.timesTaken)],
     ["Size", test.size],
     ["Length", `${String(test.minutes)} minutes`],
     ["Question Types", test.questionTypes.length === 0 ? "None" : test.questionTypes.join(", ")],
@@ -64,7 +82,8 @@ function Why({ test }: Readonly<{ test: AdminTest }>): ReactNode {
     <div className={styles["why"]}>
       <TriangleAlert aria-hidden="true" strokeWidth={2.2} />
       <div>
-        <b>{whyHead(test.state)}</b>
+        <b>{problemsHead(test.state)}</b>
+        <p>{problemsLine(test.state)}</p>
         <ul className={styles["plain"]}>
           {test.problems.map((problem) => (
             <li key={problem}>{problem}</li>
@@ -106,9 +125,10 @@ function Files({ test }: Readonly<{ test: AdminTest }>): ReactNode {
 }
 
 /**
- * One Test (stories 209 and 213): what it is, its state, why it cannot be published yet
- * (including a later Release), and its files, with a way to add each missing one. Editing,
- * preview and publishing come in later tickets.
+ * One Test (stories 209, 213 and 226 to 231): what it is, its state and how often it was taken,
+ * why it cannot be published yet (including a later Release), its actions (Publish or Hide, Copy,
+ * Download, Delete), its files with a way to add each missing one, and its content with the
+ * accepted answers. Editing and Preview come with ticket 29.
  */
 export default async function TestPage({
   params,
@@ -126,6 +146,7 @@ export default async function TestPage({
         <AdminPageHead
           title={test.title}
           line={`${MODULE_WORDS[test.module]} · ${KIND_WORDS[test.kind]}`}
+          action={<TestActions test={actionTest(test)} where="page" />}
         />
       </div>
       <Why test={test} />
@@ -139,6 +160,7 @@ export default async function TestPage({
         <Facts test={test} />
         <Files test={test} />
       </div>
+      <TestContent test={test.content} />
     </div>
   );
 }

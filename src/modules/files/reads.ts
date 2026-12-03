@@ -82,3 +82,38 @@ export async function discardFile(
   await db.delete(files).where(and(eq(files.id, fileId), isNull(files.attachedAt)));
   return true;
 }
+
+/**
+ * A kept file's bytes, for a module that sends the file itself after its own check (a Test's
+ * download, ticket 18); null for a file unknown, unchecked, missing from the store or larger
+ * than `maxBytes`.
+ */
+export async function fileBytes(
+  db: Executor,
+  storage: FileStorage,
+  fileId: string,
+  maxBytes: number,
+): Promise<Uint8Array | null> {
+  const row = await rowById(db, fileId);
+  const file = row === null ? null : storedOf(row);
+  if (file === null) return null;
+  const read = await storage.read(file.key, maxBytes);
+  return read.found && !read.tooLarge ? read.bytes : null;
+}
+
+/**
+ * Forgets a kept file that what it belonged to no longer needs (a deleted Test, ticket 18): its
+ * object and its record, attached or not. The calling module decides that nothing uses it.
+ */
+export async function releaseFile(
+  db: Executor,
+  storage: FileStorage,
+  fileId: string,
+): Promise<boolean> {
+  const row = await rowById(db, fileId);
+  const file = row === null ? null : storedOf(row);
+  if (file === null) return false;
+  await storage.remove([file.key]);
+  await db.delete(files).where(eq(files.id, fileId));
+  return true;
+}

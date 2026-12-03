@@ -32,3 +32,24 @@ export async function adminNamesByIds(
     .where(and(inArray(users.id, valid), eq(users.role, "admin")));
   return new Map(rows.map((row) => [row.id, row.name]));
 }
+
+export type NewTestsRecipient = { readonly studentId: string; readonly email: string };
+
+/**
+ * The Students emailed when new Tests are published (story 23, decision 112): active, with a
+ * confirmed address, and only those who switched the email on. Admins are never included.
+ */
+export async function newTestsRecipients(db: Executor): Promise<readonly NewTestsRecipient[]> {
+  return db
+    .select({ studentId: users.id, email: users.email })
+    .from(users)
+    .where(
+      and(
+        eq(users.role, "student"),
+        eq(users.active, true),
+        eq(users.emailVerified, true),
+        eq(users.emailNewTests, true),
+      ),
+    )
+    .orderBy(users.createdAt, users.id);
+}

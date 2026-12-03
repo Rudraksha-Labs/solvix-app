@@ -12,16 +12,17 @@ import {
   workOn,
 } from "@/lib/jobs";
 import { createLogger, type Logger, newCorrelationId, startupErrorFields } from "@/lib/logger";
-import { allStudentIds } from "@/modules/accounts";
+import { allStudentIds, emailChoicesFrom, newTestsRecipients } from "@/modules/accounts";
 import { tierNames } from "@/modules/entitlements";
 import { fileStorage, UNATTACHED_FILES_CRON, unattachedFilesJob } from "@/modules/files";
-import { sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
+import { sendMail, sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
 import {
   ALLOWANCE_RESTARTED_CRON,
   ALLOWANCE_RESTARTED_TIME_ZONE,
   allowanceRestartedJob,
 } from "@/modules/notifications";
 import { TRIALS_ENDED_CRON, TRIALS_ENDED_TIME_ZONE, trialsEndedJob } from "@/modules/premium";
+import { newTestsMailJob } from "@/modules/question-bank";
 
 /** Run the heartbeat every minute, and once now so the health address sees the worker at once. */
 async function startHeartbeat(queue: Queue, db: Database, logger: Logger): Promise<void> {
@@ -46,6 +47,16 @@ async function startMail(queue: Queue, db: Database, logger: Logger): Promise<vo
     sendMailJob({ db, transport, appUrl: env.APP_URL, now: () => new Date() }),
     logger,
   );
+}
+
+/** After a Test's first publishing, queue the new Tests email to each Student who wants it. */
+async function startNewTestsMail(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const mail = { db, queue, choices: emailChoicesFrom(db), now: () => new Date() };
+  const job = newTestsMailJob({
+    recipients: () => newTestsRecipients(db),
+    sendMail: (request, correlationId) => sendMail(mail, request, correlationId),
+  });
+  await workOn(queue, job, logger);
 }
 
 /** On the first day of each month, Nepal time, tell every Student their allowance started again. */
@@ -87,6 +98,7 @@ async function main(): Promise<void> {
   const queue = await startQueue({ databaseUrl: env.DATABASE_URL, logger });
   await startHeartbeat(queue, connection.db, logger);
   await startMail(queue, connection.db, logger);
+  await startNewTestsMail(queue, connection.db, logger);
   await startAllowanceRestarted(queue, connection.db, logger);
   await startTrialsEnded(queue, connection.db, logger);
   await startUnattachedFiles(queue, connection.db, logger);

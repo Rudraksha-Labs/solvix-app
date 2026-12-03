@@ -26,6 +26,7 @@ const ROW: BankRow = {
   state: "draft",
   size: "1 passage, 6 questions",
   problems: ["a", "b", "c", "d", "e"],
+  timesTaken: 0,
 };
 
 const REPORT: ShownReport = {

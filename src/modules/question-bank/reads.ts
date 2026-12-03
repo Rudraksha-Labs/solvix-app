@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sum, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Executor } from "@/lib/db";
@@ -43,8 +43,13 @@ export type BankRow = {
   readonly kind: TestKind;
   readonly state: TestState;
   readonly size: string;
-  /** Why it cannot be published yet; empty when it can, or when it is published. */
+  /**
+   * Why its newest version cannot be published yet; empty when it can. For a published Test,
+   * what is missing from a change, while Students keep the last complete version.
+   */
   readonly problems: readonly string[];
+  /** How many Attempts were started on it, across its versions (story 209). */
+  readonly timesTaken: number;
 };
 
 const rowSchema = z.strictObject({
@@ -55,7 +60,12 @@ const rowSchema = z.strictObject({
   state: z.enum(TEST_STATES),
 });
 
-type Latest = { readonly versionId: string; readonly number: number; readonly test: TestFile };
+type Latest = {
+  readonly versionId: string;
+  readonly number: number;
+  readonly test: TestFile;
+  readonly timesTaken: number;
+};
 
 /** The newest version of each Test, its content checked again against the format. */
 async function latestVersions(
@@ -75,6 +85,7 @@ async function latestVersions(
         versionId: row.id,
         number: row.number,
         test: testFileSchema.parse(row.content),
+        timesTaken: row.timesTaken,
       });
   });
   return latest;
@@ -95,6 +106,20 @@ async function mediaNames(
     names.set(row.versionId, (names.get(row.versionId) ?? new Set()).add(row.name)),
   );
   return names;
+}
+
+/** How many Attempts were started on each Test, across its versions (story 209). */
+async function timesTakenOf(
+  db: Executor,
+  testIds: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  if (testIds.length === 0) return new Map();
+  const rows = await db
+    .select({ testId: testVersions.testId, taken: sum(testVersions.timesTaken).mapWith(Number) })
+    .from(testVersions)
+    .where(inArray(testVersions.testId, [...testIds]))
+    .groupBy(testVersions.testId);
+  return new Map(rows.map((row) => [row.testId, row.taken]));
 }
 
 function whereOf(filter: BankFilter): SQL | undefined {
@@ -118,10 +143,8 @@ export async function listTests(db: Executor, filter: BankFilter): Promise<reado
       state: row.state,
     }),
   );
-  const latest = await latestVersions(
-    db,
-    rows.map((row) => row.id),
-  );
+  const ids = rows.map((row) => row.id);
+  const [latest, taken] = await Promise.all([latestVersions(db, ids), timesTakenOf(db, ids)]);
   const names = await mediaNames(
     db,
     [...latest.values()].map((item) => item.versionId),
@@ -130,8 +153,10 @@ export async function listTests(db: Executor, filter: BankFilter): Promise<reado
     const version = latest.get(row.id);
     if (version === undefined) return [];
     const present = names.get(version.versionId) ?? new Set<string>();
-    const problems = row.state === "published" ? [] : publishProblems(version.test, present);
-    return [{ ...row, size: sizeWords(version.test), problems }];
+    const problems = publishProblems(version.test, present);
+    return [
+      { ...row, size: sizeWords(version.test), problems, timesTaken: taken.get(row.id) ?? 0 },
+    ];
   });
 }
 
@@ -161,6 +186,8 @@ export type AdminTest = BankRow & {
   /** What this Test uses that a later Release shows (README section 12). */
   readonly laterRelease: readonly string[];
   readonly createdAt: Date;
+  /** The newest version's content, with its accepted answers: for Admins only, never a Student. */
+  readonly content: TestFile;
 };
 
 /** One Test as its page shows it; null for an unknown or malformed id. */
@@ -178,10 +205,13 @@ export async function testForAdmin(db: Executor, testId: string): Promise<AdminT
   });
   const present =
     (await mediaNames(db, [version.versionId])).get(version.versionId) ?? new Set<string>();
+  const taken = await timesTakenOf(db, [testId]);
   return {
     ...row,
     size: sizeWords(version.test),
-    problems: row.state === "published" ? [] : publishProblems(version.test, present),
+    problems: publishProblems(version.test, present),
+    timesTaken: taken.get(testId) ?? 0,
+    content: version.test,
     minutes: version.test.minutes,
     version: version.number,
     questionTypes: [
@@ -193,7 +223,8 @@ export async function testForAdmin(db: Executor, testId: string): Promise<AdminT
   };
 }
 
-export { latestVersions, mediaNames };
+export { latestVersions, mediaNames, timesTakenOf };
+export type { Latest };
 
 export type ImportRecord = {
   readonly id: string;

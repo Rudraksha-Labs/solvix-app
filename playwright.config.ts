@@ -7,6 +7,14 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const baseURL = process.env["PLAYWRIGHT_BASE_URL"] ?? "http://localhost:3000";
 
+/**
+ * Journeys that tell every Student something (publishing a Test, ticket 18) run after all the
+ * others, so a journey that counts one Student's notifications never sees news meant for all.
+ */
+const BROADCAST = /\.broadcast\.spec\.ts$/;
+const DESKTOP = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
+const PHONE = { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } };
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -18,15 +26,19 @@ export default defineConfig({
     // Logs the first Admin in once and keeps the session for the admin journeys, so they do not
     // spend the account's limit on log-in tries (ticket 07).
     { name: "admin-session", testMatch: /admin\.setup\.ts$/ },
+    { name: "desktop", use: DESKTOP, testIgnore: BROADCAST, dependencies: ["admin-session"] },
+    { name: "phone", use: PHONE, testIgnore: BROADCAST, dependencies: ["admin-session"] },
     {
-      name: "desktop",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
-      dependencies: ["admin-session"],
+      name: "broadcast-desktop",
+      use: DESKTOP,
+      testMatch: BROADCAST,
+      dependencies: ["desktop", "phone"],
     },
     {
-      name: "phone",
-      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
-      dependencies: ["admin-session"],
+      name: "broadcast-phone",
+      use: PHONE,
+      testMatch: BROADCAST,
+      dependencies: ["desktop", "phone"],
     },
   ],
 });

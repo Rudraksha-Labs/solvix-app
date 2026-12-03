@@ -141,3 +141,85 @@ export const BANK_SELECTS: readonly BankSelect[] = [
     change: (value) => ({ kind: TEST_KINDS.find((item) => item === value) }),
   },
 ];
+
+/** "Taken 3 times" (story 209); "Not taken yet" before the first Attempt. */
+export function takenWords(times: number): string {
+  if (times === 0) return "Not taken yet";
+  return times === 1 ? "Taken once" : `Taken ${String(times)} times`;
+}
+
+/** Why a Test cannot be published, by its state (prototype: a Test's page). */
+export function problemsHead(state: TestState): string {
+  return state === "published" ? "This published Test now has things missing" : whyHead(state);
+}
+
+/** What happens to Students while the problems stay (prototype: a Test's page). */
+export function problemsLine(state: TestState): string {
+  if (state === "published")
+    return "Students keep the last complete version until these are fixed.";
+  return state === "hidden"
+    ? "It stays Hidden, and Students cannot see it."
+    : "It stays a Draft, and Students cannot see it.";
+}
+
+/** What a state means for Students (prototype: a Test's page, Details). */
+export const STATE_MEANING: Readonly<Record<TestState, string>> = {
+  draft: "Only Admins can see a Draft.",
+  published: "Students can take this Test.",
+  hidden: "Students cannot see this Test. Its Results are kept.",
+};
+
+export type TestAction = "publish" | "hide" | "copy" | "delete";
+
+/** What a Question Bank action answered, as the page receives it. */
+export type TestActionResult =
+  | { readonly ok: true; readonly announced?: boolean; readonly testId?: string }
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      readonly problems?: readonly string[];
+      readonly timesTaken?: number;
+    }
+  | { readonly problem: "not-found" };
+
+const quoted = (title: string): string => `“${title}”`;
+
+function things(count: number): string {
+  return count === 1 ? "1 thing" : `${String(count)} things`;
+}
+
+const DONE: Readonly<Record<TestAction, (title: string) => string>> = {
+  publish: (title) => `Published. Students can take ${quoted(title)} now.`,
+  hide: (title) => `Hidden. Students cannot see ${quoted(title)}.`,
+  copy: (title) => `${quoted(`Copy of ${title}`)} was added as a Draft.`,
+  delete: (title) => `${quoted(title)} was deleted.`,
+};
+
+const NOT_FOUND = "This Test is no longer in the Question Bank.";
+
+function refusal(result: Extract<TestActionResult, { ok: false }>): string {
+  if (result.reason === "incomplete")
+    return `Not published: ${things(result.problems?.length ?? 0)} to fix.`;
+  if (result.reason === "taken") return deleteLine(result.timesTaken ?? 1);
+  if (result.reason === "already_published") return "It is already published.";
+  if (result.reason === "not_published") return "Only a published Test can be hidden.";
+  return NOT_FOUND;
+}
+
+/** The toast for an action's answer: what was done, or why not. */
+export function actionWords(
+  action: TestAction,
+  title: string,
+  result: TestActionResult,
+): { readonly text: string; readonly failed: boolean } {
+  if ("problem" in result) return { text: NOT_FOUND, failed: true };
+  if (result.ok) return { text: DONE[action](title), failed: false };
+  return { text: refusal(result), failed: true };
+}
+
+/** Why Delete is off, or what it does (prototype: the row's More menu). */
+export function deleteLine(times: number): string {
+  return times === 0
+    ? "Remove it for good. It has never been taken."
+    : `${takenWords(times)}, so it cannot be deleted. Hide it instead.`;
+}

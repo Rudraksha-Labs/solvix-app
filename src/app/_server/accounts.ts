@@ -29,7 +29,7 @@ import { sendMail } from "@/modules/mail";
 let queue: Promise<Queue> | undefined;
 
 /** The application's one connection to the job queue, started on first use (ticket 05's note). */
-function appQueue(): Promise<Queue> {
+export function appQueue(): Promise<Queue> {
   queue ??= startQueue({ databaseUrl: getEnv().DATABASE_URL, logger: appLogger() });
   return queue;
 }

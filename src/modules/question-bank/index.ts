@@ -13,6 +13,13 @@
  * recorded; the Admin's list with its filters, one Test with why it cannot be published yet,
  * and adding a missing file. The format itself is `@/lib/test-format`, shared with the browser.
  *
+ * Built (ticket 18): publishing, refused with every reason while incomplete, and the first
+ * publishing telling every Student once (and emailing those who switched it on, through the
+ * `new-tests-mail` job); hiding; Test Versions (a change to a taken version makes the next one;
+ * `startVersion` for the Attempts module counts each Attempt, `testVersion` for Results);
+ * saving content (for the entry form); copying; deleting only while untaken; the download in
+ * the Standard Test Format.
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
@@ -39,3 +46,13 @@ export type {
 } from "./reads";
 export { EXAMPLE_FOLDERS, formatDownload, WHOLE_KIT } from "./kit";
 export type { FormatDownload } from "./kit";
+export { copyTest, deleteTest } from "./copies";
+export type { CopyResult, DeleteResult } from "./copies";
+export type { ChangeInput } from "./changes";
+export { exportTest } from "./export";
+export { hideTest, publishTest } from "./states";
+export type { HideResult, PublishResult } from "./states";
+export { saveTestContent, startVersion, testVersion } from "./versions";
+export type { HeldVersion, SaveContentInput, SaveContentResult, StartedVersion } from "./versions";
+export { NEW_TESTS_MAIL, newTestsMailJob } from "./announce";
+export type { NewTestsMailDeps, NewTestsMailRequest } from "./announce";

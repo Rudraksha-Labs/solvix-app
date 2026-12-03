@@ -9,9 +9,11 @@ import { AUDIO } from "@tests/support/file-fixtures";
 import {
   attachFile,
   discardFile,
+  fileBytes,
   fileFacts,
   finishUpload,
   readAddress,
+  releaseFile,
   requestUpload,
   storeStream,
   uploaderOrAdmin,
@@ -457,5 +459,38 @@ describe("discarding a file nobody uses (an import that keeps nothing, ticket 17
     expect(await discardFile(database().db, store.storage, second.file.id)).toBe(false);
     expect(await discardFile(database().db, store.storage, randomUUID())).toBe(false);
     expect(store.keys()).toHaveLength(1);
+  });
+});
+
+describe("a kept file's bytes, for a module that sends it itself (a Test's download, ticket 18)", () => {
+  it("gives the kept bytes, and nothing for a file unknown, waiting or larger than asked", async () => {
+    const kept = await store_("audio", AUDIO.mp3);
+    if (!kept.ok) throw new Error("not kept");
+    const bytes = await fileBytes(database().db, store.storage, kept.file.id, 50 * MB);
+    expect(bytes).toEqual(AUDIO.mp3);
+    expect(await fileBytes(database().db, store.storage, kept.file.id, 10)).toBeNull();
+    expect(await fileBytes(database().db, store.storage, randomUUID(), MB)).toBeNull();
+    expect(await fileBytes(database().db, store.storage, "not-an-id", MB)).toBeNull();
+    const asked = await requestUpload(database().db, store.storage, {
+      uploader: admin,
+      request: { kind: "audio", bytes: AUDIO.mp3.byteLength, contentType: "audio/mpeg" },
+      at: NOW,
+    });
+    if (!asked.ok) throw new Error(asked.reason);
+    expect(await fileBytes(database().db, store.storage, asked.fileId, MB)).toBeNull();
+  });
+});
+
+describe("releasing a file its owner no longer needs (a deleted Test, ticket 18)", () => {
+  it("removes the object and its record, attached or not; an unknown one is refused", async () => {
+    const kept = await store_("audio", AUDIO.mp3);
+    if (!kept.ok) throw new Error("not kept");
+    expect(await attachFile(database().db, kept.file.id, NOW)).toBe(true);
+    const before = store.keys().length;
+    expect(await releaseFile(database().db, store.storage, kept.file.id)).toBe(true);
+    expect(await fileFacts(database().db, kept.file.id)).toBeNull();
+    expect(store.keys()).toHaveLength(before - 1);
+    expect(await releaseFile(database().db, store.storage, kept.file.id)).toBe(false);
+    expect(await releaseFile(database().db, store.storage, "not-an-id")).toBe(false);
   });
 });

@@ -7,9 +7,11 @@ import { missingMedia, namedMedia, type NamedMedia } from "@/lib/test-format";
 import type { FileStorage, Uploader } from "@/modules/files";
 
 import { fileProblems } from "./check-folder";
+import { lockedTest } from "./changes";
 import { latestVersions, mediaNames } from "./reads";
 import { keepMedia, linkMedia } from "./save";
 import { tests } from "./tables";
+import { editableVersion } from "./versions";
 
 /**
  * Adding a missing file from the Test's page (story 213): only a file the Test names and does
@@ -48,7 +50,7 @@ async function readUpTo(
   };
 }
 
-type Missing = { readonly versionId: string; readonly file: NamedMedia };
+type Missing = { readonly file: NamedMedia };
 
 /** The file the Test names under this name and does not have yet; null otherwise. */
 async function missingFile(
@@ -63,10 +65,13 @@ async function missingFile(
     (await mediaNames(db, [version.versionId])).get(version.versionId) ?? new Set<string>();
   const file = namedMedia(version.test).find((item) => item.name === name);
   if (file === undefined || !missingMedia(version.test, present).includes(name)) return null;
-  return { versionId: version.versionId, file };
+  return { file };
 }
 
-/** Adds one of the Test's missing files to its newest version. */
+/**
+ * Adds one of the Test's missing files to its newest version, or to a new version when the
+ * newest has been taken (story 228).
+ */
 export async function addMissingFile(
   db: Database,
   storage: FileStorage,
@@ -84,7 +89,9 @@ export async function addMissingFile(
   );
   if (!kept.ok) return { ok: false, reason: "refused", problems: [kept.problem] };
   await db.transaction(async (tx) => {
-    await linkMedia(tx, missing.versionId, kept.media, input.at);
+    const test = await lockedTest(tx, input.testId);
+    if (test === null) throw new Error("The Test is gone.");
+    await linkMedia(tx, await editableVersion(tx, test, input.at), kept.media, input.at);
     await tx.update(tests).set({ updatedAt: input.at }).where(eq(tests.id, input.testId));
   });
   return { ok: true };

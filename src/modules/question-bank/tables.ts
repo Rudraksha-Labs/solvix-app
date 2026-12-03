@@ -32,6 +32,8 @@ export const tests = pgTable(
     createdBy: uuid("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    /** When Students were first told it is ready (ticket 18): set once, on its first publishing. */
+    announcedAt: timestamp("announced_at", { withTimezone: true }),
   },
   (table) => [
     index("tests_list_idx").on(table.createdAt),
@@ -43,7 +45,8 @@ export const tests = pgTable(
 
 /**
  * A Test Version (spec, Data): the content as the validated Standard Test Format. An Attempt
- * points at the version it was taken on (ticket 18 makes new ones).
+ * points at the version it was taken on. A version once taken is never changed: a change to its
+ * content makes the next version (ticket 18).
  */
 export const testVersions = pgTable(
   "test_versions",
@@ -55,8 +58,13 @@ export const testVersions = pgTable(
     number: integer("number").notNull(),
     content: jsonb("content").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    /** How many Attempts were started on this version (counted as each starts, ticket 18). */
+    timesTaken: integer("times_taken").notNull().default(0),
   },
-  (table) => [unique("test_versions_number").on(table.testId, table.number)],
+  (table) => [
+    unique("test_versions_number").on(table.testId, table.number),
+    check("test_versions_taken", sql`${table.timesTaken} >= 0`),
+  ],
 );
 
 /**

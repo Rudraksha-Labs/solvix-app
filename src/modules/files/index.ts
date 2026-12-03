@@ -12,14 +12,23 @@
  * re-encoded, audio playable), storing a stream the server reads itself (imports, ticket 17),
  * attaching a file to what it belongs to, a file's facts, a short-lived read address given only
  * when the calling module's check allows, and the job that removes uploads never attached after a
- * day. The store is a port: R2 or MinIO through `s3Storage`, a fake in tests.
+ * day; a kept file's bytes for a module that sends it itself, and releasing a file nothing
+ * needs any more (ticket 18). The store is a port: R2 or MinIO through `s3Storage`, a fake in tests.
  *
  * Its table lives in `tables.ts` here and is used by no other module
  * (`solvix/module-boundaries`).
  */
 export { finishUpload, requestUpload, storeStream } from "./files";
 export type { RequestUploadResult, StoreRefusal, StoreResult, UploadAddress } from "./files";
-export { attachFile, discardFile, fileFacts, readAddress, uploaderOrAdmin } from "./reads";
+export {
+  attachFile,
+  discardFile,
+  fileBytes,
+  fileFacts,
+  readAddress,
+  releaseFile,
+  uploaderOrAdmin,
+} from "./reads";
 export type { ReadAddress } from "./reads";
 export type { FileFacts, Uploader } from "./rows";
 export type { FileStorage, SignedRead, SignedUpload, StoredRead } from "./storage";

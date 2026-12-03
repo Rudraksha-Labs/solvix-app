@@ -22,7 +22,8 @@
  */
 export { createAccounts, mayStartTests } from "./accounts";
 export { createFirstAdmin } from "./admin-user";
-export { adminNamesByIds, allStudentIds } from "./students";
+export { adminNamesByIds, allStudentIds, newTestsRecipients } from "./students";
+export type { NewTestsRecipient } from "./students";
 export { partnerCodeAskDue, recordPartnerCodeAsked, studentsByIds } from "./partner-code-ask";
 export type { StudentSummary } from "./partner-code-ask";
 export {
