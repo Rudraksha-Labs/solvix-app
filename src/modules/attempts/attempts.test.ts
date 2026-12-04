@@ -803,8 +803,10 @@ describe("the sweep of Attempts past their deadline (story 78; ADR 0008)", () =>
     const early = await started(student, await published(), at(0));
     const otherStudent = await addUser("student");
     const late = await started(otherStudent, await published(), at(3));
-    expect(await submitOverdueAttempts(database().db, at(5, 20))).toBe(0);
-    expect(await submitOverdueAttempts(database().db, at(5, 31))).toBe(1);
+    expect(await submitOverdueAttempts(database().db, at(5, 20))).toEqual([]);
+    expect(await submitOverdueAttempts(database().db, at(5, 31))).toEqual([
+      { attemptId: early, studentId: student },
+    ]);
     expect(
       await attemptReview(database().db, { studentId: student, attemptId: early }),
     ).toMatchObject({
@@ -814,7 +816,7 @@ describe("the sweep of Attempts past their deadline (story 78; ADR 0008)", () =>
     expect(
       await attemptReview(database().db, { studentId: otherStudent, attemptId: late }),
     ).toEqual({ state: "running", attemptId: late });
-    expect(await submitOverdueAttempts(database().db, at(5, 31))).toBe(0);
+    expect(await submitOverdueAttempts(database().db, at(5, 31))).toEqual([]);
   });
 
   it("is a job that moves the clock forward, safe to run twice", async () => {
@@ -832,5 +834,24 @@ describe("the sweep of Attempts past their deadline (story 78; ADR 0008)", () =>
       expect.objectContaining({ message: "overdue attempts submitted", submitted: 1 }),
     );
     expect(JSON.stringify(memory.lines())).not.toContain(student);
+  });
+
+  it("hands on the Attempts it submitted, once, for their Marking (ticket 31)", async () => {
+    const attemptId = await started(student, await published());
+    const handed: unknown[] = [];
+    const afterSubmit = (submitted: unknown, correlationId: string): Promise<void> => {
+      handed.push({ submitted, correlationId });
+      return Promise.resolve();
+    };
+    const job = overdueAttemptsJob({ db: database().db, now: () => at(10), afterSubmit });
+    const envelope = { correlationId: "5a0c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d", data: {} };
+    await job.handle(envelope, memoryLogger().logger);
+    await job.handle(envelope, memoryLogger().logger);
+    expect(handed).toEqual([
+      {
+        submitted: [{ attemptId, studentId: student }],
+        correlationId: envelope.correlationId,
+      },
+    ]);
   });
 });

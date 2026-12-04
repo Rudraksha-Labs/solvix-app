@@ -32,7 +32,7 @@ export const SAMPLE_CHECKLIST: ChecklistRequest = {
     },
     { id: "gr-complex", text: "Does the answer use some complex sentences accurately?" },
   ],
-  wentWrongFor: [],
+  commentOn: [],
 };
 
 export type CheckLine = {

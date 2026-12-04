@@ -321,6 +321,18 @@ describe("the Trial an approved Consultancy Link gives (story 239)", () => {
 });
 
 describe("which Tier a locked Result feature comes with (ticket 23, story 136)", () => {
+  it("names the Tiers that come with Writing Marking and its details, by the Settings (ticket 31)", async () => {
+    const { db } = database();
+    expect(await resultFeatureComesWith(db, "writingMarking")).toBe("Plus");
+    expect(await resultFeatureComesWith(db, "writingDetails")).toBe("Max");
+    const was = await readSetting(db, "tiers");
+    const tiers = structuredClone(was);
+    tiers[1].result.writingMarking = "detailed";
+    expect((await changeSetting(db, { key: "tiers", value: tiers, admin: ADMIN })).ok).toBe(true);
+    expect(await resultFeatureComesWith(db, "writingDetails")).toBe("Plus");
+    await changeSetting(db, { key: "tiers", value: was, admin: ADMIN });
+  });
+
   it("names the first Tier whose Result includes it, by the Settings now", async () => {
     const { db } = database();
     expect(await resultFeatureComesWith(db, "bandScore")).toBe("Plus");

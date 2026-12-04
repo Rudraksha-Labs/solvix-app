@@ -74,7 +74,7 @@ export const CONNECTION_CHECK: ChecklistRequest = {
   task: "Write one sentence about the sky.",
   answer: "The sky is blue today.",
   questions: [{ id: "colour", text: "Does the answer name a colour?" }],
-  wentWrongFor: [],
+  commentOn: [],
 };
 
 export type ConnectionOutcome = {

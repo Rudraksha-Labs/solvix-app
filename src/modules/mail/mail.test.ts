@@ -304,6 +304,41 @@ describe("the email inviting an Admin (ticket 08)", () => {
   });
 });
 
+describe("the email that a Marking is ready (ticket 31; story 132)", () => {
+  const attemptId = "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
+
+  it("says the Writing Result is ready, that a band is an estimate, and links to the Result", async () => {
+    await queued({ to: ADDRESS, message: { template: "marking-ready", data: { attemptId } } });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Writing Result is ready");
+    expect(sent?.text).toContain("estimate, not an official IELTS score");
+    expect(sent?.text).toContain(`${APP_URL}/results/${attemptId}`);
+    expect(sent?.text).toContain("You get this email because you have a Solvix account.");
+  });
+
+  it("is always sent, even with every optional email off", async () => {
+    const outcome = await sendMail(
+      { db: database().db, queue, choices: OPTIONAL_EMAILS_OFF, now: () => NOW },
+      {
+        to: ADDRESS,
+        studentId: STUDENT_ID,
+        message: { template: "marking-ready", data: { attemptId } },
+      },
+      CORRELATION_ID,
+    );
+    expect(outcome).toMatchObject({ state: "queued" });
+  });
+
+  it("refuses an Attempt id that is not an id", () => {
+    const raw: unknown = {
+      to: ADDRESS,
+      message: { template: "marking-ready", data: { attemptId: "../admin" } },
+    };
+    expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+  });
+});
+
 describe("the email that a Listening recording cannot be played (ticket 26)", () => {
   const tests = [
     {

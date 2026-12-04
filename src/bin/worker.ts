@@ -2,6 +2,7 @@
 // `node dist/worker.cjs`. It runs the background jobs from the queue in PostgreSQL.
 import { connectDatabase, type Database } from "@/lib/db";
 import { getEnv, type Env } from "@/lib/env";
+import { sealingKey } from "@/lib/security";
 import {
   HEARTBEAT_CRON,
   heartbeatJob,
@@ -17,11 +18,19 @@ import {
   allStudentIds,
   emailChoicesFrom,
   newTestsRecipients,
+  studentsByIds,
 } from "@/modules/accounts";
 import { OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "@/modules/attempts";
 import { tierNames } from "@/modules/entitlements";
 import { fileStorage, UNATTACHED_FILES_CRON, unattachedFilesJob } from "@/modules/files";
 import { sendMail, sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
+import {
+  languageModelFor,
+  markWritingJob,
+  queueMarking,
+  standInConnect,
+  type MailReady,
+} from "@/modules/marking";
 import {
   ALLOWANCE_RESTARTED_CRON,
   ALLOWANCE_RESTARTED_TIME_ZONE,
@@ -122,9 +131,48 @@ async function startRecordingChecks(queue: Queue, db: Database, logger: Logger):
   await scheduleJob(queue, schedule, newCorrelationId());
 }
 
-/** Every minute, submit every Attempt past its deadline, open page or not (ticket 19, ADR 0004). */
+/** The "Marking ready" email, to the Student's own address (Accounts), through the Mail module. */
+function mailReady(queue: Queue, db: Database): MailReady {
+  const mail = { db, queue, choices: emailChoicesFrom(db), now: () => new Date() };
+  return async ({ studentId, attemptId }, correlationId) => {
+    const [student] = await studentsByIds(db, [studentId]);
+    if (student === undefined) return;
+    const message = { template: "marking-ready", data: { attemptId } } as const;
+    await sendMail(mail, { to: student.email, studentId, message }, correlationId);
+  };
+}
+
+/**
+ * Mark each Writing task queued after a submit (ticket 31; ADR 0006 and 0008): the provider in
+ * Settings, or the local stand-in when AI_STAND_IN is on (this machine only), paced and retried.
+ */
+async function startMarking(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const env = getEnv();
+  const connect = env.AI_STAND_IN === "on" ? standInConnect : languageModelFor;
+  const job = markWritingJob({
+    db,
+    provider: { connect, sealingKey: sealingKey(env.SETTINGS_ENCRYPTION_KEY) },
+    now: () => new Date(),
+    sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    mailReady: mailReady(queue, db),
+  });
+  await workOn(queue, job, logger);
+}
+
+/**
+ * Every minute, submit every Attempt past its deadline, open page or not (ticket 19, ADR 0004),
+ * then queue the Marking of each one that needs it (ticket 31), as after the Student's Submit.
+ */
 async function startOverdueAttempts(queue: Queue, db: Database, logger: Logger): Promise<void> {
-  const job = overdueAttemptsJob({ db, now: () => new Date() });
+  const afterSubmit = async (
+    submitted: readonly { readonly attemptId: string; readonly studentId: string }[],
+    correlationId: string,
+  ): Promise<void> => {
+    const deps = { db, queue: () => Promise.resolve(queue) };
+    for (const ask of submitted)
+      await queueMarking(deps, { ...ask, at: new Date() }, correlationId);
+  };
+  const job = overdueAttemptsJob({ db, now: () => new Date(), afterSubmit });
   await workOn(queue, job, logger);
   await scheduleJob(queue, { job, cron: OVERDUE_ATTEMPTS_CRON, data: {} }, newCorrelationId());
 }
@@ -140,6 +188,7 @@ async function main(): Promise<void> {
   await startAllowanceRestarted(queue, connection.db, logger);
   await startTrialsEnded(queue, connection.db, logger);
   await startUnattachedFiles(queue, connection.db, logger);
+  await startMarking(queue, connection.db, logger);
   await startOverdueAttempts(queue, connection.db, logger);
   await startRecordingChecks(queue, connection.db, logger);
   logger.info("worker started");

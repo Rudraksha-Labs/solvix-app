@@ -40,16 +40,21 @@ export async function submitAttempt(db: Database, input: SubmitInput): Promise<S
   });
 }
 
+/** An Attempt the sweep submitted, and whose it is (to ask for its Marking, ticket 31). */
+export type SweptAttempt = { readonly attemptId: string; readonly studentId: string };
+
 /**
  * Submit by the clock every Attempt whose deadline and grace have passed (story 78), dated at its
- * deadline. Answers how many were submitted; a second run finds none.
+ * deadline. Answers those submitted; a second run finds none.
  */
-export async function submitOverdueAttempts(db: Executor, at: Date): Promise<number> {
+export async function submitOverdueAttempts(
+  db: Executor,
+  at: Date,
+): Promise<readonly SweptAttempt[]> {
   const cutoff = new Date(at.getTime() - GRACE_MS);
-  const rows = await db
+  return db
     .update(attempts)
     .set({ submittedAt: sql`${attempts.deadline}`, submittedBy: "clock" })
     .where(and(isNull(attempts.submittedAt), lt(attempts.deadline, cutoff)))
-    .returning({ id: attempts.id });
-  return rows.length;
+    .returning({ attemptId: attempts.id, studentId: attempts.studentId });
 }

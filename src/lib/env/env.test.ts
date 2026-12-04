@@ -84,6 +84,15 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...GOOD, SETTINGS_ENCRYPTION_KEY: key }).SETTINGS_ENCRYPTION_KEY).toBe(key);
   });
 
+  it("marks Writing with the local stand-in only when asked, and only on this machine (ticket 31)", () => {
+    expect(parseEnv(GOOD).AI_STAND_IN).toBe("off");
+    const local = { ...GOOD, APP_URL: "http://localhost:3000", AI_STAND_IN: "on" };
+    expect(parseEnv(local).AI_STAND_IN).toBe("on");
+    expect(parseEnv({ ...local, APP_URL: "http://127.0.0.1:3000" }).AI_STAND_IN).toBe("on");
+    expect(namesRefused({ ...GOOD, AI_STAND_IN: "on" })).toEqual(["AI_STAND_IN"]);
+    expect(namesRefused({ ...local, AI_STAND_IN: "yes" })).toEqual(["AI_STAND_IN"]);
+  });
+
   it("logs in to the mail server only when both its user and password are given", () => {
     expect(parseEnv(GOOD).SMTP_USER).toBeUndefined();
     expect(

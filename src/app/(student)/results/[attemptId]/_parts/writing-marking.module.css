@@ -1,0 +1,262 @@
+/* A Writing Result's Marking (ticket 31; design system 10.11 Criterion box and Being prepared;
+   prototype: Writing Result with Marking). Four Criterion boxes, one per row on a phone, two from
+   700 px (decision 135). The quote is in the reading face, on --sunk with the Module's rule. */
+.taskhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.taskhead h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.crit {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.head h3 {
+  font: 600 var(--fs-lg) / var(--lh-tight) var(--display);
+}
+
+.band {
+  font: 700 var(--fs-4xl) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the nine-band meter: a tick at each band */
+.nine {
+  height: var(--nine-h);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / 9 - var(--border)),
+    var(--line) calc(100% / 9 - var(--border)) calc(100% / 9)
+  );
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.said {
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.good,
+.hold {
+  display: grid;
+  grid-template-columns: var(--icon-md) minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+
+.good svg,
+.hold svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: var(--sp-half);
+}
+
+.good svg {
+  color: var(--ok);
+}
+
+.hold svg {
+  color: var(--warn);
+}
+
+.quote {
+  grid-column: 1 / -1;
+  padding: var(--sp-2) var(--sp-3);
+  border-left: var(--border-thick) solid var(--m);
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+  background: var(--sunk);
+  font-family: var(--read);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.quote span {
+  display: block;
+  color: var(--ink-2);
+  font: 600 var(--fs-2xs) / var(--lh-tight) var(--body);
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.textsTitle {
+  font: 600 var(--fs-lg) / var(--lh-tight) var(--display);
+}
+
+.locks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+/* Being prepared (10.11): a dashed stamp outline with three bobbing dots, and a status tag */
+.prep {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+}
+
+.prepStamp {
+  display: grid;
+  place-items: center;
+  width: var(--prep-w);
+  height: var(--prep-h);
+  border: var(--border-thick) dashed var(--m-edge);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  transform: rotate(-6deg);
+}
+
+.dots {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.dots i {
+  width: var(--prep-dot);
+  height: var(--prep-dot);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-round);
+  background: var(--m);
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--m-soft);
+  color: var(--m-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.tag[data-late] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.tag svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.wait {
+  max-width: var(--line-note);
+}
+
+.steps {
+  display: grid;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: var(--icon-md) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.steps svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.shape {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.shape span {
+  height: var(--skel-h);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-xs);
+  background: linear-gradient(100deg, var(--sunk) 35%, var(--m-soft) 50%, var(--sunk) 65%);
+  background-size: 240% 100%;
+}
+
+.shape span[data-w="long"] {
+  width: 92%;
+}
+
+.shape span[data-w="mid"] {
+  width: 82%;
+}
+
+.shape span[data-w="short"] {
+  width: 70%;
+}
+
+@media (min-width: 700px) {
+  .grid,
+  .locks {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.after {
+  display: flex;
+  justify-content: center;
+}

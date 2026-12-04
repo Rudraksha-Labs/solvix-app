@@ -6,6 +6,7 @@ import {
   type ReadingTest,
 } from "@/lib/test-format";
 import { finishedAttempt, type FinishedAttempt } from "@/modules/attempts";
+import { attemptMarking } from "@/modules/marking";
 import {
   bandFor,
   markGroups,
@@ -177,12 +178,15 @@ export function resultOf(done: Submitted, test: Objective): ReadingResult {
  */
 export async function attemptResult(
   db: Executor,
-  input: { readonly studentId: string; readonly attemptId: string },
+  input: { readonly studentId: string; readonly attemptId: string; readonly at?: Date },
 ): Promise<AttemptResult | null> {
   const done = await finishedAttempt(db, input);
   if (done === null || done.state === "running") return done;
   const { test } = done;
-  if (test.module === "writing") return writingResult(done, test);
+  if (test.module === "writing") {
+    const marking = await attemptMarking(db, done.attemptId, input.at ?? new Date());
+    return writingResult(done, test, marking);
+  }
   if (test.module !== "reading" && test.module !== "listening") return null;
   return resultOf(done, test);
 }

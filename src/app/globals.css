@@ -358,6 +358,12 @@
   --ribbon-w: 1rem;
   --wrapped-room: 3.625rem;
   --wrapped-dots: 1.125rem;
+  /* a Writing Result's Marking (10.11 Criterion box, Being prepared; ticket 31) */
+  --prep-w: 9.375rem;
+  --prep-h: 7.375rem;
+  --prep-dot: 0.875rem;
+  --nine-h: 1.125rem;
+  --skel-h: 1rem;
   /* the Tests page (10.6): a Test card's least height, a Module section's chip, a filter's glyph */
   --tcard-min: 6.5rem;
   --chip-sm: 3rem;

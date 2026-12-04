@@ -11,7 +11,8 @@ import { writingResult, type WritingResult } from "./writing";
  * An Admin's preview of a Test (ticket 29, story 225): the Result a Student on the highest Tier
  * would see for these answers, built from the Test itself with no Attempt, nothing kept and no
  * allowance used. What that Tier's Result includes is read from the Settings now (ADR 0003); a
- * Module Mock's estimated Band Score comes from the band table as it is now.
+ * Module Mock's estimated Band Score comes from the band table as it is now. A Writing preview is
+ * never Marked: no AI Provider is asked for a preview.
  */
 
 export type PreviewInput = {
@@ -57,7 +58,7 @@ export async function previewResult(
     bandTableOf(db, test),
   ]);
   const done = asSubmitted(input, { copy, bandTable });
-  if (test.module === "writing") return writingResult(done, test);
+  if (test.module === "writing") return writingResult(done, test, null);
   if (test.module === "reading" || test.module === "listening") return resultOf(done, test);
   return null;
 }

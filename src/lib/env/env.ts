@@ -16,6 +16,9 @@ const httpUrl = z.url({ protocol: /^https?$/ });
 
 const SMTP_LOGIN = ["SMTP_USER", "SMTP_PASSWORD"] as const;
 
+/** Where the site runs when it runs on this machine. */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
 export const envSchema = z
   .strictObject({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -56,6 +59,12 @@ export const envSchema = z
       .string()
       .regex(/^[A-Za-z0-9+/]{43}=$/)
       .optional(),
+    /**
+     * The local stand-in for the AI Provider (ticket 31): "on" makes the worker mark Writing with
+     * a fixed stand-in that calls nobody, so the local stack shows a Marking without a key. Only
+     * when the site runs on this machine; never in production.
+     */
+    AI_STAND_IN: z.enum(["on", "off"]).default("off"),
     /** Signs the session cookies (Better Auth's secret); a deploy value, never in the repository. */
     SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH).max(256),
     /**
@@ -67,6 +76,8 @@ export const envSchema = z
     FIRST_ADMIN_PASSWORD: z.string().optional(),
   })
   .superRefine((env, context) => {
+    if (env.AI_STAND_IN === "on" && !LOCAL_HOSTS.has(new URL(env.APP_URL).hostname))
+      context.addIssue({ code: "custom", path: ["AI_STAND_IN"], message: "Only on this machine." });
     const given = SMTP_LOGIN.filter((name) => env[name] !== undefined);
     if (given.length !== 1) return;
     const missing = SMTP_LOGIN.filter((name) => env[name] === undefined);

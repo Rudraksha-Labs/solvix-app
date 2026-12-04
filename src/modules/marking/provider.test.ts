@@ -14,6 +14,7 @@ import {
   CHECKLIST_VERSION,
   checkTwice,
   languageModelFor,
+  standInConnect,
   SAMPLE_CHECKLIST,
   SEED,
   TEMPERATURE,
@@ -40,7 +41,7 @@ const REQUEST: ChecklistRequest = {
     { id: "tr-position", text: "Does the answer give a clear position?" },
     { id: "cc-paragraphs", text: "Is the answer in paragraphs?" },
   ],
-  wentWrongFor: [],
+  commentOn: [],
 };
 
 async function setProvider(provider = "openai", model = "gpt-4o-2024-08-06"): Promise<void> {
@@ -63,7 +64,7 @@ describe("asking the checklist", () => {
     fake.answerWith((question) => question.id === "tr-position");
     expect(await askChecklist(database().db, REQUEST, deps)).toEqual({
       ok: true,
-      reply: { answers: { "tr-position": true, "cc-paragraphs": false }, wentWrong: [] },
+      reply: { answers: { "tr-position": true, "cc-paragraphs": false }, comments: [] },
       provider: "openai",
       model: "gpt-4o-2024-08-06",
       milliseconds: 600,
@@ -91,17 +92,18 @@ describe("asking the checklist", () => {
     expect(fake.calls().map((call) => call.config.provider)).toEqual(["openai", "google"]);
   });
 
-  it("at the detailed depth, also says what went wrong under each Criterion asked", async () => {
+  it("at the detailed depth, also says what went well and wrong under each Criterion asked", async () => {
     await setProvider();
     const outcome = await askChecklist(
       database().db,
-      { ...REQUEST, wentWrongFor: ["Task Response"] },
+      { ...REQUEST, commentOn: ["Task Response"] },
       deps,
     );
-    expect(outcome.ok && outcome.reply.wentWrong).toEqual([
+    expect(outcome.ok && outcome.reply.comments).toEqual([
       {
         criterion: "Task Response",
-        points: [{ text: "A point to work on.", quote: "Cars bring freedom, " }],
+        wentWell: [{ text: "A point done well.", quote: "Cars bring freedom, " }],
+        wentWrong: [{ text: "A point to work on.", quote: "Cars bring freedom, " }],
       },
     ]);
   });
@@ -175,8 +177,8 @@ describe("a reply that does not fit, or a provider error", () => {
     expect(JSON.stringify(outcome)).not.toContain(KEY);
   });
 
-  const reply = (answers: readonly (readonly [string, boolean])[], wentWrong: unknown[] = []) =>
-    JSON.stringify({ answers: answers.map(([id, yes]) => ({ id, yes })), wentWrong });
+  const reply = (answers: readonly (readonly [string, boolean])[], comments: unknown[] = []) =>
+    JSON.stringify({ answers: answers.map(([id, yes]) => ({ id, yes })), comments });
 
   it.each([
     ["leaves a question out", reply([["tr-position", true]])],
@@ -197,13 +199,13 @@ describe("a reply that does not fit, or a provider error", () => {
       ]),
     ],
     [
-      "says what went wrong when not asked",
+      "comments when not asked",
       reply(
         [
           ["tr-position", true],
           ["cc-paragraphs", true],
         ],
-        [{ criterion: "Task Response", points: [] }],
+        [{ criterion: "Task Response", wentWell: [], wentWrong: [] }],
       ),
     ],
     ["is not JSON", "Yes, the answer is good."],
@@ -324,5 +326,32 @@ describe("the hand-run check of a real adapter (ticket 30)", () => {
   it("stops at a provider error", async () => {
     fake.failNext({ kind: "status", status: 401 });
     expect(await checkTwice(askSample)).toEqual({ ok: false, problem: { kind: "key" } });
+  });
+});
+
+describe("the local stand-in (ticket 31; AI_STAND_IN=on, this machine only)", () => {
+  it("answers yes up to level 7 and no above, and comments only where asked", async () => {
+    const request: ChecklistRequest = {
+      ...REQUEST,
+      questions: [
+        { id: "lr-7a", text: "Is a fair range of words used?" },
+        { id: "lr-8a", text: "Is a wide range of words used?" },
+      ],
+      commentOn: ["Lexical Resource"],
+    };
+    const model = standInConnect({ provider: "openai", model: "gpt-4o-2024-08-06", apiKey: "x" });
+    const outcome = await askModel(model, request, { timeoutMs: 1000, now: () => 0 });
+    expect(outcome).toMatchObject({
+      ok: true,
+      reply: {
+        answers: { "lr-7a": true, "lr-8a": false },
+        comments: [
+          {
+            criterion: "Lexical Resource",
+            wentWell: [{ quote: "Cars bring freedom, but they also" }],
+          },
+        ],
+      },
+    });
   });
 });

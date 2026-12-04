@@ -3,9 +3,12 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 
 import { WRITING_MAX } from "@/lib/forms/attempts";
+import { startQueue, type Queue } from "@/lib/jobs";
 import { zipFiles } from "@/lib/zip";
 import type { AccountUser } from "@/modules/accounts";
 import { openAttempt } from "@/modules/attempts";
+import { attemptMarking, MARK_WRITING } from "@/modules/marking";
+import { recordPremiumPeriod } from "@/modules/premium";
 import { fileStorage } from "@/modules/files";
 import { importTests, publishTest } from "@/modules/question-bank";
 import { captured } from "@tests/support/captured-logger";
@@ -29,8 +32,13 @@ const request = vi.hoisted((): { headers: Headers; user: AccountUser | null } =>
   user: null,
 }));
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(request.headers) }));
+const queued = vi.hoisted((): { queue: Promise<Queue> | null } => ({ queue: null }));
 vi.mock("../../../_server/accounts", () => ({
   currentUser: () => Promise.resolve(request.user),
+  appQueue: () => {
+    queued.queue ??= startQueue({ databaseUrl: database().url, logger: captured.logger });
+    return queued.queue;
+  },
 }));
 const database = freshTestDatabase();
 vi.mock("@/lib/db", async (importOriginal) => {
@@ -146,6 +154,42 @@ describe("a Student writing", () => {
       answers: [{ number: 1, value: "x".repeat(500) }],
     });
     expect(result).toEqual({ ok: true, data: { ok: false, reason: "too_long" } });
+  });
+});
+
+describe("submitting a Writing Mock queues its Marking (ticket 31)", () => {
+  afterAll(async () => {
+    await (await queued.queue)?.stop({ graceful: false, wait: true });
+  });
+
+  async function onPlus(user: AccountUser): Promise<void> {
+    const day = 24 * 60 * 60 * 1000;
+    await recordPremiumPeriod(database().db, {
+      ...{ studentId: user.id, tierRank: 1, createdBy: user.id },
+      ...{ startsAt: new Date(Date.now() - day), endsAt: new Date(Date.now() + 30 * day) },
+    });
+  }
+
+  it("queues a Marking for each task of a Plus Student's Writing Module Mock", async () => {
+    await onPlus(student);
+    const attemptId = await startedAs(student, "writing-module-academic-writing-1");
+    await saveMyWriting({ attemptId, answers: [{ number: 1, value: SECRET_TEXT }] });
+    expect(await submitMyAttempt({ attemptId })).toMatchObject({ ok: true, data: { ok: true } });
+    expect(await attemptMarking(database().db, attemptId, new Date())).toEqual({
+      state: "preparing",
+    });
+    const queue = await queued.queue;
+    const jobs = (await queue?.fetch(MARK_WRITING.name, { batchSize: 10 })) ?? [];
+    expect(jobs).toHaveLength(2);
+    expect(captured.text()).toContain("marking queued");
+    expect(captured.text()).not.toContain(SECRET_TEXT);
+  });
+
+  it("queues none for an Express Mock", async () => {
+    await onPlus(student);
+    const attemptId = await startedAs(student);
+    await submitMyAttempt({ attemptId });
+    expect(await attemptMarking(database().db, attemptId, new Date())).toBeNull();
   });
 });
 

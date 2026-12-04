@@ -7,6 +7,8 @@ import {
   saveWritingInput,
 } from "@/lib/forms/attempts";
 import { getDatabase } from "@/lib/db";
+import type { ActionContext } from "@/lib/entry/server";
+import { errorFields } from "@/lib/logger";
 import {
   cancelAttempt,
   type AnswerInput,
@@ -19,6 +21,7 @@ import {
   type SubmitResult,
 } from "@/modules/attempts";
 
+import { queueMyMarking } from "../../../_server/marking";
 import { defineStudentAction } from "../../../_server/student";
 
 /**
@@ -91,19 +94,30 @@ export const saveMyWriting = defineStudentAction<typeof saveWritingInput, SaveSh
     }),
 );
 
+/** After a submit, the Attempt's Markings are queued (ticket 31); a failure never undoes it. */
+async function markingQueued(
+  ask: { readonly studentId: string; readonly attemptId: string },
+  { correlationId, logger }: ActionContext,
+): Promise<void> {
+  try {
+    const queued = await queueMyMarking(ask, correlationId);
+    if (queued > 0) logger.info("marking queued", { attemptId: ask.attemptId, queued });
+  } catch (error) {
+    logger.error("marking not queued", { attemptId: ask.attemptId, ...errorFields(error) });
+  }
+}
+
 export const submitMyAttempt = defineStudentAction<typeof attemptInput, SubmitResult>(
   attemptInput,
   NOT_FOUND,
-  async (input, { student, logger }) => {
-    const result = await submitAttempt(getDatabase(), {
-      studentId: student.id,
-      attemptId: input.attemptId,
-      at: new Date(),
-    });
-    logger.info("attempt submitted", {
+  async (input, context) => {
+    const ask = { studentId: context.student.id, attemptId: input.attemptId };
+    const result = await submitAttempt(getDatabase(), { ...ask, at: new Date() });
+    context.logger.info("attempt submitted", {
       attemptId: input.attemptId,
       outcome: result.ok ? "submitted" : result.reason,
     });
+    if (result.ok) await markingQueued(ask, context);
     return result;
   },
 );

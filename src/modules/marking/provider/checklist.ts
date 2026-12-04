@@ -23,34 +23,42 @@ export const checklistRequest = z.strictObject({
     )
     .min(1)
     .max(QUESTIONS_MAX),
-  /** The Criteria to say what went wrong under (detailed depth); empty for bands only. */
-  wentWrongFor: z.array(z.string().min(1).max(60)).max(4),
+  /** The Criteria to say what went well and wrong under (detailed depth); empty for bands only. */
+  commentOn: z.array(z.string().min(1).max(60)).max(4),
 });
 
 export type ChecklistRequest = z.input<typeof checklistRequest>;
 
+const point = z.strictObject({ text: z.string().max(600), quote: z.string().max(300) });
+
 /** The shape the provider is asked to answer in. */
 export const replyShape = z.strictObject({
   answers: z.array(z.strictObject({ id: z.string(), yes: z.boolean() })),
-  wentWrong: z.array(
+  comments: z.array(
     z.strictObject({
       criterion: z.string(),
-      points: z.array(z.strictObject({ text: z.string().max(600), quote: z.string().max(300) })),
+      wentWell: z.array(point),
+      wentWrong: z.array(point),
     }),
   ),
 });
 
 type ReplyShape = z.output<typeof replyShape>;
 
-export type WentWrong = {
+/** One point said about the answer, with a short quote from it. */
+export type CommentPoint = { readonly text: string; readonly quote: string };
+
+/** What went well and what went wrong under one Criterion (detailed depth; never a band). */
+export type CriterionComment = {
   readonly criterion: string;
-  readonly points: readonly { readonly text: string; readonly quote: string }[];
+  readonly wentWell: readonly CommentPoint[];
+  readonly wentWrong: readonly CommentPoint[];
 };
 
 export type ChecklistReply = {
   /** Each question's answer, by its id. */
   readonly answers: Readonly<Record<string, boolean>>;
-  readonly wentWrong: readonly WentWrong[];
+  readonly comments: readonly CriterionComment[];
 };
 
 function answersFit(reply: ReplyShape, request: ChecklistRequest): boolean {
@@ -63,17 +71,24 @@ function answersFit(reply: ReplyShape, request: ChecklistRequest): boolean {
   );
 }
 
-function wentWrongFits(reply: ReplyShape, request: ChecklistRequest): boolean {
-  return reply.wentWrong.every(
-    (part) => request.wentWrongFor.includes(part.criterion) && part.points.length <= POINTS_MAX,
+function commentsFit(reply: ReplyShape, request: ChecklistRequest): boolean {
+  const criteria = reply.comments.map((part) => part.criterion);
+  return (
+    new Set(criteria).size === criteria.length &&
+    reply.comments.every(
+      (part) =>
+        request.commentOn.includes(part.criterion) &&
+        part.wentWell.length <= POINTS_MAX &&
+        part.wentWrong.length <= POINTS_MAX,
+    )
   );
 }
 
 /** The reply as the rest of Marking uses it, or null when it does not fit the request. */
 export function fittingReply(reply: ReplyShape, request: ChecklistRequest): ChecklistReply | null {
-  if (!answersFit(reply, request) || !wentWrongFits(reply, request)) return null;
+  if (!answersFit(reply, request) || !commentsFit(reply, request)) return null;
   return {
     answers: Object.fromEntries(reply.answers.map((answer) => [answer.id, answer.yes])),
-    wentWrong: reply.wentWrong,
+    comments: reply.comments,
   };
 }

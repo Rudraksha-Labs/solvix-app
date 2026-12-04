@@ -60,4 +60,4 @@ export type {
 export { startAttempt, startFacts } from "./start";
 export type { StartFacts, StartInput, StartResult, StartTask } from "./start";
 export { submitAttempt, submitOverdueAttempts } from "./submit";
-export type { SubmitInput, SubmitResult } from "./submit";
+export type { SubmitInput, SubmitResult, SweptAttempt } from "./submit";

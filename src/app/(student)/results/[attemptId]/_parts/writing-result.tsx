@@ -2,229 +2,105 @@
 
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
-import { ModuleChip } from "@/components/brand/module-chip";
-import { ModuleGlyph } from "@/components/brand/module-glyph";
-import { Confetti } from "@/components/reveal/confetti";
-import { CountUp } from "@/components/reveal/count-up";
+import { ButtonLink } from "@/components/form/button";
+import { TIERS_PAGE } from "@/components/ui/tier-badge";
 import type { WritingResult, WritingTaskResult } from "@/modules/results";
 
-import { KIND_NAMES, MODULE_NAMES } from "../../../tests/_words/test-words";
-import { RESULT, timeWords, WRITING_RESULT, wordsAskedWords } from "../words";
+import { RESULT, WRITING_RESULT } from "../words";
+import { seeTierWords } from "../writing-words";
 import styles from "./result.module.css";
-import writing from "./writing-result.module.css";
+import markingStyles from "./writing-marking.module.css";
+import { WritingHero } from "./writing-hero";
+import { MarkedTask, MarkingWatch, MarkingWouldShow, WhatIsComing } from "./writing-marking";
+import { NOTHING_SHOWN, stageOf, type WritingShown } from "./writing-shown";
+import { TaskText, Texts } from "./writing-texts";
 
 /**
- * A Writing Result before Marking (ticket 27; stories 120 and 127; prototype: Writing Result
- * without Marking): the hero with the words written, then for each task what the Student wrote
- * beside the Model Answer uploaded with the Test, the only ideal answer Solvix shows. Side by
- * side from 900 px; on a phone a "Your answer / Model Answer" switch (10.5). The same on every
- * Tier, nothing locked; an Express Mock says a short test cannot estimate a band. Marking comes
- * with ticket 31. Every text is shown as typed, never as HTML.
+ * A Writing Result (tickets 27 and 31; stories 120, 127 to 133 and 274; prototype: Writing
+ * Result, with and without Marking). Before or without Marking: for each task the Student's text
+ * beside the Model Answer, the only ideal answer Solvix shows. With Marking: being prepared (the
+ * texts shown while it waits, the page asking again by itself), delayed, or ready with each
+ * task's four Criterion boxes; what the copy did not include is wrapped, with its Tier named from
+ * the Settings. An Express Mock is the same on every Tier, nothing locked.
  */
-
-/** Confetti after the words have counted up (11.1); small: writing is not a score. */
-const BURST_AFTER = 1000;
-
-/** A text with its paragraphs, split at blank lines. */
-function Prose({ text }: Readonly<{ text: string }>): ReactNode {
-  return (
-    <div className={writing["prose"]}>
-      {text
-        .split(/\n\s*\n/)
-        .filter((paragraph) => paragraph.trim() !== "")
-        .map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-    </div>
-  );
-}
-
-type Side = "yours" | "model";
-
-function Yours({ task }: Readonly<{ task: WritingTaskResult }>): ReactNode {
-  return (
-    <>
-      <p className={writing["about"]}>{wordsAskedWords(task.words, task.minWords)}</p>
-      {task.answer.trim() === "" ? (
-        <p className={writing["nothing"]}>{WRITING_RESULT.nothing}</p>
-      ) : (
-        <Prose text={task.answer} />
-      )}
-    </>
-  );
-}
-
-function Model({ task }: Readonly<{ task: WritingTaskResult }>): ReactNode {
-  return (
-    <>
-      <p className={writing["about"]}>{WRITING_RESULT.modelNote}</p>
-      <Prose text={task.modelAnswer} />
-    </>
-  );
-}
-
-const SIDES: readonly (readonly [Side, string])[] = [
-  ["yours", WRITING_RESULT.yours],
-  ["model", WRITING_RESULT.model],
-];
-
-type SidesProps = {
-  readonly id: string;
-  readonly label: string;
-  readonly side: Side;
-  readonly onChoose: (side: Side) => void;
-};
-
-function SideTabs({ id, label, side, onChoose }: SidesProps): ReactNode {
-  return (
-    <div className={writing["seg"]} role="tablist" aria-label={WRITING_RESULT.which(label)}>
-      {SIDES.map(([value, words]) => (
-        <button
-          key={value}
-          id={`${id}-${value}-tab`}
-          type="button"
-          role="tab"
-          aria-selected={side === value}
-          aria-controls={`${id}-${value}`}
-          onClick={() => {
-            onChoose(value);
-          }}
-        >
-          {words}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** The Student's text and the Model Answer: a switch on a phone, side by side from 900 px. */
-function Texts({ task, label }: Readonly<{ task: WritingTaskResult; label: string }>): ReactNode {
-  const [side, setSide] = useState<Side>("yours");
-  const id = useId();
-  return (
-    <div className={writing["texts"]}>
-      <SideTabs id={id} label={label} side={side} onChoose={setSide} />
-      {SIDES.map(([value, words]) => (
-        <div
-          key={value}
-          id={`${id}-${value}`}
-          className={writing["panel"]}
-          role="tabpanel"
-          aria-labelledby={`${id}-${value}-tab`}
-          data-shown={side === value ? "" : undefined}
-        >
-          <h3 className={writing["side"]}>{words}</h3>
-          {value === "yours" ? <Yours task={task} /> : <Model task={task} />}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function TaskCard({ task, title }: Readonly<{ task: WritingTaskResult; title: string }>) {
   const id = useId();
   return (
     <section className={styles["card"]} aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <p className={writing["task"]}>{task.text}</p>
+      <TaskText text={task.text} />
       <Texts task={task} label={task.name ?? WRITING_RESULT.yours} />
     </section>
   );
 }
 
-function Stat({ value, label }: Readonly<{ value: ReactNode; label: string }>): ReactNode {
-  return (
-    <div className={styles["stat"]}>
-      <b>{value}</b>
-      <span>{label}</span>
-    </div>
-  );
+function TextCards({ result }: Readonly<{ result: WritingResult }>): ReactNode {
+  const express = result.kind === "express";
+  return result.tasks.map((task) => (
+    <TaskCard
+      key={task.number}
+      task={task}
+      title={express ? WRITING_RESULT.bothTitle : (task.name ?? WRITING_RESULT.bothTitle)}
+    />
+  ));
 }
 
-/** The Module and kind, the title, and whether the clock submitted it. */
-function Heading({ result }: Readonly<{ result: WritingResult }>): ReactNode {
+function Marked({ result, shown }: Readonly<{ result: WritingResult; shown: WritingShown }>) {
+  const { marking } = result;
+  if (marking?.state !== "ready") return null;
+  const detailsWith = result.locked.detailed ? shown.comesWith.details : null;
   return (
     <>
-      <span className={styles["shape"]} aria-hidden="true">
-        <ModuleGlyph module="writing" />
-      </span>
-      <span className={styles["shape"]} data-second="true" aria-hidden="true">
-        <ModuleGlyph module="writing" />
-      </span>
-      <p className={styles["who"]}>
-        <ModuleChip module="writing" />
-        <span>{`${MODULE_NAMES.writing} · ${KIND_NAMES[result.kind]}`}</span>
-      </p>
-      <h1 id="result-title">{result.title}</h1>
-      {result.submittedBy === "clock" ? <p className={styles["clock"]}>{RESULT.clock}</p> : null}
+      {result.tasks.map((task, index) => {
+        const marked = marking.tasks[index];
+        return marked === undefined ? null : (
+          <MarkedTask key={task.number} task={task} marked={marked} detailsWith={detailsWith} />
+        );
+      })}
+      {detailsWith === null ? null : (
+        <div className={markingStyles["after"]}>
+          <ButtonLink href={TIERS_PAGE}>{seeTierWords(detailsWith)}</ButtonLink>
+        </div>
+      )}
     </>
   );
 }
 
-/** The time taken and, in a Module Mock, each task's words. */
-function Stats({ result }: Readonly<{ result: WritingResult }>): ReactNode {
+function Cards({ result, shown }: Readonly<{ result: WritingResult; shown: WritingShown }>) {
+  const stage = stageOf(result, shown);
+  if (stage === "ready") return <Marked result={result} shown={shown} />;
+  const names = result.tasks.map((task) => task.name ?? WRITING_RESULT.yours);
   return (
-    <div className={styles["stats"]}>
-      <Stat value={timeWords(result.secondsTaken)} label={RESULT.timeTaken} />
-      {result.kind === "express"
-        ? null
-        : result.tasks.map((task) => (
-            <Stat
-              key={task.number}
-              value={`${String(task.words)} ${WRITING_RESULT.words}`}
-              label={task.name ?? WRITING_RESULT.yours}
-            />
-          ))}
-    </div>
-  );
-}
-
-function Hero({
-  result,
-  preview,
-}: Readonly<{ result: WritingResult; preview: boolean }>): ReactNode {
-  const burst = useRef<HTMLDivElement | null>(null);
-  const express = result.kind === "express";
-  const words = result.tasks.reduce((all, task) => all + task.words, 0);
-  return (
-    <section className={styles["hero"]} aria-labelledby="result-title">
-      <Heading result={result} />
-      <div ref={burst} className={styles["centre"]}>
-        <p className={styles["bigscore"]} aria-label={`${String(words)} ${WRITING_RESULT.words}`}>
-          <CountUp value={words} delay={250} />
-          <small aria-hidden="true">{WRITING_RESULT.words}</small>
-        </p>
-        <p className={styles["kindLine"]}>
-          {express ? WRITING_RESULT.expressLine : WRITING_RESULT.moduleLine}
-        </p>
-      </div>
-      <Stats result={result} />
-      {express ? (
-        <p className={styles["note"]}>
-          {RESULT.expressNote}
-          {preview ? null : (
-            <>
-              {" "}
-              <Link href="/tests">{RESULT.openTests}</Link>
-            </>
-          )}
-        </p>
+    <>
+      {stage === "preparing" || stage === "delayed" ? (
+        <>
+          <MarkingWatch state={stage} />
+          <WhatIsComing delayed={stage === "delayed"} tasks={names} />
+        </>
       ) : null}
-      {express ? <Confetti from={burst} size="small" delay={BURST_AFTER} /> : null}
-    </section>
+      {stage === "locked" ? (
+        <MarkingWouldShow
+          bandsWith={shown.comesWith.marking ?? ""}
+          detailsWith={shown.comesWith.details}
+        />
+      ) : null}
+      <TextCards result={result} />
+    </>
   );
 }
 
 type ViewProps = {
   readonly result: WritingResult;
+  /** The target and the Tiers locked parts come with; none in an Admin's preview. */
+  readonly shown?: WritingShown;
   /** What leads the page: the link back to all Results unless given (an Admin's preview, ticket 29). */
   readonly top?: ReactNode;
 };
 
-export function WritingResultView({ result, top }: Readonly<ViewProps>): ReactNode {
-  const express = result.kind === "express";
+export function WritingResultView({ result, shown = NOTHING_SHOWN, top }: ViewProps): ReactNode {
   return (
     <div className={styles["page"]}>
       {top ?? (
@@ -234,14 +110,8 @@ export function WritingResultView({ result, top }: Readonly<ViewProps>): ReactNo
         </Link>
       )}
       <div className={styles["result"]} data-m="writing">
-        <Hero result={result} preview={top !== undefined} />
-        {result.tasks.map((task) => (
-          <TaskCard
-            key={task.number}
-            task={task}
-            title={express ? WRITING_RESULT.bothTitle : (task.name ?? WRITING_RESULT.bothTitle)}
-          />
-        ))}
+        <WritingHero result={result} shown={shown} preview={top !== undefined} />
+        <Cards result={result} shown={shown} />
       </div>
     </div>
   );

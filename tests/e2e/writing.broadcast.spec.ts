@@ -15,7 +15,9 @@ import { givePremium } from "./support/premium";
 // timer); the word count is live; pasting is refused and spelling help is off; the writing is
 // saved and comes back after a reload; on a phone the task folds away while typing; every width
 // fits; the Result shows the text beside the Model Answer. A Basic Student takes a Writing
-// Express Mock and sees the same kind of Result, with no band. Publishing tells every Student,
+// Express Mock and sees the same kind of Result, with no band. Ticket 31: the Plus Result is
+// marked (bands, details wrapped); a Max Student sees four Criteria per task with quotes, from the
+// local stand-in for the AI Provider (AI_STAND_IN=on). Publishing tells every Student,
 // so this runs with the other broadcast journeys.
 
 test.describe.configure({ timeout: 150_000 });
@@ -206,18 +208,27 @@ async function submits(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/results\/[0-9a-f-]{36}$/);
 }
 
-/** The Result: the text beside the Model Answer, with no Band Score yet (Marking, ticket 31). */
-async function seesModuleResult(page: Page): Promise<void> {
-  await expect(page.getByText("Handed in. The Model Answers are ready to compare.")).toBeVisible();
+/**
+ * The Result once marked (ticket 31): five words is under the floor, so each task gets band 1
+ * without the AI Provider; Plus shows the bands and wraps the details, naming Max.
+ */
+async function seesFloorMarking(page: Page): Promise<void> {
+  await expect(
+    page.getByText("Your result is being prepared").or(page.getByText(/^Your lowest Criterion/)),
+  ).toBeVisible();
+  await expect(page.getByLabel("Estimated Writing band 1")).toBeVisible({ timeout: 60_000 });
   const first = page.getByRole("region", { name: "Task 1" });
+  await expect(first.getByText(/given band 1 on every Criterion/)).toBeVisible();
+  await expect(first.getByLabel("Estimated band 1")).toHaveCount(4);
+  await expect(first.getByText("What went wrong under each Criterion")).toBeVisible();
+  await expect(page.getByRole("link", { name: "See Max" })).toBeVisible();
   await expect(first.getByText("The chart shows three districts.")).toBeVisible();
   const wide = (page.viewportSize()?.width ?? 0) >= 900;
   if (!wide) await first.getByRole("tab", { name: "Model Answer" }).click();
   await expect(first.getByText(/^The bar chart compares the share/)).toBeVisible();
-  await expect(page.getByText(/Estimated Band Score/)).toHaveCount(0);
 }
 
-test("a Plus Student takes a Writing Module Mock and compares with the Model Answers", async ({
+test("a Plus Student takes a Writing Module Mock and sees bands beside the Model Answers", async ({
   page,
   request,
   browser,
@@ -246,7 +257,7 @@ test("a Plus Student takes a Writing Module Mock and compares with the Model Ans
   await stillAndNeutral(page);
   await fits(page);
   await submits(page);
-  await seesModuleResult(page);
+  await seesFloorMarking(page);
   await fits(page);
 });
 
@@ -284,4 +295,83 @@ test("a Basic Student takes a Writing Express Mock and sees the same Result on e
   const card = page.getByRole("region", { name: "Your answer and the Model Answer" });
   await expect(card.getByText("10 words · 50 asked")).toBeVisible();
   await expect(page.getByText(/comes with/)).toHaveCount(0);
+});
+
+const TASK_1_ANSWER =
+  "The chart compares how many households in three districts used buses, cars and bicycles in 2010 and 2020. Overall, car use rose in every district, while bus travel fell sharply in the north.";
+const TASK_2_ANSWER =
+  "Some people believe young adults should leave home early. In my opinion, living alone teaches them to manage money and time. However, staying with parents can help them save for the future.";
+
+/** Marking needs an AI Provider in Settings; the local stand-in answers in its place. */
+async function aiProviderSaved(browser: Browser, baseURL: string | undefined): Promise<void> {
+  const context = await browser.newContext({ storageState: ADMIN_SESSION, ...withBase(baseURL) });
+  const page = await context.newPage();
+  await page.goto("/admin/settings");
+  await page.getByRole("button", { name: /^AI Provider/ }).click();
+  await expect(page.getByText("How Marking is kept steady")).toBeVisible();
+  if (await page.getByRole("button", { name: "Replace the API key" }).isHidden()) {
+    await page.getByLabel("AI Provider", { exact: true }).selectOption("openai");
+    await page.getByLabel("Model").fill("gpt-4o-2024-08-06");
+    await page.getByLabel("Calls a minute, at most").fill("30");
+    await page.getByLabel("New API key").fill(`sk-e2e-${String(Date.now())}-M4RK`);
+    await page.getByRole("button", { name: "Save the AI Provider" }).click();
+    await expect(
+      page.locator("[role=status]").getByText("Saved. This is live now.").first(),
+    ).toBeVisible();
+  }
+  await context.close();
+}
+
+/** Two Criterion boxes a row on a computer, one on a phone. */
+async function boxesLaidOut(page: Page): Promise<void> {
+  const boxes = page.getByRole("region", { name: "Task 1" }).getByRole("region");
+  const placeOf = async (index: number) => boxes.nth(index).boundingBox();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(async () => {
+        const [one, two] = [await placeOf(0), await placeOf(1)];
+        if (one === null || two === null) return null;
+        return Math.abs(one.y - two.y) < 1 ? "side by side" : "one under the other";
+      })
+      .toBe(width === 1440 ? "side by side" : "one under the other");
+  }
+}
+
+test("a Max Student's Writing is marked: four Criteria for each task, with quotes", async ({
+  page,
+  request,
+  browser,
+  baseURL,
+}) => {
+  await aiProviderSaved(browser, baseURL);
+  const email = await confirmedStudent(page, request);
+  await givePremium(email, 2, 30);
+  const testId = await publishedTest(browser, baseURL, {
+    name: "writing-module-academic-writing-1",
+    title: `Academic Writing ${String(randomInt(1e9))}`,
+  });
+  await startedModule(page, testId);
+  await box(page, "Your answer to Task 1").fill(TASK_1_ANSWER);
+  await page.getByRole("tab", { name: /^Task 2/ }).click();
+  await box(page, "Your answer to Task 2").fill(TASK_2_ANSWER);
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByRole("contentinfo").getByRole("button", { name: "Submit" }).click();
+  await page
+    .getByRole("dialog", { name: "Submit your answers?" })
+    .getByRole("button", { name: "Submit" })
+    .click();
+  await expect(page).toHaveURL(/\/results\/[0-9a-f-]{36}$/);
+  await expect(page.getByLabel(/^Estimated Writing band \d/)).toBeVisible({ timeout: 90_000 });
+  for (const name of ["Task 1", "Task 2"]) {
+    const task = page.getByRole("region", { name });
+    for (const criterion of ["Coherence and Cohesion", "Lexical Resource"])
+      await expect(task.getByRole("heading", { name: criterion })).toBeVisible();
+    await expect(task.getByLabel(/^Estimated band \d/)).toHaveCount(4);
+    await expect(task.getByText("From your text").first()).toBeVisible();
+  }
+  await expect(page.getByText("The local stand-in found this part clear.").first()).toBeVisible();
+  await expect(page.getByText(/comes with|See Max/)).toHaveCount(0);
+  await boxesLaidOut(page);
+  await fits(page);
 });

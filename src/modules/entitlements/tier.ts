@@ -62,8 +62,20 @@ export async function tierNames(db: Executor): Promise<readonly [string, string,
   return [tiers[0].name, tiers[1].name, tiers[2].name];
 }
 
-/** A Result feature a Tier may include (spec, What a Result shows). */
-export type ResultFeature = "bandScore" | "explanations";
+/**
+ * A Result feature a Tier may include (spec, What a Result shows): Writing Marking is the bands
+ * with the counted facts, Writing details adds what went well and wrong (ticket 31).
+ */
+export type ResultFeature = "bandScore" | "explanations" | "writingMarking" | "writingDetails";
+
+type TierResult = Awaited<ReturnType<typeof readSetting<"tiers">>>[number]["result"];
+
+const INCLUDES: Readonly<Record<ResultFeature, (result: TierResult) => boolean>> = {
+  bandScore: (result) => result.bandScore,
+  explanations: (result) => result.explanations,
+  writingMarking: (result) => result.writingMarking !== "none",
+  writingDetails: (result) => result.writingMarking === "detailed",
+};
 
 /**
  * The name of the first Tier whose Result includes this feature, by the Settings now, for a
@@ -74,5 +86,5 @@ export async function resultFeatureComesWith(
   feature: ResultFeature,
 ): Promise<string | null> {
   const tiers = await readSetting(db, "tiers");
-  return tiers.find((tier) => tier.result[feature])?.name ?? null;
+  return tiers.find((tier) => INCLUDES[feature](tier.result))?.name ?? null;
 }

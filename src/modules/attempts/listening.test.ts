@@ -235,7 +235,7 @@ describe("before the recording starts (stories 97 and 98)", () => {
     const testId = await library();
     const attemptId = await started(student, testId);
     const late = new Date(NOW.getTime() + SOUND_CHECK_MS + MINUTE);
-    expect(await submitOverdueAttempts(database().db, late)).toBe(1);
+    expect(await submitOverdueAttempts(database().db, late)).toHaveLength(1);
     expect(await open(student, attemptId, late)).toEqual({ state: "submitted", attemptId });
   });
 });
@@ -289,7 +289,7 @@ describe("starting the recording (story 98)", () => {
     const attemptId = await started(student, testId);
     await startRecording(database().db, { studentId: student, attemptId, at: at(3) });
     const overdue = await submitOverdueAttempts(database().db, at(9));
-    expect(overdue).toBe(1);
+    expect(overdue).toHaveLength(1);
     const done = await finishedAttempt(database().db, { studentId: student, attemptId });
     expect(done).toMatchObject({ state: "submitted", startedAt: at(3), submittedAt: at(8) });
   });

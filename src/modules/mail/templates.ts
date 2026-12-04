@@ -49,6 +49,12 @@ const recordingsBrokenMessage = z.strictObject({
   data: z.strictObject({ tests: z.array(brokenTest).min(1).max(MAX_BROKEN_TESTS).readonly() }),
 });
 
+/** A Writing Marking is ready (ticket 31; story 132): only the Attempt's id, for the link. */
+const markingReadyMessage = z.strictObject({
+  template: z.literal("marking-ready"),
+  data: z.strictObject({ attemptId: z.uuid() }),
+});
+
 const alreadyRegisteredMessage = z.strictObject({
   template: z.literal("already-registered"),
   data: z.strictObject({}),
@@ -62,6 +68,7 @@ export const mailMessageSchema = z.discriminatedUnion("template", [
   alreadyRegisteredMessage,
   adminInviteMessage,
   recordingsBrokenMessage,
+  markingReadyMessage,
 ]);
 
 export type MailMessage = z.output<typeof mailMessageSchema>;
@@ -162,6 +169,19 @@ function recordingsBrokenMail(tests: readonly BrokenTest[], appUrl: string): Ren
   });
 }
 
+function markingReadyMail(attemptId: string, appUrl: string): RenderedMail {
+  return renderLayout({
+    subject: "Your Writing Result is ready",
+    heading: "Your Writing is marked",
+    paragraphs: [
+      "Your Writing Module Mock has been marked. Your Result shows an estimated band for each Criterion, each task's band and your Writing band, with what Solvix counted in your answer.",
+      "A Band Score from Solvix is an estimate, not an official IELTS score.",
+    ],
+    action: { label: "See your Result", url: new URL(`/results/${attemptId}`, appUrl).toString() },
+    footer: ALWAYS_SENT,
+  });
+}
+
 export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
   switch (message.template) {
     case "test":
@@ -185,5 +205,7 @@ export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
       return adminInviteMail(message.data.code, appUrl);
     case "recordings-broken":
       return recordingsBrokenMail(message.data.tests, appUrl);
+    case "marking-ready":
+      return markingReadyMail(message.data.attemptId, appUrl);
   }
 }

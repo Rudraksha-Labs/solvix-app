@@ -13,7 +13,7 @@ import type { Connect, ProviderConfig } from "@/modules/marking";
 type Question = { readonly id: string; readonly text: string };
 type Sent = {
   readonly questions: Question[];
-  readonly wentWrongFor: string[];
+  readonly commentOn: string[];
   readonly answer: string;
 };
 
@@ -58,7 +58,7 @@ function sentData(prompt: string): Sent {
   const json = /<data>\n([\s\S]*)\n<\/data>/.exec(prompt)?.[1] ?? "{}";
   const parsed: unknown = JSON.parse(json);
   if (typeof parsed !== "object" || parsed === null) throw new Error("no data block");
-  return { questions: [], wentWrongFor: [], answer: "", ...parsed };
+  return { questions: [], commentOn: [], answer: "", ...parsed };
 }
 
 const USAGE = {
@@ -90,9 +90,10 @@ function replyText(state: State, sent: Sent): string {
       id: question.id,
       yes: state.answer(question, sent),
     })),
-    wentWrong: sent.wentWrongFor.map((criterion) => ({
+    comments: sent.commentOn.map((criterion) => ({
       criterion,
-      points: [{ text: "A point to work on.", quote: sent.answer.slice(0, 20) }],
+      wentWell: [{ text: "A point done well.", quote: sent.answer.slice(0, 20) }],
+      wentWrong: [{ text: "A point to work on.", quote: sent.answer.slice(0, 20) }],
     })),
   });
 }

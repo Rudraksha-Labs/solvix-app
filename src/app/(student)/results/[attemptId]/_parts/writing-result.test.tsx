@@ -40,6 +40,8 @@ const RESULT: WritingResult = {
   submittedBy: "student",
   secondsTaken: 55 * 60,
   tasks: [task(1), task(2, { answer: "", words: 0 })],
+  marking: null,
+  locked: { marking: false, detailed: false },
 };
 
 const EXPRESS: WritingResult = {

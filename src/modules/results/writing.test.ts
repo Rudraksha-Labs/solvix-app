@@ -5,9 +5,11 @@ import { sql } from "drizzle-orm";
 import { testFileSchema } from "@/lib/test-format";
 import { zipFiles } from "@/lib/zip";
 import { saveAnswers, startAttempt, submitAttempt } from "@/modules/attempts";
+import { askForMarking } from "@/modules/marking";
 import type { Uploader } from "@/modules/files";
 import { recordPremiumPeriod } from "@/modules/premium";
 import { importTests, publishTest } from "@/modules/question-bank";
+import { changeSetting, readSetting } from "@/modules/settings";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage } from "@tests/support/fake-storage";
 import { formatFolders } from "@tests/support/format-checker";
@@ -105,7 +107,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await database().db.execute(sql`truncate attempts, allowance_uses cascade`);
+  await database().db.execute(sql`truncate attempts, allowance_uses, markings cascade`);
 });
 
 describe("a Writing Module Mock's Result", () => {
@@ -154,6 +156,47 @@ describe("a Writing Module Mock's Result", () => {
   });
 });
 
+describe("a Writing Module Mock's Marking on its Result (ticket 31)", () => {
+  async function resultOn(rank: 1 | 2) {
+    const { testId } = await published("writing-module-academic-writing-1");
+    const studentId = await addStudent(rank);
+    const attemptId = await taken(studentId, testId, ["The chart shows growth."]);
+    await submit(studentId, attemptId, 30);
+    await askForMarking(database().db, { studentId, attemptId }, at(30));
+    const result = await attemptResult(database().db, { studentId, attemptId, at: at(31) });
+    if (result?.state !== "submitted" || result.module !== "writing") throw new Error("none");
+    return result;
+  }
+
+  it("shows the Marking being prepared on Plus, with what went wrong locked", async () => {
+    const result = await resultOn(1);
+    expect(result.marking).toEqual({ state: "preparing" });
+    expect(result.locked).toEqual({ marking: false, detailed: true });
+  });
+
+  it("locks nothing on Max", async () => {
+    expect((await resultOn(2)).locked).toEqual({ marking: false, detailed: false });
+  });
+
+  it("locks the Marking when the copy did not include it (by the Setting), with no Marking", async () => {
+    const tiers = await readSetting(database().db, "tiers");
+    const plusWithout = { ...tiers[1], result: { ...tiers[1].result, writingMarking: "none" } };
+    const admin = { id: ADMIN_ID, name: "Admin" };
+    await changeSetting(database().db, {
+      key: "tiers",
+      value: [tiers[0], plusWithout, tiers[2]],
+      admin,
+    });
+    try {
+      const result = await resultOn(1);
+      expect(result.marking).toBeNull();
+      expect(result.locked).toEqual({ marking: true, detailed: true });
+    } finally {
+      await changeSetting(database().db, { key: "tiers", value: tiers, admin });
+    }
+  });
+});
+
 describe("a Writing Express Mock's Result (story 120)", () => {
   it("shows the text and the Model Answer, the same on Basic and Max, with no band", async () => {
     const { testId, modelAnswers } = await published("writing-express-two-rivers");
@@ -177,7 +220,9 @@ describe("a Writing Express Mock's Result (story 120)", () => {
           modelAnswer: modelAnswers[0],
         }),
       ]);
-      expect(JSON.stringify(result)).not.toMatch(/band|locked|explanation/i);
+      expect(result.marking).toBeNull();
+      expect(result.locked).toEqual({ marking: false, detailed: false });
+      expect(JSON.stringify(result)).not.toMatch(/band|explanation/i);
     }
   });
 });
