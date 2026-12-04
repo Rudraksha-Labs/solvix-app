@@ -1,3 +1,4 @@
+import { WRITING_MAX } from "@/lib/forms/attempts";
 import { QUESTION_TYPE_NAMES, type QuestionType } from "@/lib/test-format";
 import type { SheetGroup, TestSheet } from "@/modules/attempts";
 
@@ -18,10 +19,14 @@ export function groupHeading(numbers: readonly number[], type: QuestionType): st
   return `${range}: ${QUESTION_TYPE_NAMES[type]}`;
 }
 
-/** Every question group on the sheet, in order: a Reading Test's passages or a Listening Test's parts. */
+/**
+ * Every question group on the sheet, in order: a Reading Test's passages or a Listening Test's
+ * parts. A Writing Test has tasks, not questions.
+ */
 export function sheetGroups(sheet: TestSheet): readonly SheetGroup[] {
   if (sheet.module === "reading") return sheet.passages.flatMap((passage) => passage.groups);
-  return sheet.parts.flatMap((part) => part.groups);
+  if (sheet.module === "listening") return sheet.parts.flatMap((part) => part.groups);
+  return [];
 }
 
 /** Every question number on the sheet, in order. */
@@ -166,4 +171,41 @@ export function playingWords(part: number, parts: number): string {
 /** The checking time's line (story 104). */
 export function checkingWords(left: string): string {
   return `Check your answers. The test submits itself in ${left}.`;
+}
+
+/** The Writing screen's words (ticket 27; stories 109 to 117; prototype: Writing test). */
+export const WRITING = {
+  tasks: "Tasks",
+  yourTask: "Your task",
+  showTask: "Show task",
+  hideTask: "Hide task",
+  enlarge: "Enlarge the picture",
+  close: "Close",
+  picture: (task: string): string => `The picture for ${task}`,
+  pictureTitle: (task: string): string => `${task}: the picture`,
+  answer: (task: string | null): string =>
+    task === null ? "Your answer" : `Your answer to ${task}`,
+  minimum: (words: number): string => `Write at least ${String(words)} words.`,
+} as const;
+
+/**
+ * When a Writing answer is saved (story 116): a moment after typing stops, and at least every few
+ * seconds while it goes on; up to the longest text kept.
+ */
+export const WRITING_TIMING = { pauseMs: 1500, mostWaitMs: 5000, longest: WRITING_MAX } as const;
+
+/** "1 word", "250 words". */
+export function wordsWord(words: number): string {
+  return plural(words, "word", "words");
+}
+
+/** A task's tab: "Task 1 · 120 words". */
+export function taskTabWords(task: string, words: number): string {
+  return `${task} · ${wordsWord(words)}`;
+}
+
+/** A task's line in the Submit confirmation: "Task 2: 120 words, under the minimum of 250". */
+export function taskSubmitWords(task: string | null, words: number, minimum: number): string {
+  const head = `${task ?? WRITING.yourTask}: ${wordsWord(words)}`;
+  return words >= minimum ? head : `${head}, under the minimum of ${String(minimum)}`;
 }

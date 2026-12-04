@@ -9,6 +9,9 @@ import { ANSWER_MAX, ANSWERS_PER_SAVE, QUESTION_NUMBER_MAX } from "@/lib/forms/a
  * after it is given (at most a few saves a second). A save that fails is tried again; while
  * offline the answers wait on this device and go when the connection returns. Each save tells
  * the clock the server's time. Plain code with no React, so it is tested on its own.
+ *
+ * Writing (ticket 27; story 116) uses its own timing: a save when typing stops for a moment, and
+ * at least every few seconds while it goes on; and a text far longer than an answer.
  */
 
 export type Answers = Readonly<Record<number, string>>;
@@ -34,6 +37,17 @@ export type SaverDeps = {
   /** The Attempt is over (submitted, or past its time): nothing more can be saved. */
   readonly onClosed: () => void;
   readonly onClock: (deadline: number, now: number) => void;
+  /** When to send and how long an answer may be; an answer's own by default. */
+  readonly timing?: SaveTiming;
+};
+
+export type SaveTiming = {
+  /** Send this long after the last change. */
+  readonly pauseMs: number;
+  /** Never wait longer than this after the first unsent change, even while changes go on. */
+  readonly mostWaitMs: number;
+  /** The longest answer kept in the browser. */
+  readonly longest: number;
 };
 
 export type SaverState = { readonly answers: Answers; readonly status: SaveStatus };
@@ -51,11 +65,21 @@ export type Saver = {
 export const SAVE_DELAY_MS = 300;
 export const RETRY_MS = 5000;
 
+const ANSWER_TIMING: SaveTiming = {
+  pauseMs: SAVE_DELAY_MS,
+  mostWaitMs: Number.POSITIVE_INFINITY,
+  longest: ANSWER_MAX,
+};
+
 /** What the browser kept is outside input: checked before it is used, ignored when wrong. */
-const keptSchema = z.record(z.string().regex(/^\d{1,3}$/), z.string().max(ANSWER_MAX));
+const keptSchema = (longest: number) =>
+  z.record(z.string().regex(/^\d{1,3}$/), z.string().max(longest));
 
 type Inner = {
   readonly deps: SaverDeps;
+  readonly timing: SaveTiming;
+  /** When the oldest unsent change was made; null when nothing waits. */
+  waitingSince: number | null;
   readonly pending: Map<number, string>;
   readonly listeners: Set<() => void>;
   state: SaverState;
@@ -63,10 +87,10 @@ type Inner = {
   timer: ReturnType<typeof setTimeout> | undefined;
 };
 
-function readKept(deps: SaverDeps): Map<number, string> {
+function readKept(deps: SaverDeps, longest: number): Map<number, string> {
   try {
     const raw = deps.storage?.getItem(deps.key) ?? null;
-    const parsed = keptSchema.safeParse(raw === null ? {} : JSON.parse(raw));
+    const parsed = keptSchema(longest).safeParse(raw === null ? {} : JSON.parse(raw));
     if (!parsed.success) return new Map();
     const entries = Object.entries(parsed.data).map(([n, value]) => [Number(n), value] as const);
     return new Map(entries.filter(([n]) => n >= 1 && n <= QUESTION_NUMBER_MAX));
@@ -134,12 +158,21 @@ function afterSend(inner: Inner, sent: readonly SentAnswer[], outcome: SendOutco
     settle(inner, sent);
     inner.deps.onClock(outcome.deadline, outcome.now);
   }
-  if (inner.pending.size > 0) later(inner, SAVE_DELAY_MS);
+  if (inner.pending.size > 0) later(inner, inner.timing.pauseMs);
   else change(inner, { status: "saved" });
   return inner.pending.size === 0;
 }
 
+/** The next save: after a pause in changes, but never later than the longest wait. */
+function soon(inner: Inner): void {
+  const now = Date.now();
+  inner.waitingSince ??= now;
+  const left = inner.waitingSince + inner.timing.mostWaitMs - now;
+  later(inner, Math.max(0, Math.min(inner.timing.pauseMs, left)));
+}
+
 async function sendOnce(inner: Inner): Promise<boolean> {
+  inner.waitingSince = null;
   const sent = [...inner.pending]
     .slice(0, ANSWERS_PER_SAVE)
     .map(([number, value]) => ({ number, value }));
@@ -165,9 +198,12 @@ function flush(inner: Inner): Promise<boolean> {
 }
 
 export function attemptSaver(deps: SaverDeps): Saver {
-  const pending = readKept(deps);
+  const timing = deps.timing ?? ANSWER_TIMING;
+  const pending = readKept(deps, timing.longest);
   const inner: Inner = {
     deps,
+    timing,
+    waitingSince: null,
     pending,
     listeners: new Set(),
     state: {
@@ -187,7 +223,7 @@ export function attemptSaver(deps: SaverDeps): Saver {
       inner.pending.set(number, value);
       keep(inner);
       change(inner, { answers: withAnswer(inner.state.answers, number, value) });
-      later(inner, SAVE_DELAY_MS);
+      soon(inner);
     },
     flush: () => flush(inner),
     wentOffline: () => {

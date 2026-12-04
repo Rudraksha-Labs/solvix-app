@@ -29,13 +29,13 @@ export type Open = "none" | "leave" | "submit";
 
 export type FrameFacts = {
   readonly title: string;
-  readonly module: "reading" | "listening";
+  readonly module: "reading" | "listening" | "writing";
   readonly minutes: number;
 };
 
 export type ChooseTheme = (choice: ThemeChoice) => Promise<unknown>;
 
-function FinishLine({ finishing }: Readonly<{ finishing: Finishing }>): ReactNode {
+export function FinishLine({ finishing }: Readonly<{ finishing: Finishing }>): ReactNode {
   if (finishing === "time-up") return <p className={styles["finishing"]}>{SUBMIT.timeUp}</p>;
   if (finishing !== "failed") return null;
   return (

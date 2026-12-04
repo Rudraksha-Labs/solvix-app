@@ -8,7 +8,6 @@ import {
   groupsOf,
   questionCount,
   sectionCount,
-  type ListeningTest,
   type QuestionType,
   type ReadingTest,
 } from "@/lib/test-format";
@@ -22,7 +21,13 @@ import { publishedTest, startVersion, type StartedVersion } from "@/modules/ques
 import { readSetting } from "@/modules/settings";
 
 import { SOUND_CHECK_MS } from "./listening";
-import { attemptInProgress, runningRow, takeable, type InProgress } from "./running";
+import {
+  attemptInProgress,
+  runningRow,
+  takeable,
+  type InProgress,
+  type TakeableTest,
+} from "./running";
 import { attempts } from "./tables";
 
 /**
@@ -41,19 +46,37 @@ export type StartInput = {
 export type StartFacts = {
   readonly testId: string;
   readonly title: string;
-  readonly module: (ReadingTest | ListeningTest)["module"];
+  readonly module: TakeableTest["module"];
   readonly kind: ReadingTest["kind"];
   readonly minutes: number;
-  /** How many passages, or a Listening Test's parts. */
+  /** How many passages, a Listening Test's parts, or a Writing Test's tasks. */
   readonly passages: number;
   readonly questions: number;
   /** The first passage's title, as the start page names it. */
   readonly passageTitle: string | null;
   /** Each group of questions: its Question Type and how many questions. */
   readonly parts: readonly { readonly type: QuestionType; readonly questions: number }[];
+  /** A Writing Test's tasks (ticket 27): "Task 1" or none for an Express task, and its minimum. */
+  readonly tasks: readonly StartTask[];
   readonly decision: StartDecision;
   readonly inProgress: InProgress | null;
 };
+
+export type StartTask = {
+  readonly name: string | null;
+  readonly minWords: number;
+  /** Whether the task comes with a picture to describe. */
+  readonly picture: boolean;
+};
+
+function tasksOf(test: TakeableTest): readonly StartTask[] {
+  if (test.module !== "writing") return [];
+  return test.writing.tasks.map((task) => ({
+    name: test.kind === "module" ? `Task ${String(task.task)}` : null,
+    minWords: task.minWords,
+    picture: task.image !== undefined,
+  }));
+}
 
 /** What the start page shows (story 70); null for a Test the Student cannot open. */
 export async function startFacts(db: Database, input: StartInput): Promise<StartFacts | null> {
@@ -74,6 +97,7 @@ export async function startFacts(db: Database, input: StartInput): Promise<Start
     questions: questionCount(test),
     passageTitle: test.module === "reading" ? (test.reading.passages[0]?.title ?? null) : null,
     parts: groupsOf(test).map((group) => ({ type: group.type, questions: group.questions.length })),
+    tasks: tasksOf(test),
     decision,
     inProgress,
   };

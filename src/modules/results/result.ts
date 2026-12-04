@@ -15,6 +15,7 @@ import {
 } from "@/modules/objective-marking";
 
 import { answerWords, correctWords, promptWords, whyWrongWords, type Question } from "./words";
+import { writingResult, type WritingResult } from "./writing";
 
 /**
  * The Result of a Reading or Listening Attempt (spec, What a Result shows, by Tier and kind;
@@ -75,7 +76,7 @@ export type ReadingResult = {
 };
 
 export type AttemptResult =
-  { readonly state: "running"; readonly attemptId: string } | ReadingResult;
+  { readonly state: "running"; readonly attemptId: string } | ReadingResult | WritingResult;
 
 type Submitted = Extract<FinishedAttempt, { state: "submitted" }>;
 type Objective = ReadingTest | ListeningTest;
@@ -181,6 +182,7 @@ export async function attemptResult(
   const done = await finishedAttempt(db, input);
   if (done === null || done.state === "running") return done;
   const { test } = done;
+  if (test.module === "writing") return writingResult(done, test);
   if (test.module !== "reading" && test.module !== "listening") return null;
   return resultOf(done, test);
 }

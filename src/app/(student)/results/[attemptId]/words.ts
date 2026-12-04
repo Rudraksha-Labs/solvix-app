@@ -109,3 +109,21 @@ export function reasonWords(reason: WrongReason): string {
   const count = NUMBER_WORDS[reason.limit - 1] ?? String(reason.limit);
   return `Too many words: the answer allows ${count} word${reason.limit === 1 ? "" : "s"}.`;
 }
+
+/** The words of a Writing Result (ticket 27; prototype: Writing Result without Marking). */
+export const WRITING_RESULT = {
+  yours: "Your answer",
+  model: "Model Answer",
+  modelNote: "The Test's own Model Answer: an example of a good answer to this task.",
+  nothing: "Nothing was written for this task.",
+  expressLine: "Written and handed in. Now read the Model Answer beside yours.",
+  moduleLine: "Handed in. The Model Answers are ready to compare.",
+  bothTitle: "Your answer and the Model Answer",
+  words: "words",
+  which: (task: string): string => `${task}: which text to show`,
+} as const;
+
+/** Under a Student's text: "120 words · 150 asked". */
+export function wordsAskedWords(words: number, minimum: number): string {
+  return `${String(words)} word${words === 1 ? "" : "s"} · ${String(minimum)} asked`;
+}

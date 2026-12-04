@@ -195,7 +195,7 @@ async function taken(
 
 async function resultOf(studentId: string, attemptId: string): Promise<ReadingResult> {
   const result = await attemptResult(database().db, { studentId, attemptId });
-  if (result?.state !== "submitted") throw new Error("no Result");
+  if (result?.state !== "submitted" || result.module === "writing") throw new Error("no Result");
   return result;
 }
 

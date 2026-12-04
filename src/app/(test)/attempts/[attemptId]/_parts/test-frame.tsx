@@ -26,12 +26,13 @@ import {
   type SubmitAction,
 } from "./use-attempt";
 import { sheetNumbers } from "./words";
+import { WritingFrame } from "./writing-frame";
 
 /**
- * The running test (tickets 19, 20 and 25; stories 72 to 108; design system 10.9 and 10.10): it
+ * The running test (tickets 19, 20, 25 and 27; stories 72 to 117; design system 10.9 and 10.10): it
  * fills the screen with no menus, Help button or credit line. The bar has "Leave test", the title
  * with the saving sign, the timer, the theme switch (which never ripples here) and the screen's
- * tools; the body is the Reading or the Listening screen; the foot has the question strip, the
+ * tools; the body is the Reading, Listening or Writing screen; the foot has the question strip, the
  * count and Submit. Nothing moves but the timer and the saving sign (`data-running-test`).
  */
 
@@ -120,6 +121,7 @@ function ReadingFrame({ attempt, save, submit, chooseTheme }: ReadingProps): Rea
 export function TestFrame({ attempt, recordingActions, deck, ...rest }: FrameProps): ReactNode {
   const { sheet } = attempt;
   if (sheet.module === "reading") return <ReadingFrame attempt={{ ...attempt, sheet }} {...rest} />;
+  if (sheet.module === "writing") return <WritingFrame attempt={{ ...attempt, sheet }} {...rest} />;
   if (recordingActions === undefined) throw new Error("A Listening test needs its actions.");
   return (
     <ListeningFrame

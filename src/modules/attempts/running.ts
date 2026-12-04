@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import type { Executor } from "@/lib/db";
-import type { ListeningTest, ReadingTest, TestFile } from "@/lib/test-format";
+import type { ListeningTest, ReadingTest, TestFile, WritingTest } from "@/lib/test-format";
 import { testVersion } from "@/modules/question-bank";
 
 import { pastGrace, type AttemptRow } from "./rows";
@@ -21,12 +21,15 @@ export type InProgress = {
   readonly deadline: Date;
 };
 
-/** The Modules whose test screen is built: Reading, and Listening (ticket 25); Writing with 27. */
+/** A Test of a Module whose test screen is built. */
+export type TakeableTest = ReadingTest | ListeningTest | WritingTest;
+
+/** The Modules whose test screen is built: Reading, Listening (ticket 25) and Writing (ticket 27). */
 export function takeableModule(module: TestFile["module"]): boolean {
-  return module === "reading" || module === "listening";
+  return module !== "speaking";
 }
 
-export function takeable(test: TestFile): test is ReadingTest | ListeningTest {
+export function takeable(test: TestFile): test is TakeableTest {
   return takeableModule(test.module);
 }
 

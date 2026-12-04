@@ -8,7 +8,14 @@ import type { SaveAnswersInput } from "@/lib/forms/attempts";
 import type { SubmitResult } from "@/modules/attempts";
 
 import type { SaveShown } from "../actions";
-import { attemptSaver, type Answers, type Saver, type SaverState, type SendOutcome } from "./saver";
+import {
+  attemptSaver,
+  type Answers,
+  type Saver,
+  type SaverState,
+  type SaveTiming,
+  type SendOutcome,
+} from "./saver";
 
 /**
  * A running Attempt in the browser (ticket 19): its answers through the saver, the clock as the
@@ -33,7 +40,9 @@ export function toOutcome(result: ActionResult<SaveShown>): SendOutcome {
   if (!result.ok) return { kind: "failed" };
   const shown = result.data;
   if (shown.ok) return { kind: "saved", deadline: shown.deadline, now: shown.now };
-  return shown.reason === "unknown_question" ? { kind: "refused" } : { kind: "closed" };
+  return shown.reason === "closed" || shown.reason === "not_found"
+    ? { kind: "closed" }
+    : { kind: "refused" };
 }
 
 function browserStorage(): Storage | null {
@@ -73,7 +82,11 @@ async function finishAttempt(saver: Saver, submit: SubmitAction, attemptId: stri
 
 export type Clock = { readonly deadline: number; readonly now: number };
 
-type SaverHooks = { readonly onClock: (clock: Clock) => void };
+type SaverHooks = {
+  readonly onClock: (clock: Clock) => void;
+  /** When to save: a Writing answer's own timing (ticket 27); an answer's by default. */
+  readonly timing: SaveTiming | undefined;
+};
 
 /** The saver of this Attempt, made once, and its state as React sees it. */
 function useSaver(start: AttemptStart, save: SaveAction, hooks: SaverHooks) {
@@ -92,6 +105,7 @@ function useSaver(start: AttemptStart, save: SaveAction, hooks: SaverHooks) {
       onClock: (deadline, now) => {
         hooks.onClock({ deadline, now });
       },
+      ...(hooks.timing === undefined ? {} : { timing: hooks.timing }),
     }),
   );
   const [first] = useState<SaverState>({ answers: start.answers, status: "ready" });
@@ -130,9 +144,10 @@ export function useAttempt(
   start: AttemptStart,
   save: SaveAction,
   submit: SubmitAction,
+  timing?: SaveTiming,
 ): RunningTest {
   const [clock, setClock] = useState<Clock>({ deadline: start.deadline, now: start.now });
-  const saving = useSaver(start, save, { onClock: setClock });
+  const saving = useSaver(start, save, { onClock: setClock, timing });
   const ending = useFinish(saving.saver, submit, start.attemptId);
   return {
     state: saving.state,

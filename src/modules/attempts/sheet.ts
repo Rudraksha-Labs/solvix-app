@@ -1,4 +1,10 @@
-import type { ListeningTest, QuestionGroup, QuestionType, ReadingTest } from "@/lib/test-format";
+import type {
+  ListeningTest,
+  QuestionGroup,
+  QuestionType,
+  ReadingTest,
+  WritingTest,
+} from "@/lib/test-format";
 
 /**
  * The Test as the browser receives it during an Attempt (story 85; spec, Taking a test): built
@@ -10,6 +16,8 @@ import type { ListeningTest, QuestionGroup, QuestionType, ReadingTest } from "@/
  * A Listening part carries its recording (ticket 25): an audio file by a short-lived address the
  * Attempts module signs, or a YouTube video id; never the time in the recording where an answer
  * is heard.
+ * A Writing task (ticket 27) carries its text, its picture by a short-lived address, and its minimum
+ * words; never its Model Answer, which is shown only on the Result (story 127).
  */
 
 export type SheetChoice = { readonly id: string; readonly text: string };
@@ -63,7 +71,24 @@ export type ListeningSheet = {
   readonly parts: readonly SheetPart[];
 };
 
-export type TestSheet = ReadingSheet | ListeningSheet;
+/** One Writing task as the Student sees it while writing. */
+export type SheetTask = {
+  /** Where its answer is saved: the task's place in the Test, from 1. */
+  readonly number: number;
+  /** "Task 1" or "Task 2" in a Module Mock; null for an Express Mock's one task. */
+  readonly name: string | null;
+  readonly text: string;
+  /** The picture's short-lived address; null when the task has none or it cannot be had. */
+  readonly image: string | null;
+  readonly minWords: number;
+};
+
+export type WritingSheet = {
+  readonly module: "writing";
+  readonly tasks: readonly SheetTask[];
+};
+
+export type TestSheet = ReadingSheet | ListeningSheet | WritingSheet;
 
 type ChoiceLike = { readonly id: string; readonly text?: string | undefined };
 
@@ -135,6 +160,27 @@ export function listeningSheet(
           ? { kind: "audio", url: addresses[index] ?? null }
           : { kind: "youtube", videoId: part.recording.youtube },
       groups: part.groups.map(sheetGroup),
+    })),
+  };
+}
+
+/**
+ * A Writing Test as the browser may see it while the Attempt runs: each task with its picture's
+ * address as signed for this Attempt (in the tasks' order; null where there is none).
+ */
+export function writingSheet(
+  test: WritingTest,
+  addresses: readonly (string | null)[],
+): WritingSheet {
+  const named = test.kind === "module";
+  return {
+    module: "writing",
+    tasks: test.writing.tasks.map((task, index) => ({
+      number: index + 1,
+      name: named ? `Task ${String(task.task)}` : null,
+      text: task.text,
+      image: task.image === undefined ? null : (addresses[index] ?? null),
+      minWords: task.minWords,
     })),
   };
 }

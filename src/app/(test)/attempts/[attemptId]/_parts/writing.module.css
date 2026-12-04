@@ -1,0 +1,230 @@
+/* The Writing screen (design system 10.10 `.w-task`; ticket 27; prototype: Writing test). On a
+   phone the brief sits above the box (at most 46 % of the screen's height, folding away while
+   typing); from 760 px it sits beside it. Each task fills the body; the one not shown keeps its
+   place and scroll (visibility, not display). The brief fades at its foot while there is more
+   (12.6). Nothing moves (11.4). */
+.body {
+  position: relative;
+}
+
+.task {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The task not shown keeps its place and its scroll (Tailwind's preflight makes `hidden` win,
+   so it is a data attribute, with `inert` keeping focus and screen readers out). */
+.task:not([data-shown]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.brief {
+  --rs: var(--fs-xl);
+  max-height: var(--brief-fold);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: var(--border) solid var(--line);
+  background: var(--paper);
+  scrollbar-width: none;
+}
+
+.brief[data-more] {
+  mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--sp-16)), transparent);
+}
+
+.in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  max-width: var(--brief-max);
+  margin: 0 auto;
+}
+
+.foldbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.foldbar b {
+  font: 600 var(--fs-lg) / var(--lh-tight) var(--display);
+}
+
+.fold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.text {
+  font: 400 var(--rs) / var(--lh-read) var(--read);
+}
+
+/* 10.10 `.t-note`: the minimum, quiet, on the sunk ground. */
+.note {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* 10.10 `.tbtn`. */
+.tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  margin-bottom: var(--d-2);
+  padding: 0 var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool:active {
+  transform: translateY(var(--d-1));
+  box-shadow: 0 var(--d-1) 0 var(--edge);
+}
+
+.tool:focus-visible,
+.tabs button:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}
+
+.tool svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+/* 10.10 `.figbox`: the task's picture, which can be enlarged. */
+.picture {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.picture img,
+.large img {
+  display: block;
+  width: 100%;
+  max-width: var(--picture-max);
+  height: auto;
+  border-radius: var(--r-xs);
+}
+
+.large img {
+  max-width: 100%;
+}
+
+.edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  padding: var(--sp-3) var(--sp-4);
+}
+
+/* 10.5 `.seg`: a Writing task's tabs, full width on a phone, in the bar from 760 px. */
+.tabs {
+  display: flex;
+  flex-basis: 100%;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+}
+
+.tabs button {
+  flex: 1 1 0;
+  min-height: var(--target);
+  padding: 0 var(--sp-2);
+  border: var(--border) solid transparent;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected="true"] {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.foot {
+  justify-content: flex-end;
+}
+
+.sum {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The Submit confirmation's line for each task: a tick or the warn mark, and the words. */
+.summary {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.summary li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.summary svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: var(--sp-half);
+}
+
+@media (min-width: 760px) {
+  .task {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .brief {
+    max-height: none;
+    padding: var(--sp-6) var(--sp-8);
+    border-right: var(--border) solid var(--line);
+    border-bottom: 0;
+  }
+
+  .foldbar .tool {
+    display: none;
+  }
+
+  .edit {
+    padding: var(--sp-5) var(--sp-8);
+  }
+
+  .tabs {
+    flex: 0 1 auto;
+    order: 0;
+  }
+}

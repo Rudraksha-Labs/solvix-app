@@ -9,6 +9,7 @@ import { attemptResult, type ReadingResult } from "@/modules/results";
 
 import { currentUser } from "../../../_server/accounts";
 import { ResultView } from "./_parts/result-view";
+import { WritingResultView } from "./_parts/writing-result";
 import type { ResultShown } from "./_parts/shown";
 
 export const metadata: Metadata = { title: "Your Result · Solvix" };
@@ -24,7 +25,8 @@ async function comesWith(result: ReadingResult): Promise<ResultShown["comesWith"
 }
 
 /**
- * A Result (ticket 23; stories 118 to 126, 135, 136, 138 and 273): built on the server from the
+ * A Result (ticket 23; stories 118 to 126, 135, 136, 138 and 273; Writing, ticket 27: stories 120
+ * and 127): built on the server from the
  * Attempt, the entitlement copied when it started and the Test Kind, never the Student's Tier
  * today. Only the Student's own Attempt; anyone else's is "not found"; one still running goes
  * back to the test.
@@ -38,6 +40,7 @@ export default async function ResultPage({
   const result = await attemptResult(getDatabase(), { studentId: user.id, attemptId });
   if (result === null) notFound();
   if (result.state === "running") redirect(`/attempts/${result.attemptId}`);
+  if (result.module === "writing") return <WritingResultView result={result} />;
   const [goal, locked] = await Promise.all([
     studentGoal(getDatabase(), user.id),
     comesWith(result),

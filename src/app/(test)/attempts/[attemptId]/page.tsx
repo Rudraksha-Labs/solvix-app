@@ -13,6 +13,7 @@ import {
   cancelMyAttempt,
   reportMyRecording,
   saveMyAnswers,
+  saveMyWriting,
   startMyRecording,
   submitMyAttempt,
 } from "./actions";
@@ -20,7 +21,8 @@ import {
 export const metadata: Metadata = { title: "Test in progress · Solvix" };
 
 /**
- * A running test (ticket 19; stories 72 to 82; Listening, ticket 25: stories 97 to 108). The server opens the Student's own Attempt with
+ * A running test (ticket 19; stories 72 to 82; Listening, ticket 25: stories 97 to 108; Writing,
+ * ticket 27: stories 109 to 117). The server opens the Student's own Attempt with
  * its answers, its deadline and the server's time (ADR 0004), and the Test as its sheet, never
  * its answers (story 85). Anyone else's Attempt, or an unknown one, is "not found"; a submitted
  * one, or one whose time ran out, goes to its plain list of right and wrong.
@@ -51,7 +53,7 @@ export default async function AttemptPage({
         sheet: opened.sheet,
         recording: opened.recording,
       }}
-      save={saveMyAnswers}
+      save={opened.module === "writing" ? saveMyWriting : saveMyAnswers}
       submit={submitMyAttempt}
       recordingActions={{
         start: startMyRecording,

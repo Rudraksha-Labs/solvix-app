@@ -237,3 +237,73 @@ describe("one save at a time", () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Ticket 27 (story 116): a Writing answer is saved whenever typing stops for a moment, and every
+ * few seconds while it goes on, so no paragraph is ever lost; its text is far longer than an
+ * answer, and is kept in the browser whole.
+ */
+describe("writing", () => {
+  const WRITING = { pauseMs: 1000, mostWaitMs: 4000, longest: 20_000 } as const;
+
+  it("saves when typing stops", async () => {
+    const { saver, send } = setUp({ timing: WRITING });
+    saver.answer(1, "The chart");
+    await vi.advanceTimersByTimeAsync(500);
+    saver.answer(1, "The chart shows");
+    await vi.advanceTimersByTimeAsync(999);
+    expect(send).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(send).toHaveBeenCalledWith([{ number: 1, value: "The chart shows" }]);
+  });
+
+  it("saves every few seconds while typing goes on", async () => {
+    const { saver, send } = setUp({ timing: WRITING });
+    let text = "";
+    for (let step = 0; step < 18; step += 1) {
+      text += "w ";
+      saver.answer(1, text);
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    expect(send.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(send.mock.calls.length).toBeLessThanOrEqual(3);
+    await vi.advanceTimersByTimeAsync(WRITING.pauseMs);
+    expect(send).toHaveBeenLastCalledWith([{ number: 1, value: text }]);
+  });
+
+  it("keeps a long text in the browser until the server has it, and reads it back", async () => {
+    const long = "word ".repeat(2000);
+    const storage = memoryStorage();
+    const send = vi.fn<SaverDeps["send"]>(() => Promise.resolve({ kind: "failed" }));
+    const { saver } = setUp({ timing: WRITING, storage, send });
+    saver.answer(1, long);
+    await vi.advanceTimersByTimeAsync(WRITING.pauseMs);
+    expect(send).toHaveBeenCalled();
+    const again = attemptSaver({
+      key: KEY,
+      initial: {},
+      storage,
+      send: vi.fn(() => Promise.resolve(SAVED)),
+      online: () => true,
+      onClosed: vi.fn(),
+      onClock: vi.fn(),
+      timing: WRITING,
+    });
+    expect(again.state().answers).toEqual({ 1: long });
+  });
+
+  it("drops a kept answer longer than this test takes", () => {
+    const storage = memoryStorage({ [KEY]: JSON.stringify({ 1: "x".repeat(201) }) });
+    const { saver } = setUp({ storage });
+    expect(saver.state().answers).toEqual({ 1: "A" });
+  });
+
+  it("drops a text the server will not take as too long", async () => {
+    const send = vi.fn<SaverDeps["send"]>(() => Promise.resolve({ kind: "refused" }));
+    const { saver } = setUp({ timing: WRITING, send });
+    saver.answer(1, "Words");
+    await vi.advanceTimersByTimeAsync(WRITING.pauseMs);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(saver.waiting()).toBe(false);
+  });
+});

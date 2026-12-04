@@ -30,6 +30,7 @@ export const START = {
   enterCode: "Enter the code",
   failed: "The test did not start. Check your connection and try again.",
   noPausing: "The recording cannot be paused, rewound or skipped.",
+  noPasting: "Type your answer: pasting and the browser's spelling help are switched off.",
 } as const;
 
 /** The big button: "Start the 60-minute timer". */
@@ -51,6 +52,19 @@ export function recordingWords(parts: number): string {
   const head =
     parts === 1 ? "One recording, played once." : `${String(parts)} parts, each played once.`;
   return `${head} A sound check comes first.`;
+}
+
+/**
+ * A Writing task on the start page (ticket 27; prototype: Start page): "Task 1: describe the
+ * picture in at least 150 words", or "One task: at least 50 words" for an Express Mock.
+ */
+export function taskWords(task: {
+  readonly name: string | null;
+  readonly minWords: number;
+  readonly picture: boolean;
+}): string {
+  const what = task.picture ? "describe the picture in at least" : "at least";
+  return `${task.name ?? "One task"}: ${what} ${String(task.minWords)} words`;
 }
 
 /** "Multiple Choice: 3 questions". */

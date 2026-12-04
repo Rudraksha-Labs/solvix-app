@@ -1,9 +1,15 @@
 "use server";
 
-import { attemptInput, recordingInput, saveAnswersInput } from "@/lib/forms/attempts";
+import {
+  attemptInput,
+  recordingInput,
+  saveAnswersInput,
+  saveWritingInput,
+} from "@/lib/forms/attempts";
 import { getDatabase } from "@/lib/db";
 import {
   cancelAttempt,
+  type AnswerInput,
   reportRecording,
   saveAnswers,
   startRecording,
@@ -25,32 +31,64 @@ import { defineStudentAction } from "../../../_server/student";
  * the place in the recording is reported every few seconds and answered with the place kept, the
  * deadline and the server's time; a recording that could not be played before it ever started
  * cancels the Attempt and gives the allowance back.
+ *
+ * Writing (ticket 27; stories 115 and 116): each task's whole text is saved as the Student writes,
+ * through the same Attempts module, by its own schema (longer text, line breaks kept). The log
+ * says how many tasks were saved, never what was written.
  */
 
 export type SaveShown =
   | { readonly ok: true; readonly deadline: number; readonly now: number }
-  | { readonly ok: false; readonly reason: "not_found" | "closed" | "unknown_question" };
+  | {
+      readonly ok: false;
+      readonly reason: "not_found" | "closed" | "unknown_question" | "too_long";
+    };
 
 const NOT_FOUND = { ok: false, reason: "not_found" } as const;
+
+type Saving = { readonly attemptId: string; readonly answers: readonly AnswerInput[] };
+
+/** Saves through the Attempts module; the log line names the ids and counts, never a value. */
+async function saved(
+  input: Saving,
+  studentId: string,
+  log: (outcome: string) => void,
+): Promise<SaveShown> {
+  const result = await saveAnswers(getDatabase(), {
+    studentId,
+    attemptId: input.attemptId,
+    answers: input.answers,
+    at: new Date(),
+  });
+  log(result.ok ? "saved" : result.reason);
+  if (!result.ok) return result;
+  return { ok: true, deadline: result.deadline.getTime(), now: result.now.getTime() };
+}
 
 export const saveMyAnswers = defineStudentAction<typeof saveAnswersInput, SaveShown>(
   saveAnswersInput,
   NOT_FOUND,
-  async (input, { student, logger }): Promise<SaveShown> => {
-    const result = await saveAnswers(getDatabase(), {
-      studentId: student.id,
-      attemptId: input.attemptId,
-      answers: input.answers,
-      at: new Date(),
-    });
-    logger.info("answers saved", {
-      attemptId: input.attemptId,
-      count: input.answers.length,
-      outcome: result.ok ? "saved" : result.reason,
-    });
-    if (!result.ok) return result;
-    return { ok: true, deadline: result.deadline.getTime(), now: result.now.getTime() };
-  },
+  (input, { student, logger }) =>
+    saved(input, student.id, (outcome) => {
+      logger.info("answers saved", {
+        attemptId: input.attemptId,
+        count: input.answers.length,
+        outcome,
+      });
+    }),
+);
+
+export const saveMyWriting = defineStudentAction<typeof saveWritingInput, SaveShown>(
+  saveWritingInput,
+  NOT_FOUND,
+  (input, { student, logger }) =>
+    saved(input, student.id, (outcome) => {
+      logger.info("writing saved", {
+        attemptId: input.attemptId,
+        tasks: input.answers.length,
+        outcome,
+      });
+    }),
 );
 
 export const submitMyAttempt = defineStudentAction<typeof attemptInput, SubmitResult>(

@@ -333,6 +333,14 @@
   --bank-prose-w: 70ch;
   /* a running test's column of passage and questions (10.10 `.t-pane > .in`) */
   --test-max: 42.5rem;
+  /* Writing in a running test (10.10 `.w-task`; ticket 27): the brief at most 640 px wide and,
+     on a phone, at most 46 % of the screen's height; the Student's writing at line-height 1.7;
+     the word count's thin meter */
+  --brief-max: 40rem;
+  --brief-fold: 46dvh;
+  --lh-write: 1.7;
+  --w-meter-h: 0.625rem;
+  --picture-max: 22.5rem;
   /* a Result (10.11, 10.13; ticket 23) */
   --res-max: 61.25rem;
   --fs-result: clamp(4.75rem, 22vw, 7rem);

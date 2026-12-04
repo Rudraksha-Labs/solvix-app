@@ -8,6 +8,11 @@ import { z } from "zod";
 
 /** The longest answer kept: a gap's few words or an option's letter, with room to spare. */
 export const ANSWER_MAX = 200;
+/**
+ * The longest Writing answer kept for one task (ticket 27): about 3,000 words, far beyond what
+ * an hour allows, so no Student is ever stopped mid-sentence.
+ */
+export const WRITING_MAX = 20_000;
 /** The highest question number a Test may use. */
 export const QUESTION_NUMBER_MAX = 200;
 /** The most answers one save may carry (the answers kept while offline). */
@@ -39,6 +44,32 @@ export const saveAnswersInput = z.strictObject({
 });
 
 export type SaveAnswersInput = z.input<typeof saveAnswersInput>;
+
+/** A Writing task's text: plain text with its line breaks, and no other control characters. */
+const ONLY_LINE_BREAKS = /^(?:[^\p{Cc}]|\n)*$/u;
+
+/** The most tasks a Writing Test has (a Module Mock has two). */
+export const WRITING_TASKS_MAX = 2;
+
+const writtenTask = z.strictObject({
+  /** The task's place in the Test, from 1. */
+  number: z.number().int().min(1).max(WRITING_TASKS_MAX),
+  /** An empty text clears the task. */
+  value: z.string().max(WRITING_MAX).regex(ONLY_LINE_BREAKS),
+});
+
+/** Saving a Writing Attempt's tasks (ticket 27; story 116): each task's whole text. */
+export const saveWritingInput = z.strictObject({
+  attemptId: z.uuid(),
+  answers: z
+    .array(writtenTask)
+    .min(1)
+    .max(WRITING_TASKS_MAX)
+    .refine(
+      (list) => new Set(list.map((item) => item.number)).size === list.length,
+      "Each task once.",
+    ),
+});
 
 /** The most parts a Listening Test has (a Module Mock has four), with room to spare. */
 export const RECORDING_PARTS_MAX = 10;

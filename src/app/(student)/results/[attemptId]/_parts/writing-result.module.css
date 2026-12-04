@@ -1,0 +1,119 @@
+/* A Writing Result (ticket 27; prototype: Writing Result without Marking): the task, then the
+   Student's text and the Model Answer. On a phone a "Your answer / Model Answer" switch (10.5
+   `.seg`); from 900 px both side by side and the switch is gone. Both texts in the reading face
+   (`--read`, line-height 1.7), as the Student wrote them. */
+.task {
+  color: var(--ink-2);
+  font: 400 var(--fs-base) / var(--lh-body) var(--read);
+}
+
+.texts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.seg {
+  display: flex;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+}
+
+.seg button {
+  flex: 1 1 0;
+  min-height: var(--target);
+  padding: 0 var(--sp-2);
+  border: var(--border) solid transparent;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg button[aria-selected="true"] {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.seg button:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}
+
+/* On a phone only the chosen side shows (Tailwind's preflight makes `hidden` win over any rule,
+   so the choice is a data attribute); from 900 px both do. */
+.panel {
+  display: none;
+}
+
+.panel[data-shown] {
+  display: grid;
+}
+
+.panel,
+.panel[data-shown] {
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+/* Each side's name is read on a phone with its tab; seen only from 900 px. */
+.side {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.about {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.prose {
+  display: grid;
+  gap: var(--sp-3);
+  font: 400 var(--fs-lg) / var(--lh-write) var(--read);
+  overflow-wrap: anywhere;
+}
+
+.nothing {
+  color: var(--ink-2);
+  font-style: italic;
+}
+
+@media (min-width: 900px) {
+  .texts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
+
+  .seg {
+    display: none;
+  }
+
+  .panel {
+    display: grid;
+  }
+
+  .panel + .panel {
+    padding-left: var(--sp-6);
+    border-left: var(--border) solid var(--line);
+  }
+
+  .side {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font: 600 var(--fs-lg) / var(--lh-tight) var(--display);
+  }
+}

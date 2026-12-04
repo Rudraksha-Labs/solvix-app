@@ -9,6 +9,8 @@ import {
   partWords,
   passageWords,
   recordingWords,
+  START,
+  taskWords,
 } from "./words";
 
 // Ticket 19 (story 71; decision 127; prototype: Start page): one confirmation before the timer
@@ -103,6 +105,21 @@ describe("the start page's words", () => {
     expect(recordingWords(1)).toBe("One recording, played once. A sound check comes first.");
     expect(recordingWords(4)).toBe("4 parts, each played once. A sound check comes first.");
     expect(partWords("multiple_choice", 1)).toBe("Multiple Choice: 1 question");
+  });
+
+  it("names a Writing Test's tasks, their minimum and their pictures (ticket 27)", () => {
+    expect(taskWords({ name: "Task 1", minWords: 150, picture: true })).toBe(
+      "Task 1: describe the picture in at least 150 words",
+    );
+    expect(taskWords({ name: "Task 2", minWords: 250, picture: false })).toBe(
+      "Task 2: at least 250 words",
+    );
+    expect(taskWords({ name: null, minWords: 50, picture: false })).toBe(
+      "One task: at least 50 words",
+    );
+    expect(START.noPasting).toBe(
+      "Type your answer: pasting and the browser's spelling help are switched off.",
+    );
   });
 
   it("names the allowance and why a test cannot start", () => {

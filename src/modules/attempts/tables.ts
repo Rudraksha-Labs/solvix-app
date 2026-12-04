@@ -82,7 +82,12 @@ export const attempts = pgTable(
   ],
 );
 
-/** One answer of an Attempt, by question number, saved as it is given (story 74). */
+/**
+ * One answer of an Attempt, by question number, saved as it is given (story 74). A Writing
+ * Attempt's text for each task is kept here too, under the task's place in the Test (ticket 27):
+ * the column takes up to 20,000 characters (`WRITING_MAX`); the Attempts module keeps any other
+ * answer to 200 (`ANSWER_MAX`).
+ */
 export const attemptAnswers = pgTable(
   "attempt_answers",
   {
@@ -95,6 +100,6 @@ export const attemptAnswers = pgTable(
   },
   (table) => [
     primaryKey({ name: "attempt_answers_pk", columns: [table.attemptId, table.number] }),
-    check("attempt_answers_value", sql`char_length(${table.value}) between 1 and 200`),
+    check("attempt_answers_value", sql`char_length(${table.value}) between 1 and 20000`),
   ],
 );

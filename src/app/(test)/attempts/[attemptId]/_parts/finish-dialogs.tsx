@@ -52,7 +52,10 @@ export function LeaveDialog({
 }
 
 type SubmitDialogProps = DialogState & {
+  /** What is unanswered; empty where the summary says it instead. */
   readonly unanswered: string;
+  /** In place of the line about unanswered questions: a Writing Test's words for each task. */
+  readonly summary?: ReactNode;
   /** "Still flagged: 3, 7.", or empty when none is. */
   readonly flagged: string;
   readonly timeLeft: string;
@@ -84,9 +87,12 @@ export function SubmitDialog(props: Readonly<SubmitDialogProps>): ReactNode {
         </>
       }
     >
-      <p>
-        <b>{props.unanswered}</b>
-      </p>
+      {props.summary ?? null}
+      {props.unanswered === "" ? null : (
+        <p>
+          <b>{props.unanswered}</b>
+        </p>
+      )}
       {props.flagged === "" ? null : <p>{props.flagged}</p>}
       <p className={styles["dialogLine"]}>
         {props.timeLeft} is left on the timer. {SUBMIT.final}

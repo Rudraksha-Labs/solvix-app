@@ -1,4 +1,14 @@
-import { ArrowLeft, FileText, Headphones, ListChecks, Pause, Ticket, Volume2 } from "lucide-react";
+import {
+  ArrowLeft,
+  FileText,
+  Headphones,
+  Keyboard,
+  ListChecks,
+  Pause,
+  PenLine,
+  Ticket,
+  Volume2,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,7 +28,14 @@ import { filterOf } from "../_parts/view";
 import { startTest } from "./actions";
 import { StartAction as Action } from "./_parts/start-action";
 import styles from "./_parts/start.module.css";
-import { allowanceWords, partWords, passageWords, recordingWords, START } from "./_parts/words";
+import {
+  allowanceWords,
+  partWords,
+  passageWords,
+  recordingWords,
+  START,
+  taskWords,
+} from "./_parts/words";
 
 export const metadata: Metadata = { title: "Start a test · Solvix" };
 
@@ -53,7 +70,11 @@ function Hero({ facts }: Readonly<{ facts: StartFacts }>): ReactNode {
           <span>on the timer</span>
         </p>
         <p className={styles["fact"]}>
-          <b>{plural(facts.questions, "question", "questions")}</b>
+          <b>
+            {facts.module === "writing"
+              ? plural(facts.passages, "task", "tasks")
+              : plural(facts.questions, "question", "questions")}
+          </b>
           <span>in this test</span>
         </p>
       </div>
@@ -61,20 +82,31 @@ function Hero({ facts }: Readonly<{ facts: StartFacts }>): ReactNode {
   );
 }
 
+/** What a Writing Test holds (ticket 27): each task and its minimum. */
+function taskLines(facts: StartFacts): readonly Line[] {
+  return facts.tasks.map((task): Line => [
+    <PenLine key="t" aria-hidden="true" strokeWidth={2.4} />,
+    taskWords(task),
+  ]);
+}
+
 function Inside({ facts }: Readonly<{ facts: StartFacts }>): ReactNode {
   const icon = <ListChecks aria-hidden="true" strokeWidth={2.4} />;
-  const lines: readonly Line[] = [
-    facts.module === "listening"
-      ? [
-          <Headphones key="r" aria-hidden="true" strokeWidth={2.4} />,
-          recordingWords(facts.passages),
-        ]
+  const lines: readonly Line[] =
+    facts.module === "writing"
+      ? taskLines(facts)
       : [
-          <FileText key="p" aria-hidden="true" strokeWidth={2.4} />,
-          passageWords(facts.passages, facts.passageTitle),
-        ],
-    ...facts.parts.map((part): Line => [icon, partWords(part.type, part.questions)]),
-  ];
+          facts.module === "listening"
+            ? [
+                <Headphones key="r" aria-hidden="true" strokeWidth={2.4} />,
+                recordingWords(facts.passages),
+              ]
+            : [
+                <FileText key="p" aria-hidden="true" strokeWidth={2.4} />,
+                passageWords(facts.passages, facts.passageTitle),
+              ],
+          ...facts.parts.map((part): Line => [icon, partWords(part.type, part.questions)]),
+        ];
   return (
     <section className={styles["card"]} aria-labelledby="inside-title">
       <h2 id="inside-title">{START.inside}</h2>
@@ -94,6 +126,8 @@ function Before({ facts, restartsOn }: Readonly<{ facts: StartFacts; restartsOn:
   ];
   if (facts.module === "listening")
     lines.push([<Volume2 key="v" aria-hidden="true" strokeWidth={2.4} />, START.noPausing]);
+  if (facts.module === "writing")
+    lines.push([<Keyboard key="k" aria-hidden="true" strokeWidth={2.4} />, START.noPasting]);
   if (facts.decision.ok)
     lines.push([
       <Ticket key="t" aria-hidden="true" strokeWidth={2.4} />,

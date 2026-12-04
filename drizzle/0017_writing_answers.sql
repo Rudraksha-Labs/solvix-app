@@ -1,0 +1,2 @@
+ALTER TABLE "attempt_answers" DROP CONSTRAINT "attempt_answers_value";--> statement-breakpoint
+ALTER TABLE "attempt_answers" ADD CONSTRAINT "attempt_answers_value" CHECK (char_length("attempt_answers"."value") between 1 and 20000);

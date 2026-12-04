@@ -19,6 +19,7 @@ const FACTS: StartFacts = {
   passages: 1,
   questions: 3,
   passageTitle: "After dark",
+  tasks: [],
   parts: [{ type: "multiple_choice", questions: 3 }],
   decision: { ok: false, reason: "none-left", restartsAt: new Date(), offerPremium: true },
   inProgress: null,

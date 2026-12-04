@@ -14,7 +14,9 @@
  * Ticket 25: Listening. Its timer starts with "Start the recording" (`startRecording`), the place
  * in the recording only moves forward (`reportRecording`), the last part's end brings the
  * checking time, and a recording that never started can cancel the Attempt (`cancelAttempt`).
- * Writing comes with ticket 27 (`takeable`).
+ * Ticket 27: Writing. Its tasks reach the browser without their Model Answers, each task's
+ * picture by a short-lived address; each task's text is saved under the task's place in the Test
+ * (1 or 2), up to `WRITING_MAX` characters.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -50,9 +52,11 @@ export type {
   SheetPassage,
   SheetQuestion,
   SheetRecording,
+  SheetTask,
   TestSheet,
+  WritingSheet,
 } from "./sheet";
 export { startAttempt, startFacts } from "./start";
-export type { StartFacts, StartInput, StartResult } from "./start";
+export type { StartFacts, StartInput, StartResult, StartTask } from "./start";
 export { submitAttempt, submitOverdueAttempts } from "./submit";
 export type { SubmitInput, SubmitResult } from "./submit";

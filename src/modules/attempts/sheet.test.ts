@@ -1,7 +1,7 @@
 import { groupsOf, testFileSchema, type TestFile } from "@/lib/test-format";
 import { formatFolders } from "@tests/support/format-checker";
 
-import { readingSheet } from "./sheet";
+import { readingSheet, writingSheet } from "./sheet";
 
 /**
  * Ticket 19 (story 85): the sheet the browser receives carries no accepted answer, explanation,
@@ -82,5 +82,58 @@ describe("the sheet of a Reading Test", () => {
 
   it.each(READING)("$name keeps every question, in order", ({ test }) => {
     expect(sheetNumbersOf(readingSheet(test))).toEqual(numbersOf(test));
+  });
+});
+
+/** Ticket 27: a Writing Test's sheet carries each task but never its Model Answer (story 127). */
+const WRITING = [...formatFolders("examples"), ...formatFolders("templates")].flatMap((folder) => {
+  const bytes = folder.files["test.json"];
+  if (bytes === undefined) return [];
+  const parsed = testFileSchema.safeParse(JSON.parse(new TextDecoder().decode(bytes)));
+  return parsed.success && parsed.data.module === "writing"
+    ? [{ name: folder.name, test: parsed.data }]
+    : [];
+});
+
+describe("the sheet of a Writing Test", () => {
+  it("is checked on an Express Test and a Module Test", () => {
+    expect(WRITING.map(({ test }) => test.kind)).toEqual(
+      expect.arrayContaining(["express", "module"]),
+    );
+  });
+
+  it.each(WRITING)("$name carries each task but no Model Answer", ({ test }) => {
+    const sheet = writingSheet(
+      test,
+      test.writing.tasks.map(() => "https://store.example/picture?signed"),
+    );
+    const sent = JSON.stringify(sheet);
+    expect(sent).not.toContain('"modelAnswer"');
+    for (const task of test.writing.tasks) {
+      expect(sent).not.toContain(JSON.stringify(task.modelAnswer).slice(1, 60));
+    }
+    expect(sheet.tasks.map((task) => task.number)).toEqual(test.writing.tasks.map((_, i) => i + 1));
+    expect(sheet.tasks.map((task) => task.text)).toEqual(test.writing.tasks.map((t) => t.text));
+    expect(sheet.tasks.map((task) => task.minWords)).toEqual(
+      test.writing.tasks.map((t) => t.minWords),
+    );
+  });
+
+  it("gives a task's picture by its signed address only where the task has one", () => {
+    const full = WRITING.find(({ test }) => test.kind === "module");
+    if (full === undefined) throw new Error("A Writing Module example is missing.");
+    const sheet = writingSheet(full.test, ["https://store.example/a?signed", null]);
+    expect(sheet.tasks.map((task) => task.image)).toEqual(
+      full.test.writing.tasks.map((task, index) =>
+        task.image === undefined ? null : index === 0 ? "https://store.example/a?signed" : null,
+      ),
+    );
+    expect(sheet.tasks.map((task) => task.name)).toEqual(["Task 1", "Task 2"]);
+  });
+
+  it("names no task in an Express Test, which has one", () => {
+    const express = WRITING.find(({ test }) => test.kind === "express");
+    if (express === undefined) throw new Error("A Writing Express example is missing.");
+    expect(writingSheet(express.test, [null]).tasks.map((task) => task.name)).toEqual([null]);
   });
 });
