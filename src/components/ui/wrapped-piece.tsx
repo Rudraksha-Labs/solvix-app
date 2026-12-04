@@ -12,7 +12,7 @@ import styles from "./wrapped-piece.module.css";
  */
 
 /** The bow over the ribbon. */
-function Bow(): ReactNode {
+export function Bow(): ReactNode {
   return (
     <svg className={`${styles["bow"] ?? ""} hop-on-hover`} viewBox="0 0 48 36" aria-hidden="true">
       <path d="M24 18C16 4 4 4 4 12s8 12 20 6zM24 18c8-14 20-14 20-6s-8 12-20 6z" />

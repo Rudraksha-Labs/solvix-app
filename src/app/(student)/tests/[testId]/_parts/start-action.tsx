@@ -17,6 +17,8 @@ type ActionProps = {
   readonly facts: StartFacts;
   readonly confirmed: boolean;
   readonly restartsOn: string;
+  /** The Tests page as the Student left it (its Module filter). */
+  readonly back?: string;
   readonly start: Start;
 };
 
@@ -36,7 +38,7 @@ function Note({
   );
 }
 
-function Refused({ facts, restartsOn }: Readonly<ActionProps>): ReactNode {
+function Refused({ facts, restartsOn, back = "/tests" }: Readonly<ActionProps>): ReactNode {
   const { decision } = facts;
   if (decision.ok) return null;
   if (decision.reason === "not-on-tier")
@@ -55,7 +57,15 @@ function Refused({ facts, restartsOn }: Readonly<ActionProps>): ReactNode {
       icon={<TriangleAlert aria-hidden="true" strokeWidth={2.4} />}
       line={noneLeftWords(facts.kind, restartsOn)}
     >
-      <Link className={styles["link"]} href="/tests">
+      {decision.offerPremium ? (
+        <>
+          <p className={styles["more"]}>{START.morePremium}</p>
+          <Link className={styles["link"]} href="/tiers">
+            {START.seeTiers}
+          </Link>
+        </>
+      ) : null}
+      <Link className={styles["link"]} href={back}>
         {START.backToTests}
       </Link>
     </Note>

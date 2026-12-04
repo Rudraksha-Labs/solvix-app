@@ -10,7 +10,8 @@
  * the Tier a Student is on, the Monthly Allowance with extra mocks an Admin gives, may they start
  * and the use counted at the start, the entitlement copy, and the Trial's terms. Ticket 15: the
  * Tiers' names, what a Tier gives in words, and a Student's Trial as Home and Settings show it.
- * Ticket 23: the Tier a locked Result feature comes with.
+ * Ticket 23: the Tier a locked Result feature comes with. Ticket 24: what the Tests page may
+ * offer for each Test Kind (open, none left, or locked with what the Tier that has it gives).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -19,6 +20,8 @@ export type { AllowanceLine } from "./allowance";
 export { grantExtraMocks } from "./grants";
 export type { ExtraMocksGrant, ExtraMocksResult } from "./grants";
 export { monthlyAllowance } from "./monthly";
+export { mockOffers } from "./offers";
+export type { KindOffer, MockOffers } from "./offers";
 export type { MonthlyAllowance } from "./monthly";
 export { entitlementCopy, mayStart, useAllowance } from "./start";
 export type { EntitlementCopy, StartDecision, StartQuestion } from "./start";

@@ -18,6 +18,7 @@ export const START = {
   start: "Start the test",
   starting: "Starting…",
   seeTiers: "See the Tiers",
+  morePremium: "Want more now? Premium comes with more mocks every month.",
   backToTests: "Back to Tests",
   goBack: "Go back to the test",
   confirmEmail: "Confirm your email before your first test.",

@@ -1,5 +1,471 @@
-/* The Tests page, for now: its head, then a test left running (ticket 19). */
+/* The Tests page (ticket 24; design system 10.6, 10.12, 10.13 and 10.20; prototype: Tests). The
+   head and the Module filters, a test left running, then each Module's section on its soft
+   tint, its Test cards pressable pieces. Under one Module, two boxes: stacked on a phone, side
+   by side from 1000 px. */
 .tests {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-6);
+  min-width: 0;
+}
+
+.head {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.head p {
+  max-width: 56ch;
+  color: var(--ink-2);
+}
+
+/* 10.20: the Module filters, a sideways row of pills; the chosen one filled in its colour. */
+.filters {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: calc(-1 * var(--sp-3));
+  padding: var(--sp-half) var(--sp-half) var(--sp-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fbtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  margin-bottom: var(--d-3);
+  padding: 0 var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-3) 0 var(--edge);
+  font: 600 var(--fs-base) / 1 var(--body);
+  text-decoration: none;
+  transition:
+    transform var(--dur-quick) var(--ease),
+    box-shadow var(--dur-quick) var(--ease);
+}
+
+.fbtn:active {
+  box-shadow: 0 var(--hair) 0 var(--edge);
+  transform: translateY(var(--d-2));
+  transition-duration: var(--dur-press);
+}
+
+.fglyph {
+  display: inline-grid;
+  width: var(--fglyph);
+  height: var(--fglyph);
+  color: var(--m-ink);
+}
+
+.fglyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fbtn[aria-current="page"] {
+  border-color: var(--m-edge);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--hair) 0 var(--m-edge);
+  transform: translateY(var(--d-2));
+}
+
+.fbtn[aria-current="page"] .fglyph {
+  color: inherit;
+}
+
+/* 10.6: a Module's section, on its soft tint with a border of its colour. */
+.msec {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--m) 40%, var(--m-soft));
+  border-radius: var(--r-xl);
+  background: var(--m-soft);
+}
+
+.mhead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.mhead p {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.grow h2,
+.grow h3 {
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--chip-sm);
+  height: var(--chip-sm);
+  padding: var(--sp-2);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-sm);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-2) 0 var(--m-edge);
+}
+
+.chip[data-m="listening"],
+.chip[data-m="writing"] {
+  border-radius: var(--r-round);
+}
+
+.chip svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* A "Coming soon" chip: dashed and flat on its soft tint (design system 9). */
+.chip[data-soon="true"] {
+  border-style: dashed;
+  background: var(--m-soft);
+  color: var(--m-ink);
+  box-shadow: none;
+}
+
+/* "See all N Tests": a quiet link at the right of the title row, not underlined. */
+.seeall {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  margin-left: auto;
+  color: var(--m-ink);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.seeall:focus-visible {
+  text-decoration: underline;
+}
+
+.seeall svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.tgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.empty {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* 10.6: a Test card, a pressable piece. */
+.tcard {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: var(--tcard-min);
+  padding: var(--sp-4) var(--sp-10) var(--sp-4) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-3) 0 var(--edge);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-quick) var(--ease),
+    box-shadow var(--dur-quick) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  a.tcard:hover {
+    box-shadow: 0 var(--d-4) 0 var(--edge);
+    transform: translateY(calc(-1 * var(--hair)));
+  }
+}
+
+a.tcard:active {
+  box-shadow: 0 var(--hair) 0 var(--edge);
+  transform: translateY(var(--d-2));
+  transition-duration: var(--dur-press);
+}
+
+.tcard[data-later="true"] {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.chead {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.chead h3 {
+  font-size: var(--fs-2xl);
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.meta svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.go {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--m-ink);
+}
+
+.prev {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.prev b {
+  color: var(--ink);
+}
+
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--m-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.again svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+/* 10.12: tags, each a word with a mark. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font: 600 var(--fs-xs) / var(--lh-tight) var(--body);
+  white-space: nowrap;
+}
+
+.tag svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.tag[data-tag="m"] {
+  border-color: transparent;
+  background: var(--m-soft);
+  color: var(--m-ink);
+}
+
+.tag[data-tag="new"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.tag[data-tag="done"] {
+  border-color: var(--speaking-edge);
+  background: var(--speaking-soft);
+  color: var(--speaking-ink);
+}
+
+.tag[data-tag="warn"] {
+  border-color: transparent;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* 10.13: a locked card, wrapped like a present: dots, a ribbon and a bow; a link to the Tiers. */
+.tcard[data-locked="true"] {
+  padding-right: var(--wrapped-room);
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--m) 55%, var(--m-soft));
+  background-color: var(--m-soft);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--m) 24%, transparent) var(--border),
+    transparent calc(var(--border) * 1.2)
+  );
+  background-size: var(--wrapped-dots) var(--wrapped-dots);
+}
+
+.tcard[data-locked="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--sp-5);
+  bottom: 0;
+  width: var(--ribbon-w);
+  border-inline: var(--border) solid var(--m-edge);
+  background: var(--m);
+}
+
+.tcard[data-locked="true"] .meta {
+  color: var(--ink);
+}
+
+.lock {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+
+.lock b {
+  color: var(--m-ink);
+}
+
+.lock svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: var(--sp-half);
+  color: var(--m-ink);
+}
+
+/* Under one Module: two boxes, Express Mocks and Module Mocks. */
+.tgroups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.tgroup {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.tgrouph {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font: 700 var(--fs-3xl) / var(--lh-tight) var(--display);
+}
+
+.tgrouph span {
+  color: var(--ink-2);
+  font: 600 var(--fs-sm) / 1 var(--body);
+}
+
+.tgroupsub {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: var(--border) dashed var(--line);
+  font: 700 var(--fs-xl) / var(--lh-tight) var(--display);
+}
+
+/* Speaking and the Full Mock, "Coming soon". */
+.soongrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.sooncard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-4);
+  border: var(--border) dashed color-mix(in srgb, var(--m) 60%, var(--line));
+  border-radius: var(--r-lg);
+}
+
+.sooncard p {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 520px) {
+  .mhead {
+    flex-wrap: wrap;
+  }
+
+  .seeall {
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 700px) {
+  .msec {
+    padding: var(--sp-5);
+  }
+
+  .tgrid,
+  .soongrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tgroup .tgrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tcard-col)), 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .tgroups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tgroup .tgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

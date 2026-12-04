@@ -22,6 +22,10 @@ export type InProgress = {
 };
 
 /** The Modules whose test screen is built (Listening arrives with ticket 25, Writing with 27). */
+export function takeableModule(module: TestFile["module"]): boolean {
+  return module === "reading";
+}
+
 export function takeable(test: TestFile): test is ReadingTest {
   return test.module === "reading";
 }

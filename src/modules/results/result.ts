@@ -136,7 +136,10 @@ function byTypeOf(questions: readonly ResultQuestion[]): readonly TypeScore[] {
 }
 
 /** What the copy includes on this kind of mock; an Express Mock includes neither (story 120). */
-function included(done: Submitted, test: Objective): { band: boolean; explanations: boolean } {
+export function included(
+  done: Submitted,
+  test: Objective,
+): { band: boolean; explanations: boolean } {
   const isModule = test.kind === "module";
   return {
     band: isModule && done.copy.result.bandScore,

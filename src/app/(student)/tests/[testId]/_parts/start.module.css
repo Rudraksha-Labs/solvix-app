@@ -172,3 +172,9 @@
     padding: var(--sp-8);
   }
 }
+
+/* None left this month, on Basic or a Trial: how to get more (story 56). */
+.more {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}

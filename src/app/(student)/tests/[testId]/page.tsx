@@ -13,6 +13,8 @@ import { monthlyAllowance } from "@/modules/entitlements";
 
 import { currentUser } from "../../../_server/accounts";
 import { KIND_NAMES, MODULE_NAMES, plural } from "../_words/test-words";
+import { filterHref } from "../_parts/filters";
+import { filterOf } from "../_parts/view";
 import { startTest } from "./actions";
 import { StartAction as Action } from "./_parts/start-action";
 import styles from "./_parts/start.module.css";
@@ -115,17 +117,21 @@ async function pageFacts(studentId: string, testId: string) {
   return facts === null ? null : { facts, restartsOn: dayMonthWords(allowance.restartsAt) };
 }
 
-export default async function StartPage({
-  params,
-}: Readonly<{ params: Promise<{ testId: string }> }>): Promise<ReactNode> {
+type StartProps = {
+  readonly params: Promise<{ testId: string }>;
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function StartPage({ params, searchParams }: StartProps): Promise<ReactNode> {
   const user = await currentUser();
   if (user === null) notFound();
+  const back = filterHref(filterOf((await searchParams)["from"]));
   const shown = await pageFacts(user.id, (await params).testId);
   if (shown === null) notFound();
   const { facts, restartsOn } = shown;
   return (
     <div className={styles["page"]} data-m={facts.module}>
-      <Link className={styles["back"]} href="/tests">
+      <Link className={styles["back"]} href={back}>
         <ArrowLeft aria-hidden="true" strokeWidth={2.4} />
         {START.back}
       </Link>
@@ -138,6 +144,7 @@ export default async function StartPage({
             facts={facts}
             confirmed={mayStartTests(user).ok}
             restartsOn={restartsOn}
+            back={back}
             start={startTest}
           />
         </div>

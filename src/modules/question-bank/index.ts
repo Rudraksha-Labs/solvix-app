@@ -21,6 +21,8 @@
  * the Standard Test Format.
  *
  * Ticket 19: `publishedTest`, the Test a Student may start, as its start page shows it.
+ * Ticket 24: `publishedTests`, every published Test as the Tests page lists it, first published
+ * first.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -56,5 +58,7 @@ export { hideTest, publishTest } from "./states";
 export type { HideResult, PublishResult } from "./states";
 export { publishedTest, saveTestContent, startVersion, testVersion } from "./versions";
 export type { HeldVersion, SaveContentInput, SaveContentResult, StartedVersion } from "./versions";
+export { publishedTests } from "./published";
+export type { ListedTest } from "./published";
 export { NEW_TESTS_MAIL, newTestsMailJob } from "./announce";
 export type { NewTestsMailDeps, NewTestsMailRequest } from "./announce";

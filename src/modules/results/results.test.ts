@@ -11,7 +11,7 @@ import { changeSetting, STARTING_SETTINGS } from "@/modules/settings";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage } from "@tests/support/fake-storage";
 
-import { attemptResult, type ReadingResult } from "./index";
+import { attemptResult, takenTests, type ReadingResult } from "./index";
 
 /**
  * Ticket 23 (stories 118 to 126, 135, 136, 138 and 273): a Result follows the spec's table
@@ -181,12 +181,13 @@ async function taken(
   studentId: string,
   testId: string,
   answers: readonly { number: number; value: string }[],
+  from = 0,
 ): Promise<string> {
-  const started = await startAttempt(database().db, { studentId, testId, at: NOW });
+  const started = await startAttempt(database().db, { studentId, testId, at: at(from) });
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   const { attemptId } = started;
-  await saveAnswers(database().db, { studentId, attemptId, answers, at: at(1) });
-  await submitAttempt(database().db, { studentId, attemptId, at: at(4) });
+  await saveAnswers(database().db, { studentId, attemptId, answers, at: at(from + 1) });
+  await submitAttempt(database().db, { studentId, attemptId, at: at(from + 4) });
   return attemptId;
 }
 
@@ -443,5 +444,38 @@ describe("whose Result it is", () => {
       expect(
         await attemptResult(database().db, { studentId: student, attemptId: unknown }),
       ).toBeNull();
+  });
+});
+
+describe("the Tests page's Taken badges, from the Student's own Results (ticket 24)", () => {
+  it("counts each Test taken, with the last score and the best, as the Result shows them", async () => {
+    await taken(student, express, EXPRESS_ANSWERS);
+    await taken(student, express, [{ number: 1, value: "B" }], 10);
+    expect(Object.fromEntries(await takenTests(database().db, student))).toEqual({
+      [express]: {
+        times: 2,
+        last: { right: 1, total: 5, band: null },
+        best: { right: 2, total: 5, band: null },
+      },
+    });
+  });
+
+  it("shows the estimated Band Score where the Result has one", async () => {
+    await onTier(student, 1);
+    const result = await resultOf(student, await taken(student, moduleTest, MODULE_ANSWERS));
+    expect(result.band).not.toBeNull();
+    expect((await takenTests(database().db, student)).get(moduleTest)).toEqual({
+      times: 1,
+      last: { ...result.score, band: result.band },
+      best: null,
+    });
+  });
+
+  it("is never changed by another Student's Results, nor by an Attempt still running", async () => {
+    const other = await addStudent();
+    await taken(other, express, EXPRESS_ANSWERS);
+    expect((await takenTests(database().db, student)).size).toBe(0);
+    await startAttempt(database().db, { studentId: student, testId: express, at: NOW });
+    expect((await takenTests(database().db, student)).size).toBe(0);
   });
 });

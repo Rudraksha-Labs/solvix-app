@@ -35,7 +35,7 @@ async function complete(db: Executor, version: Latest): Promise<boolean> {
 }
 
 /** The newest complete version of the Test, or null when it has none. */
-async function liveVersion(db: Executor, testId: string): Promise<Latest | null> {
+export async function liveVersion(db: Executor, testId: string): Promise<Latest | null> {
   const rows = await db
     .select()
     .from(testVersions)

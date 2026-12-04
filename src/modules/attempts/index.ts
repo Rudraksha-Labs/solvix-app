@@ -9,7 +9,9 @@
  * Attempt with its sheet (never its answers), its answers and the server's clock; saving within
  * the deadline plus 30 seconds; submitting by the Student or the clock, safe twice; the sweep
  * job; and the submitted Attempt as its Result is built from (ticket 23: the version, the answers,
- * the entitlement copy and the band table copied at the start). Reading only: Listening comes with
+ * the entitlement copy and the band table copied at the start). Ticket 24: every submitted Attempt
+ * of one Student (`finishedAttempts`), and which Modules can be taken (`takeableModule`). Reading
+ * only: Listening comes with
  * ticket 25, Writing with ticket 27 (`takeable`).
  *
  * Its tables live in `tables.ts` here and are used by no other module
@@ -21,8 +23,10 @@ export { OVERDUE_ATTEMPTS, OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "./o
 export type { OverdueAttemptsDeps } from "./overdue-job";
 export { finishedAttempt } from "./finished";
 export type { FinishedAttempt } from "./finished";
+export { finishedAttempts } from "./finished-all";
+export type { SubmittedAttempt } from "./finished-all";
 export { GRACE_MS } from "./rows";
-export { attemptInProgress } from "./running";
+export { attemptInProgress, takeableModule } from "./running";
 export type { InProgress } from "./running";
 export { saveAnswers } from "./save";
 export type { AnswerInput, SaveInput, SaveResult } from "./save";
