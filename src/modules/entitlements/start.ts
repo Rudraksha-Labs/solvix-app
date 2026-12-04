@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Executor, Transaction } from "@/lib/db";
@@ -98,4 +98,12 @@ export async function useAllowance(
       .values({ studentId, kind, attemptId, at, month: nepalMonth(at) });
   }
   return decision;
+}
+
+/**
+ * Gives back the use an Attempt counted (story 108): only for an Attempt cancelled because its
+ * Listening recording could not be played before it ever started. Nothing for an unknown one.
+ */
+export async function returnAllowance(tx: Transaction, attemptId: string): Promise<void> {
+  await tx.delete(allowanceUses).where(eq(allowanceUses.attemptId, attemptId));
 }

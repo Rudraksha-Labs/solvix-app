@@ -10,9 +10,11 @@
  * the deadline plus 30 seconds; submitting by the Student or the clock, safe twice; the sweep
  * job; and the submitted Attempt as its Result is built from (ticket 23: the version, the answers,
  * the entitlement copy and the band table copied at the start). Ticket 24: every submitted Attempt
- * of one Student (`finishedAttempts`), and which Modules can be taken (`takeableModule`). Reading
- * only: Listening comes with
- * ticket 25, Writing with ticket 27 (`takeable`).
+ * of one Student (`finishedAttempts`), and which Modules can be taken (`takeableModule`).
+ * Ticket 25: Listening. Its timer starts with "Start the recording" (`startRecording`), the place
+ * in the recording only moves forward (`reportRecording`), the last part's end brings the
+ * checking time, and a recording that never started can cancel the Attempt (`cancelAttempt`).
+ * Writing comes with ticket 27 (`takeable`).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -25,12 +27,31 @@ export { finishedAttempt } from "./finished";
 export type { FinishedAttempt } from "./finished";
 export { finishedAttempts } from "./finished-all";
 export type { SubmittedAttempt } from "./finished-all";
+export { cancelAttempt, reportRecording, SOUND_CHECK_MS, startRecording } from "./listening";
+export type {
+  CancelResult,
+  RecordingPlace,
+  RecordingState,
+  ReportInput,
+  ReportResult,
+  StartRecordingResult,
+} from "./listening";
 export { GRACE_MS } from "./rows";
 export { attemptInProgress, takeableModule } from "./running";
 export type { InProgress } from "./running";
 export { saveAnswers } from "./save";
 export type { AnswerInput, SaveInput, SaveResult } from "./save";
-export type { ReadingSheet, SheetChoice, SheetGroup, SheetPassage, SheetQuestion } from "./sheet";
+export type {
+  ListeningSheet,
+  ReadingSheet,
+  SheetChoice,
+  SheetGroup,
+  SheetPart,
+  SheetPassage,
+  SheetQuestion,
+  SheetRecording,
+  TestSheet,
+} from "./sheet";
 export { startAttempt, startFacts } from "./start";
 export type { StartFacts, StartInput, StartResult } from "./start";
 export { submitAttempt, submitOverdueAttempts } from "./submit";

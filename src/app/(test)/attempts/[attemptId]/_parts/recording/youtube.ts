@@ -1,0 +1,155 @@
+import type { PartEvents, PartPlayer } from "./players";
+
+/**
+ * A Listening part on YouTube (ADR 0005): YouTube's own embedded player, from the no-cookie
+ * address, with its controls, keyboard, related videos and full screen switched off. The page
+ * puts a cover over it that takes every click, and the frame is kept out of the tab order. Only
+ * the parts of YouTube's IFrame API used here are typed. The API's script is loaded once, the
+ * first time a video part is played; the Content Security Policy allows it through the page's own
+ * script (`strict-dynamic`) and allows only YouTube's frames.
+ */
+
+export const YOUTUBE_API = "https://www.youtube.com/iframe_api";
+export const YOUTUBE_HOST = "https://www.youtube-nocookie.com";
+
+/** YouTube's player states, as its API numbers them. */
+export const YT_STATE = { ended: 0, playing: 1, paused: 2, buffering: 3 } as const;
+
+export type YouTubeVideo = {
+  playVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  getDuration: () => number;
+  setVolume: (volume: number) => void;
+  getIframe: () => HTMLIFrameElement;
+  destroy: () => void;
+};
+
+export type YouTubeOptions = {
+  readonly videoId: string;
+  readonly host: string;
+  readonly width: string;
+  readonly height: string;
+  readonly playerVars: Readonly<Record<string, number>>;
+  readonly events: {
+    readonly onReady: () => void;
+    readonly onError: () => void;
+    readonly onStateChange: (event: { readonly data: number }) => void;
+  };
+};
+
+export type YouTubeApi = {
+  readonly Player: new (element: HTMLElement, options: YouTubeOptions) => YouTubeVideo;
+};
+
+declare global {
+  interface Window {
+    YT?: YouTubeApi;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let loading: Promise<YouTubeApi> | null = null;
+
+/** YouTube's IFrame API, loading its script the first time it is needed. */
+export function youtubeApi(): Promise<YouTubeApi> {
+  const ready = window.YT;
+  if (ready !== undefined) return Promise.resolve(ready);
+  loading ??= new Promise<YouTubeApi>((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => {
+      if (window.YT === undefined) reject(new Error("YouTube's player did not load."));
+      else resolve(window.YT);
+    };
+    const script = document.createElement("script");
+    script.src = YOUTUBE_API;
+    script.async = true;
+    script.onerror = () => {
+      loading = null;
+      reject(new Error("YouTube's player did not load."));
+    };
+    document.head.append(script);
+  });
+  return loading;
+}
+
+/** No controls, no keyboard, no related videos, no full screen, no notes; inline on a phone. */
+export const PLAYER_VARS = {
+  controls: 0,
+  disablekb: 1,
+  rel: 0,
+  fs: 0,
+  iv_load_policy: 3,
+  playsinline: 1,
+} as const;
+
+type VideoState = {
+  readonly videoId: string;
+  video: YouTubeVideo | null;
+  started: boolean;
+  volume: number;
+};
+
+function onState(state: VideoState, events: PartEvents): (event: { data: number }) => void {
+  return ({ data }) => {
+    if (data === YT_STATE.ended) events.onEnded();
+    else if (data === YT_STATE.buffering) events.onWaiting(true);
+    else if (data === YT_STATE.playing) events.onWaiting(false);
+    else if (data === YT_STATE.paused && state.started) state.video?.playVideo();
+  };
+}
+
+function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: PartEvents): void {
+  const holder = document.createElement("div");
+  place.replaceChildren(holder);
+  state.video = new api.Player(holder, {
+    videoId: state.videoId,
+    host: YOUTUBE_HOST,
+    width: "100%",
+    height: "100%",
+    playerVars: PLAYER_VARS,
+    events: {
+      onReady: () => {
+        state.video?.getIframe().setAttribute("tabindex", "-1");
+        state.video?.setVolume(state.volume);
+        events.onReady();
+      },
+      onError: events.onFailed,
+      onStateChange: onState(state, events),
+    },
+  });
+}
+
+/** A YouTube video drawn into `mount`, played once from the place asked. */
+export function youtubePlayer(
+  videoId: string,
+  mount: HTMLElement | null,
+  events: PartEvents,
+): PartPlayer {
+  const state: VideoState = { videoId, video: null, started: false, volume: 100 };
+  if (mount === null) queueMicrotask(events.onFailed);
+  else
+    youtubeApi().then((api) => {
+      create(api, mount, state, events);
+    }, events.onFailed);
+  return {
+    play: (from) => {
+      state.started = true;
+      state.video?.seekTo(from, true);
+      state.video?.playVideo();
+      return Promise.resolve(state.video !== null);
+    },
+    position: () => state.video?.getCurrentTime() ?? 0,
+    duration: () => {
+      const length = state.video?.getDuration() ?? 0;
+      return length > 0 ? length : null;
+    },
+    setVolume: (volume) => {
+      state.volume = volume;
+      state.video?.setVolume(volume);
+    },
+    destroy: () => {
+      state.video?.destroy();
+      state.video = null;
+    },
+  };
+}

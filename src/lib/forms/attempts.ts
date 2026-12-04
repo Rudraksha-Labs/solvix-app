@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * What a Student's pages send while taking a test (ticket 19; spec, Taking a test): the Test to
- * start, the Attempt, and answers to save. Checked on the server; never trusted. Safe to import
+ * start, the Attempt, answers to save, and where a Listening recording is (ticket 25). Checked on the server; never trusted. Safe to import
  * in the browser.
  */
 
@@ -39,6 +39,28 @@ export const saveAnswersInput = z.strictObject({
 });
 
 export type SaveAnswersInput = z.input<typeof saveAnswersInput>;
+
+/** The most parts a Listening Test has (a Module Mock has four), with room to spare. */
+export const RECORDING_PARTS_MAX = 10;
+/** The furthest second a place in one part may name: four hours, far beyond any recording. */
+export const RECORDING_SECONDS_MAX = 4 * 60 * 60;
+
+/**
+ * Where a Listening recording is (ticket 25; story 103): its part (from 0), the second reached,
+ * and whether that part has just ended.
+ */
+export const recordingInput = z.strictObject({
+  attemptId: z.uuid(),
+  part: z
+    .number()
+    .int()
+    .min(0)
+    .max(RECORDING_PARTS_MAX - 1),
+  seconds: z.number().min(0).max(RECORDING_SECONDS_MAX),
+  ended: z.boolean(),
+});
+
+export type RecordingInput = z.input<typeof recordingInput>;
 
 export const testPageParams = z.strictObject({ testId: z.uuid() });
 export const attemptPageParams = z.strictObject({ attemptId: z.uuid() });

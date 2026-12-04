@@ -24,6 +24,10 @@
  * Ticket 24: `publishedTests`, every published Test as the Tests page lists it, first published
  * first.
  *
+ * Ticket 25: `versionFile`, the kept file a version's Listening recording names (for the
+ * Attempts module to sign a short-lived address), and `unstartVersion`, uncounting the start of
+ * an Attempt cancelled because its recording could not be played.
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
@@ -56,7 +60,14 @@ export type { ChangeInput } from "./changes";
 export { exportTest } from "./export";
 export { hideTest, publishTest } from "./states";
 export type { HideResult, PublishResult } from "./states";
-export { publishedTest, saveTestContent, startVersion, testVersion } from "./versions";
+export {
+  publishedTest,
+  saveTestContent,
+  startVersion,
+  testVersion,
+  unstartVersion,
+  versionFile,
+} from "./versions";
 export type { HeldVersion, SaveContentInput, SaveContentResult, StartedVersion } from "./versions";
 export { publishedTests } from "./published";
 export type { ListedTest } from "./published";

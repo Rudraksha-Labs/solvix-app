@@ -37,6 +37,36 @@ describe("the timer", () => {
     expect(screen.getByRole("timer")).toHaveTextContent("8:59");
   });
 
+  it("is held at the Test's length until a Listening recording starts, then counts (ticket 25)", () => {
+    const onZero = vi.fn();
+    const { rerender } = render(
+      <Timer
+        deadline={SERVER_NOW}
+        serverNow={SERVER_NOW - 5 * MINUTE}
+        minutes={5}
+        onZero={onZero}
+        held
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(10 * MINUTE);
+    });
+    expect(screen.getByRole("timer")).toHaveTextContent("5:00");
+    expect(onZero).not.toHaveBeenCalled();
+    rerender(
+      <Timer
+        deadline={SERVER_NOW + 5 * MINUTE}
+        serverNow={SERVER_NOW}
+        minutes={5}
+        onZero={onZero}
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(61 * 1000);
+    });
+    expect(screen.getByRole("timer")).toHaveTextContent("3:59");
+  });
+
   it("warns in the last five minutes and the last minute, in words", () => {
     render(
       <Timer

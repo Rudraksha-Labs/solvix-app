@@ -1,8 +1,17 @@
 "use server";
 
-import { attemptInput, saveAnswersInput } from "@/lib/forms/attempts";
+import { attemptInput, recordingInput, saveAnswersInput } from "@/lib/forms/attempts";
 import { getDatabase } from "@/lib/db";
-import { saveAnswers, submitAttempt, type SubmitResult } from "@/modules/attempts";
+import {
+  cancelAttempt,
+  reportRecording,
+  saveAnswers,
+  startRecording,
+  submitAttempt,
+  type CancelResult,
+  type RecordingPlace,
+  type SubmitResult,
+} from "@/modules/attempts";
 
 import { defineStudentAction } from "../../../_server/student";
 
@@ -11,6 +20,11 @@ import { defineStudentAction } from "../../../_server/student";
  * origin, a strict schema, a logged-in Student) on the Student's own Attempt only: anyone else's
  * is "not found". Each save answers the deadline and the server's time, so the countdown follows
  * the server's clock (ADR 0004). Answers never appear in a log line.
+ *
+ * Listening (ticket 25; stories 98, 103, 104 and 108): starting the recording starts the timer;
+ * the place in the recording is reported every few seconds and answered with the place kept, the
+ * deadline and the server's time; a recording that could not be played before it ever started
+ * cancels the Attempt and gives the allowance back.
  */
 
 export type SaveShown =
@@ -51,6 +65,79 @@ export const submitMyAttempt = defineStudentAction<typeof attemptInput, SubmitRe
     logger.info("attempt submitted", {
       attemptId: input.attemptId,
       outcome: result.ok ? "submitted" : result.reason,
+    });
+    return result;
+  },
+);
+
+export type ClockShown =
+  | { readonly ok: true; readonly deadline: number; readonly now: number }
+  | { readonly ok: false; readonly reason: "not_found" | "closed" };
+
+export const startMyRecording = defineStudentAction<typeof attemptInput, ClockShown>(
+  attemptInput,
+  NOT_FOUND,
+  async (input, { student, logger }): Promise<ClockShown> => {
+    const result = await startRecording(getDatabase(), {
+      studentId: student.id,
+      attemptId: input.attemptId,
+      at: new Date(),
+    });
+    logger.info("recording started", {
+      attemptId: input.attemptId,
+      outcome: result.ok ? "started" : result.reason,
+    });
+    if (!result.ok) return result;
+    return { ok: true, deadline: result.deadline.getTime(), now: result.now.getTime() };
+  },
+);
+
+export type PlaceShown =
+  | {
+      readonly ok: true;
+      readonly place: RecordingPlace;
+      readonly deadline: number;
+      readonly now: number;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: "not_found" | "closed" | "not_started" | "unknown_part";
+    };
+
+export const reportMyRecording = defineStudentAction<typeof recordingInput, PlaceShown>(
+  recordingInput,
+  NOT_FOUND,
+  async (input, { student, logger }): Promise<PlaceShown> => {
+    const result = await reportRecording(getDatabase(), {
+      studentId: student.id,
+      ...input,
+      at: new Date(),
+    });
+    logger.debug("recording place", {
+      attemptId: input.attemptId,
+      part: input.part,
+      ended: input.ended,
+      outcome: result.ok ? "kept" : result.reason,
+    });
+    if (!result.ok) return result;
+    const { place, deadline, now } = result;
+    return { ok: true, place, deadline: deadline.getTime(), now: now.getTime() };
+  },
+);
+
+export const cancelMyAttempt = defineStudentAction<typeof attemptInput, CancelResult>(
+  attemptInput,
+  NOT_FOUND,
+  async (input, { student, logger }) => {
+    const result = await cancelAttempt(getDatabase(), {
+      studentId: student.id,
+      attemptId: input.attemptId,
+      at: new Date(),
+    });
+    logger.info("attempt cancelled", {
+      attemptId: input.attemptId,
+      why: "recording could not be played",
+      outcome: result.ok ? "cancelled" : result.reason,
     });
     return result;
   },

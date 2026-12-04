@@ -1,4 +1,9 @@
-import { QUESTION_TYPE_NAMES, type QuestionType, type TestKind } from "@/lib/test-format";
+import {
+  QUESTION_TYPE_NAMES,
+  type TestModule,
+  type QuestionType,
+  type TestKind,
+} from "@/lib/test-format";
 
 import { KIND_PLURALS, plural } from "../../_words/test-words";
 
@@ -24,6 +29,7 @@ export const START = {
   confirmEmail: "Confirm your email before your first test.",
   enterCode: "Enter the code",
   failed: "The test did not start. Check your connection and try again.",
+  noPausing: "The recording cannot be paused, rewound or skipped.",
 } as const;
 
 /** The big button: "Start the 60-minute timer". */
@@ -37,6 +43,16 @@ export function passageWords(count: number, title: string | null): string {
   return title === null ? head : `${head}: “${title}”`;
 }
 
+/**
+ * A Listening Test's recordings (ticket 25; prototype: Start page): "One recording, played once.
+ * A sound check comes first." or, for a Module Mock, "4 parts, each played once. …".
+ */
+export function recordingWords(parts: number): string {
+  const head =
+    parts === 1 ? "One recording, played once." : `${String(parts)} parts, each played once.`;
+  return `${head} A sound check comes first.`;
+}
+
 /** "Multiple Choice: 3 questions". */
 export function partWords(type: QuestionType, questions: number): string {
   return `${QUESTION_TYPE_NAMES[type]}: ${plural(questions, "question", "questions")}`;
@@ -47,9 +63,21 @@ export function allowanceWords(kind: TestKind, left: number, restartsOn: string)
   return `Uses 1 of this month's ${KIND_PLURALS[kind]}. You have ${String(left)} left; the count starts again on ${restartsOn}.`;
 }
 
-/** The confirmation's one paragraph (decision 127): the length, no pausing, and the allowance. */
-export function askWords(minutes: number, kind: TestKind, left: number): string {
-  return `The ${String(minutes)}-minute timer starts as soon as the test opens and cannot be paused. It uses 1 of this month's ${KIND_PLURALS[kind]} (${String(left)} left).`;
+/**
+ * The confirmation's one paragraph (decision 127): the length, no pausing, and the allowance. A
+ * Listening timer starts with its recording, after the sound check (ticket 25).
+ */
+export function askWords(
+  minutes: number,
+  kind: TestKind,
+  left: number,
+  module?: TestModule,
+): string {
+  const when =
+    module === "listening"
+      ? "starts with the recording, after a sound check,"
+      : "starts as soon as the test opens";
+  return `The ${String(minutes)}-minute timer ${when} and cannot be paused. It uses 1 of this month's ${KIND_PLURALS[kind]} (${String(left)} left).`;
 }
 
 /** Why it cannot start: the Tier does not include it. */

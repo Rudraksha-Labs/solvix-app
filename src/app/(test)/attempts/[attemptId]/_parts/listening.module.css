@@ -1,0 +1,222 @@
+/* The Listening screen (ticket 25; design system 10.10 `.player`; prototype: Listening test). The
+   player sits above the questions, on the Module's soft colour, and stays in place while the
+   questions scroll under it, so a phone shows both. Nothing here moves (11.4): the three bars
+   beside "playing" stand still and the track only follows the recording. */
+.body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.player {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: var(--border) solid color-mix(in srgb, var(--m) 45%, var(--m-soft));
+  background: var(--m-soft);
+  color: var(--ink);
+}
+
+.in {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  max-width: var(--player-max);
+  margin: 0 auto;
+}
+
+.player h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font: 600 var(--fs-lg) / var(--lh-tight) var(--display);
+}
+
+.player h2 svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.player p {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.acts svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.status:empty {
+  display: none;
+}
+
+.status {
+  color: var(--ink-2);
+}
+
+/* 10.10: three still bars beside "playing", in the Module's edge colour. */
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--sp-half);
+  height: var(--bars-h);
+}
+
+.bars i {
+  width: var(--sp-1);
+  border-radius: var(--r-xs);
+  background: var(--m-edge);
+}
+
+.bars i:nth-child(1) {
+  height: 45%;
+}
+
+.bars i:nth-child(2) {
+  height: 100%;
+}
+
+.bars i:nth-child(3) {
+  height: 70%;
+}
+
+/* 10.10: a 16 px track with the Module's edge, filled in the Module's colour. */
+.track {
+  height: var(--track-h);
+  overflow: hidden;
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+}
+
+.track i {
+  display: block;
+  width: var(--w, 0%);
+  height: 100%;
+  background: var(--m);
+}
+
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Waiting for the connection: an icon and words, never colour alone (DS-4). */
+.waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-xs);
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+
+.waiting svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--warn);
+}
+
+.volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.volume span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.volume svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.volume input {
+  width: 100%;
+  min-height: var(--target);
+  accent-color: var(--listening-edge);
+}
+
+.broken h2 svg {
+  color: var(--warn);
+}
+
+.broken {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* A video part's box: YouTube's player under a cover that takes every click (ADR 0005). It is
+   shown only while its part plays; until then it is drawn out of sight so it can load. */
+.video {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  width: var(--video-w);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.video[data-on] {
+  position: relative;
+  opacity: 1;
+}
+
+.frameSpot,
+.frameSpot > * {
+  width: 100%;
+  height: 100%;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.questions {
+  border-left: 0;
+}
+
+@media (min-width: 760px) {
+  .player {
+    padding: var(--sp-4) var(--sp-6);
+  }
+
+  .in {
+    gap: var(--sp-3);
+  }
+}
+
+/* A part's name above its questions in a Module Mock: "Part 2". */
+.partName {
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--border) solid var(--line);
+  font: 600 var(--fs-xl) / var(--lh-tight) var(--display);
+  color: var(--m-ink);
+}

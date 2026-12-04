@@ -485,7 +485,8 @@ describe("what the browser receives (story 85)", () => {
   it("has the passage and questions, and never an answer, explanation, reason or source", async () => {
     const attemptId = await started(student, await published());
     const open = await openAttempt(database().db, { studentId: student, attemptId, at: NOW });
-    if (open?.state !== "running") throw new Error("not running");
+    if (open?.state !== "running" || open.sheet.module !== "reading")
+      throw new Error("not a running Reading Attempt");
     const sent = JSON.stringify(open);
     expect(sent).toContain("Night markets open after dark");
     expect(sent).toContain("Secret option text");
@@ -509,7 +510,8 @@ describe("gap questions (ticket 21, stories 92, 93, 125 and 126)", () => {
   it("sends the sentences, the summary and the word limits, and never an accepted answer", async () => {
     const attemptId = await started(student, await published(STREETS));
     const open = await openAttempt(database().db, { studentId: student, attemptId, at: NOW });
-    if (open?.state !== "running") throw new Error("not running");
+    if (open?.state !== "running" || open.sheet.module !== "reading")
+      throw new Error("not a running Reading Attempt");
     const sent = JSON.stringify(open);
     for (const hidden of ["SECRET", '"source"', '"explanation"'])
       expect(sent).not.toContain(hidden);
@@ -563,7 +565,8 @@ describe("Matching Headings (ticket 22, story 94)", () => {
   it("sends the headings and each question's paragraph, and never an answer", async () => {
     const attemptId = await started(student, await published(BICYCLE));
     const open = await openAttempt(database().db, { studentId: student, attemptId, at: NOW });
-    if (open?.state !== "running") throw new Error("not running");
+    if (open?.state !== "running" || open.sheet.module !== "reading")
+      throw new Error("not a running Reading Attempt");
     const sent = JSON.stringify(open);
     for (const hidden of ["SECRET", '"source"', '"explanation"'])
       expect(sent).not.toContain(hidden);

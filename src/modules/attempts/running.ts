@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import type { Executor } from "@/lib/db";
-import type { ReadingTest, TestFile } from "@/lib/test-format";
+import type { ListeningTest, ReadingTest, TestFile } from "@/lib/test-format";
 import { testVersion } from "@/modules/question-bank";
 
 import { pastGrace, type AttemptRow } from "./rows";
@@ -21,13 +21,13 @@ export type InProgress = {
   readonly deadline: Date;
 };
 
-/** The Modules whose test screen is built (Listening arrives with ticket 25, Writing with 27). */
+/** The Modules whose test screen is built: Reading, and Listening (ticket 25); Writing with 27. */
 export function takeableModule(module: TestFile["module"]): boolean {
-  return module === "reading";
+  return module === "reading" || module === "listening";
 }
 
-export function takeable(test: TestFile): test is ReadingTest {
-  return test.module === "reading";
+export function takeable(test: TestFile): test is ReadingTest | ListeningTest {
+  return takeableModule(test.module);
 }
 
 /** The version an Attempt was taken on; every Attempt has one, never deleted once taken. */

@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, ListChecks, Pause, Ticket } from "lucide-react";
+import { ArrowLeft, FileText, Headphones, ListChecks, Pause, Ticket, Volume2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,7 +18,7 @@ import { filterOf } from "../_parts/view";
 import { startTest } from "./actions";
 import { StartAction as Action } from "./_parts/start-action";
 import styles from "./_parts/start.module.css";
-import { allowanceWords, partWords, passageWords, START } from "./_parts/words";
+import { allowanceWords, partWords, passageWords, recordingWords, START } from "./_parts/words";
 
 export const metadata: Metadata = { title: "Start a test · Solvix" };
 
@@ -64,10 +64,15 @@ function Hero({ facts }: Readonly<{ facts: StartFacts }>): ReactNode {
 function Inside({ facts }: Readonly<{ facts: StartFacts }>): ReactNode {
   const icon = <ListChecks aria-hidden="true" strokeWidth={2.4} />;
   const lines: readonly Line[] = [
-    [
-      <FileText key="p" aria-hidden="true" strokeWidth={2.4} />,
-      passageWords(facts.passages, facts.passageTitle),
-    ],
+    facts.module === "listening"
+      ? [
+          <Headphones key="r" aria-hidden="true" strokeWidth={2.4} />,
+          recordingWords(facts.passages),
+        ]
+      : [
+          <FileText key="p" aria-hidden="true" strokeWidth={2.4} />,
+          passageWords(facts.passages, facts.passageTitle),
+        ],
     ...facts.parts.map((part): Line => [icon, partWords(part.type, part.questions)]),
   ];
   return (
@@ -87,6 +92,8 @@ function Before({ facts, restartsOn }: Readonly<{ facts: StartFacts; restartsOn:
       </>,
     ],
   ];
+  if (facts.module === "listening")
+    lines.push([<Volume2 key="v" aria-hidden="true" strokeWidth={2.4} />, START.noPausing]);
   if (facts.decision.ok)
     lines.push([
       <Ticket key="t" aria-hidden="true" strokeWidth={2.4} />,

@@ -57,7 +57,7 @@ function submittedOf(
 ): SubmittedAttempt {
   return {
     ...{ state: "submitted", attemptId: row.id, testId: row.testId, test, answers },
-    ...{ module: test.module, kind: test.kind, startedAt: row.startedAt },
+    ...{ module: test.module, kind: test.kind, startedAt: row.recordingStartedAt ?? row.startedAt },
     submittedAt: row.submittedAt ?? row.deadline,
     submittedBy: submittedBy.parse(row.submittedBy),
     copy: entitlementCopy.parse(row.entitlement),

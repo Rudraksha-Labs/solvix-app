@@ -355,6 +355,12 @@
   --chip-sm: 3rem;
   --fglyph: 1.125rem;
   --tcard-col: 17.5rem;
+  /* the Listening player (10.10 `.player`; ticket 25): its column, the 16 px progress track, a
+     video part's box (YouTube asks for at least 200 px) and the still bars beside "playing" */
+  --player-max: 42.5rem;
+  --track-h: 1rem;
+  --video-w: 15rem;
+  --bars-h: 1.125rem;
   /* room under a page for the phone's bottom bar (12.2, a large clearance) */
   --bottom-room: 6.875rem;
   --toast-max: 35rem;

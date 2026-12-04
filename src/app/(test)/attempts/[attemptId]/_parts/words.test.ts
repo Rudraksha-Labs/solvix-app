@@ -1,4 +1,17 @@
-import { answeredWords, groupHeading, unanswered, unansweredWords } from "./words";
+import { LISTENING_SHEET } from "@tests/support/listening";
+
+import {
+  answeredWords,
+  checkingWords,
+  groupHeading,
+  minutesAndSeconds,
+  partName,
+  placeWords,
+  playingWords,
+  sheetNumbers,
+  unanswered,
+  unansweredWords,
+} from "./words";
 
 describe("the running test's words", () => {
   it.each([
@@ -24,5 +37,29 @@ describe("the running test's words", () => {
 
   it("counts the answered ones", () => {
     expect(answeredWords(3, 40)).toBe("3 of 40 answered");
+  });
+});
+
+describe("the Listening screen's words (ticket 25)", () => {
+  it.each([
+    [0, "0:00"],
+    [42.9, "0:42"],
+    [348, "5:48"],
+    [-3, "0:00"],
+  ])("writes %d seconds as %s", (seconds, words) => {
+    expect(minutesAndSeconds(seconds)).toBe(words);
+  });
+
+  it("says how far through, its part, and the checking time", () => {
+    expect(placeWords(42, 348)).toBe("0:42 of 5:48");
+    expect(placeWords(42, null)).toBe("0:42");
+    expect(partName(1)).toBe("Part 2");
+    expect(playingWords(0, 1)).toBe("The recording is playing");
+    expect(playingWords(1, 4)).toBe("The recording is playing · Part 2 of 4");
+    expect(checkingWords("1:30")).toBe("Check your answers. The test submits itself in 1:30.");
+  });
+
+  it("numbers every part's questions in order", () => {
+    expect(sheetNumbers(LISTENING_SHEET)).toEqual([1, 2]);
   });
 });

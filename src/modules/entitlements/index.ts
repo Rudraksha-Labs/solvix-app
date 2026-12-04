@@ -12,6 +12,7 @@
  * Tiers' names, what a Tier gives in words, and a Student's Trial as Home and Settings show it.
  * Ticket 23: the Tier a locked Result feature comes with. Ticket 24: what the Tests page may
  * offer for each Test Kind (open, none left, or locked with what the Tier that has it gives).
+ * Ticket 25: giving back the use of an Attempt cancelled before its recording could start.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -23,7 +24,7 @@ export { monthlyAllowance } from "./monthly";
 export { mockOffers } from "./offers";
 export type { KindOffer, MockOffers } from "./offers";
 export type { MonthlyAllowance } from "./monthly";
-export { entitlementCopy, mayStart, useAllowance } from "./start";
+export { entitlementCopy, mayStart, returnAllowance, useAllowance } from "./start";
 export type { EntitlementCopy, StartDecision, StartQuestion } from "./start";
 export { resultFeatureComesWith, studentTier, tierNames, trialTerms } from "./tier";
 export { tierGives, trialView } from "./trial";

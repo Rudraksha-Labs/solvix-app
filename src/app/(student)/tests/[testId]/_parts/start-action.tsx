@@ -100,6 +100,7 @@ export function StartAction(props: Readonly<ActionProps>): ReactNode {
         testId={facts.testId}
         minutes={facts.minutes}
         kind={facts.kind}
+        module={facts.module}
         left={facts.decision.left}
         start={props.start}
       />

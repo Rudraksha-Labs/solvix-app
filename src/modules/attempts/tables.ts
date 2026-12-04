@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -47,6 +48,16 @@ export const attempts = pgTable(
      * Score on a Module Mock (ticket 23), so a later change to the Setting never changes a Result.
      */
     bandTable: jsonb("band_table"),
+    /**
+     * Listening (ticket 25; ADR 0005): when the Student pressed "Start the recording", which is
+     * when the timer starts; null before, and for every other Module.
+     */
+    recordingStartedAt: timestamp("recording_started_at", { withTimezone: true }),
+    /** The furthest place in the recording reported so far: its part (from 0) and second. */
+    recordingPart: integer("recording_part"),
+    recordingSeconds: doublePrecision("recording_seconds"),
+    /** When the last part ended; the checking time runs from here. */
+    recordingEndedAt: timestamp("recording_ended_at", { withTimezone: true }),
   },
   (table) => [
     // A Student has at most one Attempt in progress (story 80; ADR 0004).
@@ -64,6 +75,10 @@ export const attempts = pgTable(
       sql`(${table.submittedAt} is null) = (${table.submittedBy} is null)`,
     ),
     check("attempts_submitted_by", sql`${table.submittedBy} in ('student', 'clock')`),
+    check(
+      "attempts_recording_place",
+      sql`(${table.recordingPart} is null) = (${table.recordingSeconds} is null) and coalesce(${table.recordingPart}, 0) >= 0 and coalesce(${table.recordingSeconds}, 0) >= 0`,
+    ),
   ],
 );
 

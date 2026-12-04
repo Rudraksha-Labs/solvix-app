@@ -376,6 +376,51 @@ describe("a Module Mock on Max (stories 123 and 124)", () => {
   });
 });
 
+describe("a Listening Module Mock (ticket 25)", () => {
+  /** Four parts on YouTube, ten Multiple Choice questions each, heard at a time in the recording. */
+  const LISTENING_TEST = {
+    format: 2,
+    module: "listening",
+    kind: "module",
+    title: "Listening in full",
+    minutes: 40,
+    listening: {
+      checkMinutes: 2,
+      parts: [0, 1, 2, 3].map((part) => ({
+        recording: { youtube: `video${String(part)}abcde` },
+        groups: [
+          {
+            type: "multiple_choice",
+            instruction: "Choose the correct letter, A, B or C.",
+            questions: range(part * 10 + 1, part * 10 + 10).map((number) => ({
+              ...choice(number),
+              source: "1:42",
+            })),
+          },
+        ],
+      })),
+    },
+  };
+
+  it("uses the Listening band table, and says where each answer is heard on Max", async () => {
+    const testId = await publish(LISTENING_TEST);
+    await onTier(student, 2);
+    const answers = range(1, 40).map((number) => ({ number, value: number <= 26 ? "B" : "C" }));
+    const result = await resultOf(student, await taken(student, testId, answers));
+    // 26 correct: 6.5 in the starting Listening table (6.0 in Reading's).
+    expect(result).toMatchObject({
+      module: "listening",
+      score: { right: 26, total: 40 },
+      band: 6.5,
+      explanations: true,
+    });
+    expect(result.questions[0]?.explanation).toEqual({
+      text: "The passage calls it a market town.",
+      source: "1:42",
+    });
+  });
+});
+
 describe("a Result stays as it was earned (story 138)", () => {
   /** No Band Score or explanations on Max any more, and 24 correct needed for 6.0. */
   async function changeTheSettings(): Promise<void> {

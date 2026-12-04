@@ -106,6 +106,8 @@ export type RunningTest = {
   readonly finishing: Finishing;
   readonly answer: (number: number, value: string) => void;
   readonly finish: (why: "submitting" | "time-up") => Promise<void>;
+  /** A new clock from the server outside a save (a Listening recording's start or end). */
+  readonly heardClock: (clock: Clock) => void;
 };
 
 /** Finishing, by Submit or at zero: every answer saved, then submitted, then on to the list. */
@@ -132,5 +134,11 @@ export function useAttempt(
   const [clock, setClock] = useState<Clock>({ deadline: start.deadline, now: start.now });
   const saving = useSaver(start, save, { onClock: setClock });
   const ending = useFinish(saving.saver, submit, start.attemptId);
-  return { state: saving.state, clock, answer: saving.saver.answer, ...ending };
+  return {
+    state: saving.state,
+    clock,
+    answer: saving.saver.answer,
+    heardClock: setClock,
+    ...ending,
+  };
 }

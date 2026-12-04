@@ -8,6 +8,7 @@ import {
   groupsOf,
   questionCount,
   sectionCount,
+  type ListeningTest,
   type QuestionType,
   type ReadingTest,
 } from "@/lib/test-format";
@@ -20,6 +21,7 @@ import {
 import { publishedTest, startVersion, type StartedVersion } from "@/modules/question-bank";
 import { readSetting } from "@/modules/settings";
 
+import { SOUND_CHECK_MS } from "./listening";
 import { attemptInProgress, runningRow, takeable, type InProgress } from "./running";
 import { attempts } from "./tables";
 
@@ -39,9 +41,10 @@ export type StartInput = {
 export type StartFacts = {
   readonly testId: string;
   readonly title: string;
-  readonly module: ReadingTest["module"];
+  readonly module: (ReadingTest | ListeningTest)["module"];
   readonly kind: ReadingTest["kind"];
   readonly minutes: number;
+  /** How many passages, or a Listening Test's parts. */
   readonly passages: number;
   readonly questions: number;
   /** The first passage's title, as the start page names it. */
@@ -69,7 +72,7 @@ export async function startFacts(db: Database, input: StartInput): Promise<Start
     minutes: test.minutes,
     passages: sectionCount(test),
     questions: questionCount(test),
-    passageTitle: test.reading.passages[0]?.title ?? null,
+    passageTitle: test.module === "reading" ? (test.reading.passages[0]?.title ?? null) : null,
     parts: groupsOf(test).map((group) => ({ type: group.type, questions: group.questions.length })),
     decision,
     inProgress,
@@ -110,6 +113,15 @@ async function bandTableFor(tx: Transaction, started: NewAttempt): Promise<BandT
   return tables[module];
 }
 
+/**
+ * The deadline at the start: the length from now (ADR 0004). A Listening timer starts with its
+ * recording (ticket 25), so until then the Attempt waits at most for the sound check.
+ */
+function firstDeadline(module: string, at: Date, seconds: number): Date {
+  const wait = module === "listening" ? SOUND_CHECK_MS : seconds * 1000;
+  return new Date(at.getTime() + wait);
+}
+
 /** Record the start, the length and the deadline, worked out from those two only (ADR 0004). */
 async function recordStart(tx: Transaction, started: NewAttempt): Promise<void> {
   const { test } = started.version;
@@ -124,7 +136,7 @@ async function recordStart(tx: Transaction, started: NewAttempt): Promise<void> 
     kind: test.kind,
     startedAt: started.at,
     seconds,
-    deadline: new Date(started.at.getTime() + seconds * 1000),
+    deadline: firstDeadline(test.module, started.at, seconds),
     entitlement: started.copy,
     bandTable,
   });

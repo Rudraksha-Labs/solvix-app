@@ -1,4 +1,4 @@
-import type { QuestionGroup, QuestionType, ReadingTest } from "@/lib/test-format";
+import type { ListeningTest, QuestionGroup, QuestionType, ReadingTest } from "@/lib/test-format";
 
 /**
  * The Test as the browser receives it during an Attempt (story 85; spec, Taking a test): built
@@ -7,6 +7,9 @@ import type { QuestionGroup, QuestionType, ReadingTest } from "@/lib/test-format
  * Release 1 Question Types' fields are carried: a Test using a later one is never published.
  * A Matching Headings question names the paragraph it is about (ticket 22): its own prompt already
  * says it ("Paragraph C"), so it gives nothing away, and the screen uses it to find the paragraph.
+ * A Listening part carries its recording (ticket 25): an audio file by a short-lived address the
+ * Attempts module signs, or a YouTube video id; never the time in the recording where an answer
+ * is heard.
  */
 
 export type SheetChoice = { readonly id: string; readonly text: string };
@@ -42,6 +45,25 @@ export type ReadingSheet = {
   readonly module: "reading";
   readonly passages: readonly SheetPassage[];
 };
+
+/** A part's recording: an audio file's short-lived address (null when it cannot be had), or a video. */
+export type SheetRecording =
+  | { readonly kind: "audio"; readonly url: string | null }
+  | { readonly kind: "youtube"; readonly videoId: string };
+
+export type SheetPart = {
+  readonly recording: SheetRecording;
+  readonly groups: readonly SheetGroup[];
+};
+
+export type ListeningSheet = {
+  readonly module: "listening";
+  /** The time to check answers after the last part, in minutes. */
+  readonly checkMinutes: number;
+  readonly parts: readonly SheetPart[];
+};
+
+export type TestSheet = ReadingSheet | ListeningSheet;
 
 type ChoiceLike = { readonly id: string; readonly text?: string | undefined };
 
@@ -92,6 +114,27 @@ export function readingSheet(test: ReadingTest): ReadingSheet {
         text: item.text,
       })),
       groups: passage.groups.map(sheetGroup),
+    })),
+  };
+}
+
+/**
+ * A Listening Test as the browser may see it while the Attempt runs, with each audio part's
+ * address as signed for this Attempt (in the parts' order; null where there is none).
+ */
+export function listeningSheet(
+  test: ListeningTest,
+  addresses: readonly (string | null)[],
+): ListeningSheet {
+  return {
+    module: "listening",
+    checkMinutes: test.listening.checkMinutes,
+    parts: test.listening.parts.map((part, index) => ({
+      recording:
+        part.recording.youtube === undefined
+          ? { kind: "audio", url: addresses[index] ?? null }
+          : { kind: "youtube", videoId: part.recording.youtube },
+      groups: part.groups.map(sheetGroup),
     })),
   };
 }

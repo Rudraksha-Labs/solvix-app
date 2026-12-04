@@ -50,7 +50,7 @@ export async function finishedAttempt(
     module: test.module,
     kind: test.kind,
     test,
-    startedAt: row.startedAt,
+    startedAt: row.recordingStartedAt ?? row.startedAt,
     submittedAt: row.submittedAt,
     submittedBy: submittedBy.parse(row.submittedBy),
     answers: await answersOf(db, row.id),

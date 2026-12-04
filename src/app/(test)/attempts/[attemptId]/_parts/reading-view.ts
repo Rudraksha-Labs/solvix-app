@@ -37,7 +37,7 @@ export function passageOfEach(sheet: ReadingSheet): ReadonlyMap<number, number> 
 }
 
 /** The question in view, with its answer part focused, once the screen shows it. */
-function useScrollTo(target: { readonly number: number } | null): void {
+export function useScrollTo(target: { readonly number: number } | null): void {
   useEffect(() => {
     if (target === null) return;
     const question = document.getElementById(questionIdOf(target.number));

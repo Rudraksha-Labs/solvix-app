@@ -7,7 +7,7 @@ import { checkTest, publishProblems, testFileSchema, type TestFile } from "@/lib
 import { lockedTest, record, type ChangeInput } from "./changes";
 import { latestVersions, mediaNames, type Latest } from "./reads";
 import { addVersion } from "./save";
-import { tests, testVersions } from "./tables";
+import { testMedia, tests, testVersions } from "./tables";
 
 /**
  * Test Versions (story 228; spec, Data): a version once taken is never changed, so every Result
@@ -68,6 +68,30 @@ export async function startVersion(db: Executor, testId: string): Promise<Starte
     .set({ timesTaken: sql`${testVersions.timesTaken} + 1` })
     .where(eq(testVersions.id, live.versionId));
   return { versionId: live.versionId, test: live.test };
+}
+
+/**
+ * Uncounts a start (story 108): the Attempts module cancelled an Attempt whose Listening
+ * recording could not be played before it ever started.
+ */
+export async function unstartVersion(db: Executor, versionId: string): Promise<void> {
+  await db
+    .update(testVersions)
+    .set({ timesTaken: sql`greatest(${testVersions.timesTaken} - 1, 0)` })
+    .where(eq(testVersions.id, versionId));
+}
+
+/** The kept file a version names under this name (a Listening recording); null when it has none. */
+export async function versionFile(
+  db: Executor,
+  versionId: string,
+  name: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ fileId: testMedia.fileId })
+    .from(testMedia)
+    .where(and(eq(testMedia.versionId, versionId), eq(testMedia.name, name)));
+  return row?.fileId ?? null;
 }
 
 /**

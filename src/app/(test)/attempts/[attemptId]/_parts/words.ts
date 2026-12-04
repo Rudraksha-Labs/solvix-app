@@ -1,5 +1,5 @@
 import { QUESTION_TYPE_NAMES, type QuestionType } from "@/lib/test-format";
-import type { ReadingSheet } from "@/modules/attempts";
+import type { SheetGroup, TestSheet } from "@/modules/attempts";
 
 /**
  * The words of the running test (ticket 19; prototype: the test frame). Pure, so they are tested
@@ -18,11 +18,15 @@ export function groupHeading(numbers: readonly number[], type: QuestionType): st
   return `${range}: ${QUESTION_TYPE_NAMES[type]}`;
 }
 
+/** Every question group on the sheet, in order: a Reading Test's passages or a Listening Test's parts. */
+export function sheetGroups(sheet: TestSheet): readonly SheetGroup[] {
+  if (sheet.module === "reading") return sheet.passages.flatMap((passage) => passage.groups);
+  return sheet.parts.flatMap((part) => part.groups);
+}
+
 /** Every question number on the sheet, in order. */
-export function sheetNumbers(sheet: ReadingSheet): readonly number[] {
-  return sheet.passages.flatMap((passage) =>
-    passage.groups.flatMap((group) => group.questions.map((question) => question.number)),
-  );
+export function sheetNumbers(sheet: TestSheet): readonly number[] {
+  return sheetGroups(sheet).flatMap((group) => group.questions.map((question) => question.number));
 }
 
 /** The questions not answered yet, in order. */
@@ -101,4 +105,65 @@ export function statesLimit(instruction: string, limit: number): boolean {
   return [...instruction.toLowerCase().matchAll(/\b(one|two|three|four|five|\d+)\s+words?\b/g)]
     .map((found) => found[1] ?? "")
     .some((count) => count === String(limit) || count === LIMIT_NUMBERS[limit - 1]);
+}
+
+/** The Listening screen's words (ticket 25; stories 97 to 108; prototype: Listening test). */
+export const LISTENING = {
+  player: "The recording",
+  checkTitle: "Step 1 of 2: sound check",
+  checkText:
+    "Put on your headphones and play the test sound. Set the volume now: the recording plays once only.",
+  playSample: "Play the test sound",
+  sampled: "The test sound is playing. Press “I can hear it” when you hear it.",
+  heard: "I can hear it",
+  readyTitle: "Step 2 of 2: start when you are ready",
+  readyText:
+    "The recording plays once. You cannot pause it, rewind it or skip ahead. Read the questions first if you like.",
+  start: "Start the recording",
+  loading: "Getting the recording ready…",
+  resumeTitle: "The recording stopped when the page closed",
+  resumeText:
+    "It carries on from where it stopped, never earlier. The timer kept running while you were away.",
+  carryOn: "Carry on with the recording",
+  playing: "The recording is playing",
+  progress: "How far through the recording",
+  once: "It cannot be paused or replayed",
+  waiting: "Waiting for the connection. The recording carries on from here when it is back.",
+  volume: "Volume",
+  endedTitle: "The recording has finished",
+  brokenTitle: "This recording cannot be played",
+  brokenText:
+    "Your test was stopped before it began, so it was not counted: your Monthly Allowance is as it was.",
+  cancelling: "Stopping the test…",
+  cancelFailed: "The test could not be stopped. Check your connection and try again.",
+  tryAgain: "Try again",
+  backToTests: "Back to Tests",
+} as const;
+
+/** "Part 2". */
+export function partName(index: number): string {
+  return `Part ${String(index + 1)}`;
+}
+
+/** A place in a recording: "4:05". */
+export function minutesAndSeconds(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+/** How far through: "0:42 of 5:48", or "0:42" before the length is known. */
+export function placeWords(seconds: number, duration: number | null): string {
+  const here = minutesAndSeconds(seconds);
+  return duration === null ? here : `${here} of ${minutesAndSeconds(duration)}`;
+}
+
+/** The playing title with its part: "The recording is playing · Part 2 of 4". */
+export function playingWords(part: number, parts: number): string {
+  if (parts < 2) return LISTENING.playing;
+  return `${LISTENING.playing} · ${partName(part)} of ${String(parts)}`;
+}
+
+/** The checking time's line (story 104). */
+export function checkingWords(left: string): string {
+  return `Check your answers. The test submits itself in ${left}.`;
 }

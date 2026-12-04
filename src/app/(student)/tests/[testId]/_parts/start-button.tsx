@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { Dialog } from "@/components/dialog/dialog";
 import { Button } from "@/components/form/button";
 import type { ActionResult } from "@/lib/entry/server";
-import type { TestKind } from "@/lib/test-format";
+import type { TestKind, TestModule } from "@/lib/test-format";
 
 import type { StartShown } from "../actions";
 import styles from "./start.module.css";
@@ -26,6 +26,8 @@ type StartButtonProps = {
   readonly testId: string;
   readonly minutes: number;
   readonly kind: TestKind;
+  /** The Module, for the confirmation's words: a Listening timer waits for its recording. */
+  readonly module?: TestModule;
   readonly left: number;
   readonly start: StartAction;
 };
@@ -87,7 +89,7 @@ function Ask({ state, close, begin, ...props }: Readonly<AskProps>): ReactNode {
         </>
       }
     >
-      <p>{askWords(props.minutes, props.kind, props.left)}</p>
+      <p>{askWords(props.minutes, props.kind, props.left, props.module)}</p>
     </Dialog>
   );
 }

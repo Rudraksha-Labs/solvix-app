@@ -8,6 +8,7 @@ import {
   notOnTierWords,
   partWords,
   passageWords,
+  recordingWords,
 } from "./words";
 
 // Ticket 19 (story 71; decision 127; prototype: Start page): one confirmation before the timer
@@ -99,6 +100,8 @@ describe("the start page's words", () => {
   it("names what is inside", () => {
     expect(passageWords(1, "After dark")).toBe("One passage: “After dark”");
     expect(passageWords(3, null)).toBe("3 passages");
+    expect(recordingWords(1)).toBe("One recording, played once. A sound check comes first.");
+    expect(recordingWords(4)).toBe("4 parts, each played once. A sound check comes first.");
     expect(partWords("multiple_choice", 1)).toBe("Multiple Choice: 1 question");
   });
 
@@ -107,6 +110,10 @@ describe("the start page's words", () => {
       "Uses 1 of this month's Express Mocks. You have 4 left; the count starts again on 1 January.",
     );
     expect(askWords(5, "express", 4)).toContain("(4 left)");
+    expect(askWords(5, "express", 4)).toContain("starts as soon as the test opens");
+    expect(askWords(30, "module", 2, "listening")).toBe(
+      "The 30-minute timer starts with the recording, after a sound check, and cannot be paused. It uses 1 of this month's Module Mocks (2 left).",
+    );
     expect(notOnTierWords("module", "Plus")).toBe("Module Mocks come with Plus.");
     expect(notOnTierWords("module", null)).toBe("Module Mocks are not part of your Tier.");
     expect(noneLeftWords("express", "1 January")).toContain("starts again on 1 January");
