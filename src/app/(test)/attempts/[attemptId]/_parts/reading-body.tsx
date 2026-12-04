@@ -89,6 +89,7 @@ function PassagePane({ sheet, place, highlighting, highlights }: BodyProps): Rea
             highlights={highlights.list}
             highlighting={highlighting}
             onRemove={highlights.remove}
+            found={place.found}
           />
         )}
       </div>

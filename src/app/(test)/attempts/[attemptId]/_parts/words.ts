@@ -62,9 +62,6 @@ export const SUBMIT = {
   timeUp: "The time is up. Submitting your answers…",
 } as const;
 
-/** The line under a group whose Question Type has no screen part yet (tickets 21 and 22). */
-export const NOT_SHOWN_YET = "These questions are not shown on this screen yet.";
-
 /** The Reading screen's panes and passages (ticket 20; prototype: Reading test). */
 export const PANES = {
   show: "Show",

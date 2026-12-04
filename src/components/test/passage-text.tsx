@@ -7,7 +7,8 @@ import styles from "./passage-text.module.css";
  * A Reading passage (stories 86 and 88; design system 10.10 `.passage`): its title and lettered
  * paragraphs at one comfortable reading size, with no text size buttons (decision 76), and the
  * Student's highlights drawn in. Pressing a highlight removes it; while Highlight is on, each is
- * also a button the keyboard reaches. Text is shown as typed (DS-23).
+ * also a button the keyboard reaches. Text is shown as typed (DS-23). A lettered paragraph can be
+ * found from a question (ticket 22): it has an id, takes focus, and the one found is marked.
  */
 
 export type PassageShown = {
@@ -22,7 +23,14 @@ type PassageTextProps = {
   readonly highlights: readonly Highlight[];
   readonly highlighting: boolean;
   readonly onRemove: (stretch: Highlight) => void;
+  /** The letter of the paragraph a question just showed (ticket 22). */
+  readonly found?: string | null;
 };
+
+/** A lettered paragraph's id: "paragraph-0-C". */
+export function paragraphIdOf(index: number, letter: string): string {
+  return `paragraph-${String(index)}-${letter}`;
+}
 
 export const REMOVE_TITLE = "Press to remove this highlight";
 
@@ -67,10 +75,22 @@ type ParagraphProps = Omit<PassageTextProps, "passage"> & {
   readonly at: number;
 };
 
-function Paragraph({ paragraph, at, index, highlights, ...marking }: ParagraphProps): ReactNode {
+function Paragraph({
+  paragraph,
+  at,
+  index,
+  highlights,
+  found,
+  ...marking
+}: ParagraphProps): ReactNode {
   const own = highlights.filter((one) => one.passage === index && one.paragraph === at);
+  const letter = paragraph.letter;
   return (
-    <p>
+    <p
+      id={letter === null ? undefined : paragraphIdOf(index, letter)}
+      tabIndex={letter === null ? undefined : -1}
+      data-found={letter !== null && letter === found ? "" : undefined}
+    >
       <b>{paragraph.letter}</b>
       <span data-passage={index} data-paragraph={at}>
         {segmentsOf(paragraph.text, own).map((piece) =>

@@ -38,6 +38,7 @@ const SHEET: ReadingSheet = {
               { id: "A", text: "One" },
               { id: "B", text: "Two" },
             ],
+            paragraph: null,
           })),
         },
       ],

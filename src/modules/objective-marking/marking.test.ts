@@ -147,3 +147,63 @@ describe("marking an Attempt's answers", () => {
     expect(markAnswers(writing, {})).toEqual([]);
   });
 });
+
+// Ticket 22 (story 94): a Matching Headings answer is the chosen heading's id, compared like any
+// other answer: one paragraph's heading is right only when it is that paragraph's heading.
+describe("marking Matching Headings", () => {
+  const HEADINGS = testFileSchema.parse({
+    format: 2,
+    module: "reading",
+    kind: "express",
+    title: "The bicycle",
+    minutes: 20,
+    reading: {
+      passages: [
+        {
+          title: "The bicycle",
+          paragraphs: [
+            { letter: "A", text: "At first the bicycle was a toy for the wealthy." },
+            { letter: "B", text: "Cyclists asked councils for smooth roads." },
+          ],
+          groups: [
+            {
+              type: "matching_headings",
+              instruction: "Choose the correct heading for each paragraph.",
+              headings: [
+                { id: "i", text: "A short period of success" },
+                { id: "ii", text: "Roads improved for a new kind of traveller" },
+                { id: "iii", text: "From luxury to everyday transport" },
+                { id: "iv", text: "Homes move further from work" },
+              ],
+              questions: [
+                { number: 1, prompt: "Paragraph A", answers: ["iii"], source: "A" },
+                { number: 2, prompt: "Paragraph B", answers: ["ii"], source: "B" },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  it.each([
+    [1, "iii", true],
+    [1, "ii", false],
+    [1, "i", false],
+    [1, "iv", false],
+    [2, "ii", true],
+    [2, "iii", false],
+    [1, "From luxury to everyday transport", false],
+  ])("marks paragraph question %i given %j as right: %s", (number, answer, right) => {
+    expect(markAnswers(HEADINGS, { [number]: answer }).find((q) => q.number === number)).toEqual({
+      number,
+      answer,
+      right,
+      reason: null,
+    });
+  });
+
+  it("marks each paragraph on its own, and a paragraph left empty as wrong", () => {
+    expect(markAnswers(HEADINGS, { 1: "iii" }).map((q) => q.right)).toEqual([true, false]);
+  });
+});

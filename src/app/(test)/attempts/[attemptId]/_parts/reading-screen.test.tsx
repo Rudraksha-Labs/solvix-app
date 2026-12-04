@@ -36,6 +36,7 @@ function group(type: SheetGroup["type"], numbers: readonly number[]): SheetGroup
               { id: "B", text: "Late" },
             ]
           : null,
+      paragraph: null,
     })),
   };
 }
@@ -157,14 +158,6 @@ describe("the passage and the questions", () => {
     expect(screen.getByRole("article", { name: "Passage 2" })).toHaveTextContent("River trade");
     expect(within(pane("Questions")).getByText("Statement 4")).toBeInTheDocument();
     expect(within(pane("Questions")).queryByText("Statement 2")).toBeNull();
-  });
-
-  it("says where a Question Type is not on this screen yet", () => {
-    show();
-    fireEvent.click(screen.getByRole("tab", { name: "Passage 2" }));
-    expect(
-      screen.getByText("These questions are not shown on this screen yet."),
-    ).toBeInTheDocument();
   });
 });
 

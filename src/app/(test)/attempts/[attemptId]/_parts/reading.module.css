@@ -125,8 +125,7 @@
   font-size: var(--fs-lg);
 }
 
-.instruction,
-.later {
+.instruction {
   color: var(--ink-2);
   font-size: var(--fs-base);
   overflow-wrap: anywhere;
@@ -142,13 +141,6 @@
   color: var(--ink);
   font-size: var(--fs-sm);
   font-weight: 600;
-}
-
-.later {
-  padding: var(--sp-3) var(--sp-4);
-  border: var(--border) dashed var(--line);
-  border-radius: var(--r-md);
-  background: var(--sunk);
 }
 
 /* The tools: a full-width second row of the bar on a phone, inside the bar from 760 px. */

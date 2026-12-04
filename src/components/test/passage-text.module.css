@@ -36,3 +36,26 @@
   outline: var(--border-thick) solid var(--brand-ink);
   outline-offset: var(--d-1);
 }
+
+/* A paragraph shown from its question (ticket 22): its letter in a violet pill, kept until another
+   is shown; it takes focus without a jump (12.5) and shows the ring only for the keyboard. */
+.passage p {
+  scroll-margin-top: var(--sp-4);
+  border-radius: var(--r-xs);
+  outline: none;
+}
+
+.passage p:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-2);
+}
+
+.passage p[data-found] b {
+  justify-self: start;
+  height: fit-content;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-xs);
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 var(--border) var(--brand-edge);
+  color: var(--brand-ink);
+}

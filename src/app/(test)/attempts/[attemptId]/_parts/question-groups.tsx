@@ -7,14 +7,15 @@ import { ThreeChoices } from "@/components/test/three-choices";
 import { TRUE_FALSE, YES_NO } from "@/lib/test-format";
 import type { SheetGroup, SheetQuestion } from "@/modules/attempts";
 
+import { HeadingGroup } from "./heading-group";
 import styles from "./reading.module.css";
-import { groupHeading, limitWords, NOT_SHOWN_YET, statesLimit } from "./words";
+import { groupHeading, limitWords, statesLimit } from "./words";
 
 /**
  * A passage's questions, grouped as in the real exam, each group under its heading and its
  * instruction (story 89; design system 10.10 `.qgroup`). Multiple Choice (story 90), the
  * choices of three (story 91) and the gaps (stories 92 and 93) have their screen parts here;
- * Matching Headings is ticket 22's. A gap group's word limit is shown with its instruction, in
+ * Matching Headings (story 94) is its own group, in heading-group.tsx. A gap group's word limit is shown with its instruction, in
  * the instruction's own words or, where they do not say it, in a line of its own. All text is
  * shown as typed (DS-23).
  */
@@ -24,6 +25,8 @@ export type Answering = {
   readonly onAnswer: (number: number, value: string) => void;
   readonly flagged: ReadonlySet<number>;
   readonly onFlag: (number: number) => void;
+  /** Shows a paragraph of the passage, by its letter (ticket 22). */
+  readonly findParagraph: (letter: string) => void;
 };
 
 const FIXED: Partial<Record<SheetGroup["type"], readonly string[]>> = {
@@ -57,16 +60,6 @@ function AnswerPart({ group, question, answers, onAnswer }: PartProps): ReactNod
   );
 }
 
-/** Whether this screen can show a group's Question Type yet. */
-export function shownHere(type: SheetGroup["type"]): boolean {
-  return (
-    type === "multiple_choice" ||
-    type === "sentence_completion" ||
-    type === "summary_completion" ||
-    FIXED[type] !== undefined
-  );
-}
-
 type GroupProps = { readonly group: SheetGroup } & Answering;
 
 /** Each question with its own prompt: a choice below it, or its gap inside the sentence. */
@@ -97,7 +90,7 @@ function Questions({ group, ...answering }: GroupProps): ReactNode {
 }
 
 function GroupBody({ group, ...answering }: GroupProps): ReactNode {
-  if (!shownHere(group.type)) return <p className={styles["later"]}>{NOT_SHOWN_YET}</p>;
+  if (group.type === "matching_headings") return <HeadingGroup group={group} {...answering} />;
   if (group.type !== "summary_completion") return <Questions group={group} {...answering} />;
   return (
     <SummaryWithGaps

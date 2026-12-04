@@ -249,6 +249,7 @@ function Body({ attempt, run, screen }: Readonly<BodyProps>): ReactNode {
           onAnswer: run.answer,
           flagged: screen.flags.flagged,
           onFlag: screen.flags.flag,
+          findParagraph: screen.place.findParagraph,
         }}
       />
     </main>

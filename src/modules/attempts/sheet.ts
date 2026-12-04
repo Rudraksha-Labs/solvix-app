@@ -5,6 +5,8 @@ import type { QuestionGroup, QuestionType, ReadingTest } from "@/lib/test-format
  * field by field from what the screen shows, so accepted answers, explanations, `whyNot` reasons,
  * the paragraph where an answer is found (`source`) and Model Answers are never in it. Only the
  * Release 1 Question Types' fields are carried: a Test using a later one is never published.
+ * A Matching Headings question names the paragraph it is about (ticket 22): its own prompt already
+ * says it ("Paragraph C"), so it gives nothing away, and the screen uses it to find the paragraph.
  */
 
 export type SheetChoice = { readonly id: string; readonly text: string };
@@ -15,6 +17,8 @@ export type SheetQuestion = {
   readonly prompt: string | null;
   /** A Multiple Choice question's options; null for other Question Types. */
   readonly options: readonly SheetChoice[] | null;
+  /** The letter of the paragraph a Matching Headings question is about; null for other types. */
+  readonly paragraph: string | null;
 };
 
 export type SheetGroup = {
@@ -46,12 +50,23 @@ function choices(list: readonly ChoiceLike[] | undefined): readonly SheetChoice[
   return list.map((item) => ({ id: item.id, text: item.text ?? item.id }));
 }
 
-function sheetQuestion(question: QuestionGroup["questions"][number]): SheetQuestion {
+function sheetQuestion(
+  question: QuestionGroup["questions"][number],
+  paragraph: string | null,
+): SheetQuestion {
   return {
     number: question.number,
     prompt: "prompt" in question ? question.prompt : null,
     options: "options" in question ? choices(question.options) : null,
+    paragraph,
   };
+}
+
+/** A group's questions; only a Matching Headings question names its paragraph (its `source`). */
+function sheetQuestions(group: QuestionGroup): readonly SheetQuestion[] {
+  if (group.type === "matching_headings")
+    return group.questions.map((question) => sheetQuestion(question, question.source));
+  return group.questions.map((question) => sheetQuestion(question, null));
 }
 
 function sheetGroup(group: QuestionGroup): SheetGroup {
@@ -62,7 +77,7 @@ function sheetGroup(group: QuestionGroup): SheetGroup {
     text: "text" in group ? group.text : null,
     headings: "headings" in group ? choices(group.headings) : null,
     wordList: "wordList" in group ? choices(group.wordList) : null,
-    questions: group.questions.map(sheetQuestion),
+    questions: sheetQuestions(group),
   };
 }
 

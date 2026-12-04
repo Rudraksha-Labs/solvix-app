@@ -119,6 +119,45 @@ const STREETS = {
   },
 } as const;
 
+/** A Reading Express Test of Matching Headings (ticket 22): two paragraphs, four headings. */
+const BICYCLE = {
+  ...MARKETS,
+  title: "The bicycle",
+  reading: {
+    passages: [
+      {
+        title: "The bicycle",
+        paragraphs: [
+          { letter: "A", text: "At first the bicycle was a toy for the wealthy." },
+          { letter: "B", text: "Cyclists asked councils for smooth roads." },
+        ],
+        groups: [
+          {
+            type: "matching_headings",
+            instruction: "Choose the correct heading for each paragraph.",
+            headings: [
+              { id: "i", text: "A short period of success" },
+              { id: "ii", text: "Roads improved for a new kind of traveller" },
+              { id: "iii", text: "From luxury to everyday transport" },
+              { id: "iv", text: "Homes move further from work" },
+            ],
+            questions: [
+              {
+                number: 1,
+                prompt: "Paragraph A",
+                answers: ["iii"],
+                source: "A",
+                explanation: "SECRET-EXPLANATION",
+              },
+              { number: 2, prompt: "Paragraph B", answers: ["ii"], source: "B" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+} as const;
+
 const ADMIN_ID = randomUUID();
 const admin: Uploader = { userId: ADMIN_ID, role: "admin" };
 
@@ -389,6 +428,7 @@ describe("what the browser receives (story 85)", () => {
         { id: "B", text: "Another option" },
         { id: "C", text: "A third option" },
       ],
+      paragraph: null,
     });
   });
 });
@@ -442,6 +482,55 @@ describe("gap questions (ticket 21, stories 92, 93, 125 and 126)", () => {
           reason: { kind: "word_limit", limit: 2 },
         },
         { number: 3, right: false, reason: { kind: "word_limit", limit: 1 } },
+      ],
+    });
+  });
+});
+
+describe("Matching Headings (ticket 22, story 94)", () => {
+  it("sends the headings and each question's paragraph, and never an answer", async () => {
+    const attemptId = await started(student, await published(BICYCLE));
+    const open = await openAttempt(database().db, { studentId: student, attemptId, at: NOW });
+    if (open?.state !== "running") throw new Error("not running");
+    const sent = JSON.stringify(open);
+    for (const hidden of ["SECRET", '"source"', '"explanation"'])
+      expect(sent).not.toContain(hidden);
+    expect(JSON.stringify(open.sheet)).not.toContain('"answers"');
+    expect(open.sheet.passages[0]?.groups[0]).toMatchObject({
+      type: "matching_headings",
+      headings: [
+        { id: "i", text: "A short period of success" },
+        { id: "ii", text: "Roads improved for a new kind of traveller" },
+        { id: "iii", text: "From luxury to everyday transport" },
+        { id: "iv", text: "Homes move further from work" },
+      ],
+      questions: [
+        { number: 1, prompt: "Paragraph A", options: null, paragraph: "A" },
+        { number: 2, prompt: "Paragraph B", options: null, paragraph: "B" },
+      ],
+    });
+  });
+
+  it("keeps a heading moved to another paragraph, and marks each paragraph", async () => {
+    const attemptId = await started(student, await published(BICYCLE));
+    const save = (answers: readonly { number: number; value: string }[], minute: number) =>
+      saveAnswers(database().db, { studentId: student, attemptId, answers, at: at(minute) });
+    await save([{ number: 1, value: "ii" }], 1);
+    await save(
+      [
+        { number: 1, value: "" },
+        { number: 2, value: "ii" },
+      ],
+      2,
+    );
+    await save([{ number: 1, value: "iii" }], 3);
+    await submitAttempt(database().db, { studentId: student, attemptId, at: at(4) });
+    expect(await attemptReview(database().db, { studentId: student, attemptId })).toMatchObject({
+      right: 2,
+      total: 2,
+      questions: [
+        { number: 1, answer: "iii", right: true },
+        { number: 2, answer: "ii", right: true },
       ],
     });
   });

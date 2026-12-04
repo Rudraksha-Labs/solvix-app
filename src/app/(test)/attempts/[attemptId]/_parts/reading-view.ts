@@ -10,6 +10,7 @@ import {
   type Highlight,
 } from "@/components/test/highlights";
 import { browserStorage, keptValue, useKept } from "@/components/test/kept";
+import { paragraphIdOf } from "@/components/test/passage-text";
 import { questionIdOf } from "@/components/test/question";
 import type { ReadingSheet } from "@/modules/attempts";
 
@@ -47,6 +48,16 @@ function useScrollTo(target: { readonly number: number } | null): void {
   }, [target]);
 }
 
+/** The paragraph a question showed, in view and focused, once the passage pane shows it. */
+function useShowParagraph(passage: number, found: { readonly letter: string } | null): void {
+  useEffect(() => {
+    if (found === null) return;
+    const paragraph = document.getElementById(paragraphIdOf(passage, found.letter));
+    paragraph?.scrollIntoView({ block: "start" });
+    paragraph?.focus({ preventScroll: true });
+  }, [passage, found]);
+}
+
 export type Place = {
   readonly passage: number;
   readonly pane: Pane;
@@ -55,6 +66,9 @@ export type Place = {
   readonly choosePane: (pane: Pane) => void;
   readonly setCurrent: (number: number) => void;
   readonly goTo: (number: number) => void;
+  /** The letter of the paragraph a question last showed, on this passage. */
+  readonly found: string | null;
+  readonly findParagraph: (letter: string) => void;
 };
 
 type Spot = {
@@ -63,23 +77,27 @@ type Spot = {
   readonly current: number | null;
   /** The question last gone to, to be brought into view. */
   readonly target: { readonly number: number } | null;
+  /** The paragraph last shown from a question, to be brought into view. */
+  readonly found: { readonly letter: string } | null;
 };
 
-const START: Spot = { passage: 0, pane: "passage", current: null, target: null };
+const START: Spot = { passage: 0, pane: "passage", current: null, target: null, found: null };
 
 export function usePlace(sheet: ReadingSheet): Place {
   const [spot, setSpot] = useState<Spot>(START);
   const [passages] = useState(() => passageOfEach(sheet));
   useScrollTo(spot.target);
+  useShowParagraph(spot.passage, spot.found);
   return {
     passage: spot.passage,
     pane: spot.pane,
     current: spot.current,
+    found: spot.found?.letter ?? null,
     setCurrent: (current) => {
       setSpot((before) => ({ ...before, current }));
     },
     choosePassage: (passage) => {
-      setSpot((before) => ({ ...before, passage }));
+      setSpot((before) => ({ ...before, passage, found: null }));
     },
     choosePane: (pane) => {
       setSpot((before) => ({ ...before, pane }));
@@ -90,7 +108,11 @@ export function usePlace(sheet: ReadingSheet): Place {
         pane: "questions",
         current: number,
         target: { number },
+        found: null,
       }));
+    },
+    findParagraph: (letter) => {
+      setSpot((before) => ({ ...before, pane: "passage", found: { letter } }));
     },
   };
 }
