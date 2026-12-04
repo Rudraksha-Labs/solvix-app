@@ -35,6 +35,11 @@
  * found broken; `recordingAddresses` lets an Admin play each; the daily `recording-checks` job
  * checks every published Listening Test and emails the Admins about any that cannot be played.
  *
+ * Ticket 28: Writing Tests. Import keeps each task's picture privately and links it by name (a
+ * Test naming a picture not uploaded stays a Draft listing it); a Writing Module Test publishes
+ * only with Task 1 then Task 2, each with its minimum and Model Answer; `pictureAddresses` gives
+ * an Admin each picture of the newest version by a short-lived address.
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
@@ -95,5 +100,5 @@ export {
 export type { BrokenTest, RecordingChecksDeps, RecordingsMailRequest } from "./recordings-job";
 export { videoCheck, VIDEO_WORDS, youtubeCheck } from "./video-check";
 export type { Fetch, VideoCheck, VideoFacts } from "./video-check";
-export { recordingAddresses } from "./play";
-export type { RecordingAddress } from "./play";
+export { pictureAddresses, recordingAddresses } from "./play";
+export type { PictureAddress, RecordingAddress } from "./play";

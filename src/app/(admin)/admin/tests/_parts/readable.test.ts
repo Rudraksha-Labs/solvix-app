@@ -31,7 +31,8 @@ function questionsOf(sections: readonly ReadableSection[]): readonly ReadableQue
 }
 
 describe("a Test's content in a readable form", () => {
-  it.each(FOLDERS.map((folder) => [folder.name]))("shows every question of %s", (name) => {
+  const QUESTIONED = FOLDERS.filter((folder) => !folder.name.startsWith("writing-"));
+  it.each(QUESTIONED.map((folder) => [folder.name]))("shows every question of %s", (name) => {
     const sections = readableTest(testOf(name));
     expect(sections.length).toBeGreaterThan(0);
     const numbers = questionsOf(sections).map((question) => question.number);
@@ -67,14 +68,8 @@ describe("a Test's content in a readable form", () => {
     expect(choices.some((choice) => !choice.correct && choice.whyNot !== null)).toBe(true);
   });
 
-  it("shows a Writing task's text, picture, word count and Model Answer", () => {
-    const test = testOf("writing-module-academic-writing-1");
-    if (test.module !== "writing") throw new Error("not writing");
-    const [task] = readableTest(test);
-    expect(task?.heading).toBe("Task 1");
-    expect(task?.image).toBe(test.writing.tasks[0]?.image);
-    expect(task?.facts).toEqual([`At least ${String(test.writing.tasks[0]?.minWords)} words.`]);
-    expect(task?.modelAnswer).toBe(test.writing.tasks[0]?.modelAnswer);
+  it("leaves a Writing Test's tasks to their own view (ticket 28)", () => {
+    expect(readableTest(testOf("writing-module-academic-writing-1"))).toEqual([]);
   });
 
   it("names each Listening part's recording and each Speaking part", () => {

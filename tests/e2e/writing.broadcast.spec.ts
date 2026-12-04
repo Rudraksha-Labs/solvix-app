@@ -234,6 +234,8 @@ test("a Plus Student takes a Writing Module Mock and compares with the Model Ans
   await expect(page.getByRole("link", { name: title, exact: false }).first()).toBeVisible();
   await startedModule(page, testId);
   await expect(page.getByRole("timer", { name: "Time left" })).toHaveText(/^(1:00:00|59:\d\d)/);
+  // Ticket 28: nothing sent during the Attempt holds a Model Answer.
+  expect(await page.content()).not.toContain("The bar chart compares the share");
   await seesPicture(page);
   await writesBothTasks(page);
   await pasteRefused(page, "Your answer to Task 2");

@@ -145,3 +145,52 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
 }
+
+/* Ticket 28: a Writing task's picture, its Model Answer's word count, and lines with an icon
+   (the picture not added yet, the Model Answer's note). */
+.file,
+.count {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.file svg,
+.count svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: var(--sp-half);
+}
+
+.count {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: normal;
+}
+
+.count[data-short="true"] {
+  color: var(--warn);
+}
+
+.count[data-short="false"] svg {
+  color: var(--ok);
+}
+
+.figure {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  max-width: var(--picture-max);
+  height: auto;
+  border-radius: var(--r-xs);
+}

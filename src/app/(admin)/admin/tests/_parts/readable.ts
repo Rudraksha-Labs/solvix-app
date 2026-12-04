@@ -183,14 +183,7 @@ export function readableTest(test: TestFile): readonly ReadableSection[] {
       recording: recordingWords(part.recording),
       groups: part.groups.map(groupOf).map(atTimes),
     }));
-  if (test.module === "writing")
-    return test.writing.tasks.map((task) => ({
-      ...EMPTY,
-      heading: `Task ${String(task.task)}`,
-      paragraphs: [{ letter: null, text: task.text }],
-      image: task.image ?? null,
-      facts: [`At least ${String(task.minWords)} words.`],
-      modelAnswer: task.modelAnswer,
-    }));
+  // A Writing Test's tasks are shown by writing-tasks.ts, with their Criteria (ticket 28).
+  if (test.module === "writing") return [];
   return speakingSections(test);
 }

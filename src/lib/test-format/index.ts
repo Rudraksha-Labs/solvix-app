@@ -21,6 +21,7 @@ export { laterReleaseParts, missingMedia, publishProblems } from "./publishing";
 export type { Choice } from "./questions";
 export { testFileSchema } from "./schema";
 export type { ListeningTest, ReadingTest, SpeakingTest, TestFile, WritingTest } from "./schema";
+export type { WritingTask } from "./writing";
 export {
   CURRENT_RELEASE,
   GAP,

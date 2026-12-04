@@ -5,10 +5,15 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ModuleChip } from "@/components/brand/module-chip";
-import { getDatabase } from "@/lib/db";
+import { getDatabase, type Executor } from "@/lib/db";
 import { dateWords } from "@/lib/time";
 import { fileStorage } from "@/modules/files";
-import { recordingAddresses, testForAdmin, type AdminTest } from "@/modules/question-bank";
+import {
+  pictureAddresses,
+  recordingAddresses,
+  testForAdmin,
+  type AdminTest,
+} from "@/modules/question-bank";
 
 import { requireAdmin } from "../../../../_server/admin";
 import { AdminPageHead } from "../../_components/admin-page";
@@ -139,12 +144,24 @@ function Files({ test }: Readonly<{ test: AdminTest }>): ReactNode {
   );
 }
 
+/** Short-lived addresses for the Test's recordings and, for a Writing Test, its pictures. */
+async function mediaAddresses(db: Executor, test: AdminTest) {
+  const at = new Date();
+  const [addresses, pictures] = await Promise.all([
+    recordingAddresses(db, fileStorage(), { parts: test.recordings, at }),
+    test.module === "writing" ? pictureAddresses(db, fileStorage(), { testId: test.id, at }) : [],
+  ]);
+  return { addresses, pictures };
+}
+
 /**
  * One Test (stories 209, 213 and 226 to 231): what it is, its state and how often it was taken,
  * why it cannot be published yet (including a later Release), its actions (Publish or Hide, Copy,
  * Download, Delete), its files with a way to add each missing one, and its content with the
  * accepted answers. A Listening Test also shows each part's recording, whether it plays, a player
- * and "Check the recordings again" (ticket 26). Editing and Preview come with ticket 29.
+ * and "Check the recordings again" (ticket 26). A Writing Test shows each task with its Criteria,
+ * its picture by a short-lived address and its Model Answer's word count (ticket 28). Editing and
+ * Preview come with ticket 29.
  */
 export default async function TestPage({
   params,
@@ -153,10 +170,7 @@ export default async function TestPage({
   const db = getDatabase();
   const test = await testForAdmin(db, (await params).id);
   if (test === null) notFound();
-  const addresses = await recordingAddresses(db, fileStorage(), {
-    parts: test.recordings,
-    at: new Date(),
-  });
+  const { addresses, pictures } = await mediaAddresses(db, test);
   return (
     <div className={styles["page"]}>
       <div>
@@ -182,7 +196,7 @@ export default async function TestPage({
         <Files test={test} />
       </div>
       <Recordings testId={test.id} parts={test.recordings} addresses={addresses} />
-      <TestContent test={test.content} />
+      <TestContent test={test.content} pictures={pictures} />
     </div>
   );
 }

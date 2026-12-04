@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { TestFile } from "@/lib/test-format";
+import type { PictureAddress } from "@/modules/question-bank";
 
 import styles from "./content.module.css";
 import {
@@ -11,6 +12,7 @@ import {
   type ReadableQuestion,
   type ReadableSection,
 } from "./readable";
+import { WritingContent } from "./writing-content";
 
 /**
  * A Test's content in a readable form (ticket 18): each passage, part or task, its questions
@@ -131,16 +133,24 @@ function Section({ section }: Readonly<{ section: ReadableSection }>): ReactNode
   );
 }
 
-export function TestContent({ test }: Readonly<{ test: TestFile }>): ReactNode {
+/** A Writing Test's tasks come with their pictures' short-lived addresses (ticket 28). */
+export function TestContent({
+  test,
+  pictures = [],
+}: Readonly<{ test: TestFile; pictures?: readonly PictureAddress[] }>): ReactNode {
   return (
     <section className={styles["content"]} aria-labelledby="ts-content">
       <h2 id="ts-content">Content</h2>
       <p className={styles["hint"]}>
-        With the accepted answers. Students never see them while they take the Test.
+        {test.module === "writing"
+          ? "With the Model Answers. Students see them only after the test."
+          : "With the accepted answers. Students never see them while they take the Test."}
       </p>
-      {readableTest(test).map((section) => (
-        <Section key={section.heading} section={section} />
-      ))}
+      {test.module === "writing" ? (
+        <WritingContent test={test} pictures={pictures} />
+      ) : (
+        readableTest(test).map((section) => <Section key={section.heading} section={section} />)
+      )}
     </section>
   );
 }
