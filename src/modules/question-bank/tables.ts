@@ -144,3 +144,41 @@ export const recordingChecks = pgTable(
     check("recording_checks_seconds", sql`coalesce(${table.seconds}, 0) >= 0`),
   ],
 );
+
+/**
+ * An Admin's work on a Test in the entry form (ticket 29; story 223): kept as typed, even
+ * unfinished, checked by the form's own schema. Whenever it is a whole value of the Standard Test
+ * Format it is also the content of the Test's newest version (ADR 0009: only a value the format
+ * accepts becomes a Test Version), so a Test made by hand has no version until then.
+ */
+export const testWork = pgTable("test_work", {
+  testId: uuid("test_id")
+    .primaryKey()
+    .references(() => tests.id, { onDelete: "cascade" }),
+  content: jsonb("content").notNull(),
+  savedBy: uuid("saved_by").notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+});
+
+/**
+ * A picture or recording uploaded from the entry form (story 222): kept privately by the Files
+ * module and named as the work names it. It is linked to the Test's version when the version is
+ * written.
+ */
+export const testWorkMedia = pgTable(
+  "test_work_media",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    testId: uuid("test_id")
+      .notNull()
+      .references(() => tests.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: text("kind").notNull(),
+    fileId: uuid("file_id").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique("test_work_media_name").on(table.testId, table.name),
+    check("test_work_media_kind", sql`${table.kind} in ('image', 'audio')`),
+  ],
+);

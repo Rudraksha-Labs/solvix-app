@@ -14,16 +14,24 @@ import type { ResultShown } from "./shown";
  * hero, then on a Module Mock the breakdown by Question Type before the answers, and on an
  * Express Mock the answers alone. In the Module's colour; right and wrong only here (DS-10).
  */
-export function ResultView({ shown }: Readonly<{ shown: ResultShown }>): ReactNode {
+type ViewProps = {
+  readonly shown: ResultShown;
+  /** What leads the page: the link back to all Results unless given (an Admin's preview, ticket 29). */
+  readonly top?: ReactNode;
+};
+
+export function ResultView({ shown, top }: Readonly<ViewProps>): ReactNode {
   const { result, comesWith } = shown;
   return (
     <div className={styles["page"]}>
-      <Link className={styles["back"]} href="/results">
-        <ChevronLeft aria-hidden="true" strokeWidth={2.4} />
-        {RESULT.back}
-      </Link>
+      {top ?? (
+        <Link className={styles["back"]} href="/results">
+          <ChevronLeft aria-hidden="true" strokeWidth={2.4} />
+          {RESULT.back}
+        </Link>
+      )}
       <div className={styles["result"]} data-m={result.module}>
-        <ResultHero shown={shown} />
+        <ResultHero shown={shown} preview={top !== undefined} />
         <ByType result={result} bandWith={comesWith.band} />
         <ResultAnswers result={result} explanationsWith={comesWith.explanations} />
       </div>

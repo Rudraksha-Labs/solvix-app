@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Download, EyeOff, PencilLine, Trash2, Upload } from "lucide-react";
+import { Copy, Download, Eye, EyeOff, FileText, PencilLine, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,8 @@ import { deleteLine } from "./words";
 
 /**
  * A row's More menu on the Question Bank list (prototype: `bankMore`): Open, Publish or Hide,
- * Copy, Download and Delete, each with one line saying what it does; a sheet on a phone.
+ * Copy, Edit, Preview (ticket 29), Download and Delete, each with one line saying what it does; a
+ * sheet on a phone.
  */
 
 type RowProps = {
@@ -87,8 +88,16 @@ function Links({ test }: Readonly<{ test: ActionTest }>): ReactNode {
   return (
     <>
       <Link className={styles["sheetRow"]} href={`/admin/tests/${test.id}`}>
-        <PencilLine aria-hidden="true" />
+        <FileText aria-hidden="true" />
         <Words label="Open" line="See its content, files and state." />
+      </Link>
+      <Link className={styles["sheetRow"]} href={`/admin/tests/${test.id}/edit`}>
+        <PencilLine aria-hidden="true" />
+        <Words label="Edit" line="Change its content on its form." />
+      </Link>
+      <Link className={styles["sheetRow"]} href={`/admin/tests/${test.id}/preview`}>
+        <Eye aria-hidden="true" />
+        <Words label="Preview" line="Take it as a Student would, then see its Result." />
       </Link>
       <a className={styles["sheetRow"]} href={`/api/admin/tests/${test.id}/download`} download>
         <Download aria-hidden="true" />

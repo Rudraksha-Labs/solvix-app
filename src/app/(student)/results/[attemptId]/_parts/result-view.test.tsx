@@ -124,6 +124,17 @@ describe("an Express Mock's Result, the same on every Tier (story 120)", () => {
     expect(screen.getByText("4 min 10 s")).toBeInTheDocument();
   });
 
+  it("in an Admin's preview, says the line without the way to the Student's Tests (ticket 29)", () => {
+    render(
+      <ResultView
+        shown={{ result: EXPRESS, target: 7, comesWith: NAMES }}
+        top={<p>Back to the form</p>}
+      />,
+    );
+    expect(screen.getByText(/A short test cannot estimate a Band Score/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open the Tests" })).toBeNull();
+  });
+
   it("has the row of question boxes, each with its word for a screen reader (story 273)", () => {
     show(EXPRESS);
     const pips = within(screen.getByRole("list", { name: "Each question, right or wrong" }));

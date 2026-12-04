@@ -145,12 +145,18 @@ function Stats({ shown }: Readonly<{ shown: ResultShown }>): ReactNode {
 }
 
 /** Under the stats: an Express Mock's quiet line, or the way to the Tiers for a locked band. */
-function After({ shown }: Readonly<{ shown: ResultShown }>): ReactNode {
+function After({ shown, preview }: Readonly<HeroProps>): ReactNode {
   const { result, comesWith } = shown;
   if (result.kind === "express")
     return (
       <p className={styles["note"]}>
-        {RESULT.expressNote} <Link href="/tests">{RESULT.openTests}</Link>
+        {RESULT.expressNote}
+        {preview === true ? null : (
+          <>
+            {" "}
+            <Link href="/tests">{RESULT.openTests}</Link>
+          </>
+        )}
       </p>
     );
   if (!result.locked.band || comesWith.band === null) return null;
@@ -164,7 +170,13 @@ function After({ shown }: Readonly<{ shown: ResultShown }>): ReactNode {
  * the numbers count up, the pips pop in, confetti flies; all of it off with less motion, and the
  * page complete without it (11.7).
  */
-export function ResultHero({ shown }: Readonly<{ shown: ResultShown }>): ReactNode {
+type HeroProps = {
+  readonly shown: ResultShown;
+  /** An Admin's preview (ticket 29): no way to the Student's Tests. */
+  readonly preview?: boolean | undefined;
+};
+
+export function ResultHero({ shown, preview }: Readonly<HeroProps>): ReactNode {
   const burst = useRef<HTMLDivElement | null>(null);
   const { result } = shown;
   const landed = result.kind === "module" && result.band !== null;
@@ -186,7 +198,7 @@ export function ResultHero({ shown }: Readonly<{ shown: ResultShown }>): ReactNo
         <Score shown={shown} />
       </div>
       <Stats shown={shown} />
-      <After shown={shown} />
+      <After shown={shown} preview={preview} />
       {result.locked.band ? null : (
         <Confetti
           from={burst}

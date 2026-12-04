@@ -1,7 +1,7 @@
 import { groupsOf, testFileSchema, type TestFile } from "@/lib/test-format";
 import { formatFolders } from "@tests/support/format-checker";
 
-import { readingSheet, writingSheet } from "./sheet";
+import { readingSheet, sheetFor, writingSheet } from "./sheet";
 
 /**
  * Ticket 19 (story 85): the sheet the browser receives carries no accepted answer, explanation,
@@ -135,5 +135,32 @@ describe("the sheet of a Writing Test", () => {
     const express = WRITING.find(({ test }) => test.kind === "express");
     if (express === undefined) throw new Error("A Writing Express example is missing.");
     expect(writingSheet(express.test, [null]).tasks.map((task) => task.name)).toEqual([null]);
+  });
+});
+
+describe("any Test's sheet for a preview (ticket 29, story 225)", () => {
+  const addressOf = (name: string | undefined) =>
+    name === undefined ? null : `https://store.example/${name}?signed`;
+
+  it("is the very sheet a Student gets, its files by their addresses", () => {
+    for (const { test } of [...READING, ...WRITING]) {
+      const expected =
+        test.module === "reading"
+          ? readingSheet(test)
+          : writingSheet(
+              test,
+              test.writing.tasks.map((task) => addressOf(task.image)),
+            );
+      expect(sheetFor(test, addressOf)).toEqual(expected);
+    }
+  });
+
+  it("carries no answer, explanation or Model Answer", () => {
+    for (const { test } of [...READING, ...WRITING]) {
+      const sent = JSON.stringify(sheetFor(test, addressOf));
+      expect(sent).not.toContain('"answers"');
+      expect(sent).not.toContain('"explanation"');
+      expect(sent).not.toContain('"modelAnswer"');
+    }
   });
 });

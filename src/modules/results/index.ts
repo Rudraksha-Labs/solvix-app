@@ -20,3 +20,5 @@ export type { AttemptResult, ReadingResult, ResultQuestion, TypeScore } from "./
 export type { WritingResult, WritingTaskResult } from "./writing";
 export { nextTest, takenFrom, takenTests } from "./taken";
 export type { Figure, ScoredResult, Taken } from "./taken";
+export { PREVIEW_ATTEMPT, previewResult } from "./preview";
+export type { PreviewInput } from "./preview";

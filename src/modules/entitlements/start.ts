@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Executor, Transaction } from "@/lib/db";
 import { MOCK_KINDS, TIER_RANKS, WRITING_MARKING, type MockKind } from "@/lib/forms/settings";
 import { nepalMonth } from "@/lib/time";
+import { readSetting } from "@/modules/settings";
 
 import type { AllowanceLine } from "./allowance";
 import { allowanceFrom } from "./monthly";
@@ -106,4 +107,20 @@ export async function useAllowance(
  */
 export async function returnAllowance(tx: Transaction, attemptId: string): Promise<void> {
   await tx.delete(allowanceUses).where(eq(allowanceUses.attemptId, attemptId));
+}
+
+/**
+ * What the highest Tier gives a mock of this kind, by the Settings now, with the Tier's name: the
+ * copy an Admin's preview of a Test is shown with (ticket 29, story 225). Nothing is used.
+ */
+export async function highestTierCopy(
+  db: Executor,
+  kind: MockKind,
+): Promise<{ readonly tierName: string; readonly copy: EntitlementCopy }> {
+  const highest = (await readSetting(db, "tiers"))[2];
+  const result = kind === "express" ? NO_FEATURES : highest.result;
+  return {
+    tierName: highest.name,
+    copy: { kind, tierRank: 2, trial: false, result: { ...result } },
+  };
 }

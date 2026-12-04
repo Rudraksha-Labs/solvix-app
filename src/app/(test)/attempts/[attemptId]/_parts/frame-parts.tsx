@@ -13,6 +13,7 @@ import { Timer } from "@/components/test/timer";
 import type { ThemeChoice } from "@/components/theme/theme";
 import { ThemeSwitch } from "@/components/theme/theme-switch";
 
+import { useEnding } from "./ending";
 import { LeaveDialog, SubmitDialog } from "./finish-dialogs";
 import styles from "./frame.module.css";
 import type { Clock, Finishing, RunningTest } from "./use-attempt";
@@ -162,6 +163,7 @@ type DialogsProps = {
 
 export function Dialogs({ open, show, run, counted, timeLeft }: Readonly<DialogsProps>): ReactNode {
   const router = useRouter();
+  const { leaveTo } = useEnding();
   const close = (stillOpen: boolean): void => {
     if (!stillOpen) show("none");
   };
@@ -171,7 +173,7 @@ export function Dialogs({ open, show, run, counted, timeLeft }: Readonly<Dialogs
         open={open === "leave"}
         onOpenChange={close}
         onLeave={() => {
-          router.push("/");
+          router.push(leaveTo);
         }}
       />
       <SubmitDialog

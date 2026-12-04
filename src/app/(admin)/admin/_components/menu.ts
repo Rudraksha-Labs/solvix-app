@@ -60,7 +60,10 @@ export const ADMIN_RECORD_ROUTES: readonly string[] = [
   "/admin/consultancies/[id]",
   "/admin/tests/import",
   "/admin/tests/format",
+  "/admin/tests/new",
   "/admin/tests/[id]",
+  "/admin/tests/[id]/edit",
+  "/admin/tests/[id]/preview",
 ];
 
 /** Every admin address with a page (tests/admin-guard.test.ts keeps it true). */

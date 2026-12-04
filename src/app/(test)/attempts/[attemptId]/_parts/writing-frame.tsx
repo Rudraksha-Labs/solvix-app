@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { countWords } from "@/lib/writing";
 import type { SheetTask, WritingSheet } from "@/modules/attempts";
 
+import { useEnding } from "./ending";
 import { LeaveDialog, SubmitDialog } from "./finish-dialogs";
 import {
   Bar,
@@ -124,6 +125,7 @@ type DialogsProps = Pick<TabsProps, "tasks" | "words"> & {
 
 function WritingDialogs({ tasks, words, run, shown, show }: DialogsProps): ReactNode {
   const router = useRouter();
+  const { leaveTo } = useEnding();
   const close = (stillOpen: boolean): void => {
     if (!stillOpen) show("none");
   };
@@ -133,7 +135,7 @@ function WritingDialogs({ tasks, words, run, shown, show }: DialogsProps): React
         open={shown.open === "leave"}
         onOpenChange={close}
         onLeave={() => {
-          router.push("/");
+          router.push(leaveTo);
         }}
       />
       <SubmitDialog

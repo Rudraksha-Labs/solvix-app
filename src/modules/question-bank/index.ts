@@ -40,6 +40,14 @@
  * only with Task 1 then Task 2, each with its minimum and Model Answer; `pictureAddresses` gives
  * an Admin each picture of the newest version by a short-lived address.
  *
+ * Ticket 29: a Test built by hand. `createTest` starts one from its Module and Test Kind;
+ * `saveTestWork` keeps the form's work as a Draft even unfinished, and writes it as the newest
+ * version's content whenever the format accepts it (ADR 0009), following the version rule;
+ * `testWorkFor` opens a Test in the form (an imported one too, when the form can hold it
+ * unchanged); `addWorkFile` keeps a picture or recording uploaded from the form and
+ * `workAddresses` lets the Admin see or play each; `checkOneVideo` is "Check the link".
+ * Publishing and the list say the problems of unfinished work.
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
@@ -48,22 +56,12 @@ export type { ImportInput } from "./import";
 export type { ImportedTest, ImportOutcome, ImportReport } from "./report";
 export { addMissingFile } from "./media";
 export type { AddFileInput, AddFileResult } from "./media";
-export {
-  bankCounts,
-  bankFilterSchema,
-  listTests,
-  recentImports,
-  testForAdmin,
-  TEST_STATES,
-} from "./reads";
-export type {
-  AdminTest,
-  BankFilter,
-  BankRow,
-  ImportRecord,
-  TestFileState,
-  TestState,
-} from "./reads";
+export { bankCounts, bankFilterSchema, listTests, TEST_STATES } from "./reads";
+export type { BankFilter, BankRow, TestFileState, TestState } from "./reads";
+export { testForAdmin } from "./admin-test";
+export type { AdminTest } from "./admin-test";
+export { recentImports } from "./imports-list";
+export type { ImportRecord } from "./imports-list";
 export { EXAMPLE_FOLDERS, formatDownload, WHOLE_KIT } from "./kit";
 export type { FormatDownload } from "./kit";
 export { copyTest, deleteTest } from "./copies";
@@ -102,3 +100,8 @@ export { videoCheck, VIDEO_WORDS, youtubeCheck } from "./video-check";
 export type { Fetch, VideoCheck, VideoFacts } from "./video-check";
 export { pictureAddresses, recordingAddresses } from "./play";
 export type { PictureAddress, RecordingAddress } from "./play";
+export { createTest, saveTestWork, testWorkFor } from "./work";
+export type { NewTestInput, SaveWorkResult, TestWork, VideoState, WorkFacts } from "./work";
+export { addWorkFile, workAddresses } from "./work-media";
+export type { WorkAddress, WorkFileInput, WorkFileResult } from "./work-media";
+export { checkOneVideo } from "./checks";

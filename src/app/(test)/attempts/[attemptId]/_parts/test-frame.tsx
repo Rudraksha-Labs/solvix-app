@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import type { ReadingSheet, RecordingState, TestSheet } from "@/modules/attempts";
 
+import { EndingContext, STUDENT_ENDING, type FrameEnding } from "./ending";
 import {
   Bar,
   countOf,
@@ -52,6 +53,8 @@ type FrameProps = {
   readonly recordingActions?: RecordingActions;
   /** Listening only, for tests: how the recordings are played. */
   readonly deck?: Deck;
+  /** Where leaving and finishing go; a Student's Attempt by default (an Admin's preview, ticket 29). */
+  readonly ending?: FrameEnding;
 };
 
 type BodyProps = {
@@ -80,7 +83,7 @@ function Body({ sheet, run, screen }: Readonly<BodyProps>): ReactNode {
   );
 }
 
-type ReadingProps = Omit<FrameProps, "attempt" | "recordingActions" | "deck"> & {
+type ReadingProps = Omit<FrameProps, "attempt" | "recordingActions" | "deck" | "ending"> & {
   readonly attempt: ShownAttempt & { readonly sheet: ReadingSheet };
 };
 
@@ -118,7 +121,7 @@ function ReadingFrame({ attempt, save, submit, chooseTheme }: ReadingProps): Rea
   );
 }
 
-export function TestFrame({ attempt, recordingActions, deck, ...rest }: FrameProps): ReactNode {
+function Screens({ attempt, recordingActions, deck, ...rest }: FrameProps): ReactNode {
   const { sheet } = attempt;
   if (sheet.module === "reading") return <ReadingFrame attempt={{ ...attempt, sheet }} {...rest} />;
   if (sheet.module === "writing") return <WritingFrame attempt={{ ...attempt, sheet }} {...rest} />;
@@ -130,5 +133,13 @@ export function TestFrame({ attempt, recordingActions, deck, ...rest }: FramePro
       deck={deck}
       {...rest}
     />
+  );
+}
+
+export function TestFrame({ ending = STUDENT_ENDING, ...rest }: FrameProps): ReactNode {
+  return (
+    <EndingContext value={ending}>
+      <Screens {...rest} />
+    </EndingContext>
   );
 }

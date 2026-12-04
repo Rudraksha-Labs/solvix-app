@@ -8,6 +8,8 @@ import type { SaveAnswersInput } from "@/lib/forms/attempts";
 import type { SubmitResult } from "@/modules/attempts";
 
 import type { SaveShown } from "../actions";
+
+import { useEnding } from "./ending";
 import {
   attemptSaver,
   type Answers,
@@ -127,15 +129,17 @@ export type RunningTest = {
 /** Finishing, by Submit or at zero: every answer saved, then submitted, then on to the list. */
 function useFinish(saver: Saver, submit: SubmitAction, attemptId: string) {
   const router = useRouter();
+  const { onFinished } = useEnding();
   const [finishing, setFinishing] = useState<Finishing>("no");
   const finish = useCallback(
     async (why: "submitting" | "time-up") => {
       setFinishing(why);
       const next = await finishAttempt(saver, submit, attemptId);
       if (next === null) setFinishing("failed");
-      else router.replace(next);
+      else if (onFinished === undefined) router.replace(next);
+      else onFinished();
     },
-    [router, saver, attemptId, submit],
+    [router, saver, attemptId, submit, onFinished],
   );
   return { finishing, finish };
 }

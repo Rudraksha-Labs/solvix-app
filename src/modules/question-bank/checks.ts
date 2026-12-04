@@ -58,6 +58,20 @@ export async function checkVideos(
   }
 }
 
+/**
+ * "Check the link" in the form (story 220): asks YouTube about one video now and writes a clear
+ * answer; answers what YouTube said, or "unknown" when it could not be asked.
+ */
+export async function checkOneVideo(
+  deps: Pick<CheckDeps, "db" | "checkVideo" | "at">,
+  videoId: string,
+): Promise<VideoFacts> {
+  const facts = await deps.checkVideo(videoId);
+  if (facts.state !== "unknown")
+    await write(deps.db, { source: "youtube", ref: videoId }, facts, deps.at);
+  return facts;
+}
+
 /** Looks for each kept audio file in the store and writes each clear answer. */
 async function checkAudio(
   deps: Pick<CheckDeps, "db" | "storage" | "at">,

@@ -95,3 +95,9 @@ export type RecordingInput = z.input<typeof recordingInput>;
 
 export const testPageParams = z.strictObject({ testId: z.uuid() });
 export const attemptPageParams = z.strictObject({ attemptId: z.uuid() });
+
+/**
+ * One answer as a running test sends it, for screens that check answers the same way outside an
+ * Attempt (an Admin's preview of a Test, ticket 29): a question's answer, or a Writing task's text.
+ */
+export const ANSWER_SHAPES = { objective: answer, writing: writtenTask } as const;

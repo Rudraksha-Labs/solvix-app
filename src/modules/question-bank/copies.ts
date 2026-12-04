@@ -6,7 +6,8 @@ import { releaseFile, type FileStorage } from "@/modules/files";
 import { lockedTest, record, type ChangeInput } from "./changes";
 import { latestVersions, timesTakenOf, type Latest } from "./reads";
 import { addVersion } from "./save";
-import { testMedia, tests, testVersions } from "./tables";
+import { testMedia, tests, testVersions, testWorkMedia } from "./tables";
+import { workFiles } from "./work-rows";
 
 /**
  * Copying and deleting a Test (stories 229 and 231). A copy is a new Draft with the newest
@@ -84,7 +85,8 @@ async function filesOf(db: Executor, testId: string): Promise<readonly string[]>
     .from(testMedia)
     .innerJoin(testVersions, eq(testVersions.id, testMedia.versionId))
     .where(eq(testVersions.testId, testId));
-  return [...new Set(rows.map((row) => row.fileId))];
+  const uploaded = await workFiles(db, testId);
+  return [...new Set([...rows, ...uploaded].map((row) => row.fileId))];
 }
 
 /** Lets go of the files no Test uses any more. */
@@ -97,7 +99,13 @@ async function releaseUnused(
   const used = await db
     .select({ fileId: testMedia.fileId })
     .from(testMedia)
-    .where(inArray(testMedia.fileId, [...fileIds]));
+    .where(inArray(testMedia.fileId, [...fileIds]))
+    .union(
+      db
+        .select({ fileId: testWorkMedia.fileId })
+        .from(testWorkMedia)
+        .where(inArray(testWorkMedia.fileId, [...fileIds])),
+    );
   const still = new Set(used.map((row) => row.fileId));
   for (const fileId of fileIds.filter((id) => !still.has(id)))
     await releaseFile(db, storage, fileId);

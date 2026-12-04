@@ -9,6 +9,7 @@ import { versionProblems } from "./problems";
 import { latestVersions } from "./reads";
 import { tests } from "./tables";
 import { lockedTest, record, type ChangeInput } from "./changes";
+import { keptWork, unfinishedProblems } from "./work-rows";
 
 /**
  * Publishing and hiding (stories 226 and 227). Publishing is refused, with every reason, while
@@ -36,8 +37,14 @@ function newTestsNews(testId: string): NotificationInput {
   };
 }
 
-/** Why the Test's newest version cannot be published; none when it can. */
+/**
+ * Why the Test cannot be published; none when it can. Unfinished work in the form comes first
+ * (ticket 29): while the form's work is not a whole Test, its problems are the reasons.
+ */
 async function problemsNow(tx: Executor, testId: string): Promise<readonly string[]> {
+  const work = await keptWork(tx, testId);
+  const unfinished = work === null ? null : unfinishedProblems(work);
+  if (unfinished !== null) return unfinished;
   const latest = (await latestVersions(tx, [testId])).get(testId);
   if (latest === undefined) return ["it has no content"];
   return versionProblems(tx, latest, "publish");

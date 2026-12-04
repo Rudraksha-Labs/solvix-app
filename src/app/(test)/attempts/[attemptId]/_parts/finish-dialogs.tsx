@@ -6,6 +6,7 @@ import { Dialog } from "@/components/dialog/dialog";
 import { Button } from "@/components/form/button";
 
 import styles from "./frame.module.css";
+import { useEnding } from "./ending";
 import { LEAVE, SUBMIT } from "./words";
 
 /**
@@ -20,6 +21,7 @@ export function LeaveDialog({
   onOpenChange,
   onLeave,
 }: Readonly<DialogState & { onLeave: () => void }>): ReactNode {
+  const { leaveNote } = useEnding();
   return (
     <Dialog
       open={open}
@@ -46,7 +48,7 @@ export function LeaveDialog({
       <p>
         <b>{LEAVE.timer}</b>
       </p>
-      <p>{LEAVE.saved}</p>
+      <p>{leaveNote}</p>
     </Dialog>
   );
 }

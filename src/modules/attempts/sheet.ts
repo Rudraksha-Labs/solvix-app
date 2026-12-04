@@ -3,6 +3,7 @@ import type {
   QuestionGroup,
   QuestionType,
   ReadingTest,
+  TestFile,
   WritingTest,
 } from "@/lib/test-format";
 
@@ -183,4 +184,26 @@ export function writingSheet(
       minWords: task.minWords,
     })),
   };
+}
+
+/**
+ * Any Test's sheet from its files' addresses by name (ticket 29, story 225: an Admin's preview
+ * shows the very sheet a Student gets). Null for a Module not taken in this Release.
+ */
+export function sheetFor(
+  test: TestFile,
+  addressOf: (name: string | undefined) => string | null,
+): TestSheet | null {
+  if (test.module === "reading") return readingSheet(test);
+  if (test.module === "listening")
+    return listeningSheet(
+      test,
+      test.listening.parts.map((part) => addressOf(part.recording.audio)),
+    );
+  if (test.module === "writing")
+    return writingSheet(
+      test,
+      test.writing.tasks.map((task) => addressOf(task.image)),
+    );
+  return null;
 }

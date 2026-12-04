@@ -181,7 +181,10 @@ function Stats({ result }: Readonly<{ result: WritingResult }>): ReactNode {
   );
 }
 
-function Hero({ result }: Readonly<{ result: WritingResult }>): ReactNode {
+function Hero({
+  result,
+  preview,
+}: Readonly<{ result: WritingResult; preview: boolean }>): ReactNode {
   const burst = useRef<HTMLDivElement | null>(null);
   const express = result.kind === "express";
   const words = result.tasks.reduce((all, task) => all + task.words, 0);
@@ -200,7 +203,13 @@ function Hero({ result }: Readonly<{ result: WritingResult }>): ReactNode {
       <Stats result={result} />
       {express ? (
         <p className={styles["note"]}>
-          {RESULT.expressNote} <Link href="/tests">{RESULT.openTests}</Link>
+          {RESULT.expressNote}
+          {preview ? null : (
+            <>
+              {" "}
+              <Link href="/tests">{RESULT.openTests}</Link>
+            </>
+          )}
         </p>
       ) : null}
       {express ? <Confetti from={burst} size="small" delay={BURST_AFTER} /> : null}
@@ -208,16 +217,24 @@ function Hero({ result }: Readonly<{ result: WritingResult }>): ReactNode {
   );
 }
 
-export function WritingResultView({ result }: Readonly<{ result: WritingResult }>): ReactNode {
+type ViewProps = {
+  readonly result: WritingResult;
+  /** What leads the page: the link back to all Results unless given (an Admin's preview, ticket 29). */
+  readonly top?: ReactNode;
+};
+
+export function WritingResultView({ result, top }: Readonly<ViewProps>): ReactNode {
   const express = result.kind === "express";
   return (
     <div className={styles["page"]}>
-      <Link className={styles["back"]} href="/results">
-        <ChevronLeft aria-hidden="true" strokeWidth={2.4} />
-        {RESULT.back}
-      </Link>
+      {top ?? (
+        <Link className={styles["back"]} href="/results">
+          <ChevronLeft aria-hidden="true" strokeWidth={2.4} />
+          {RESULT.back}
+        </Link>
+      )}
       <div className={styles["result"]} data-m="writing">
-        <Hero result={result} />
+        <Hero result={result} preview={top !== undefined} />
         {result.tasks.map((task) => (
           <TaskCard
             key={task.number}

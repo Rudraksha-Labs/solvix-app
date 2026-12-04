@@ -1,7 +1,7 @@
 import { ArrowLeft, CircleCheck, CircleDashed, Info, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ModuleChip } from "@/components/brand/module-chip";
@@ -12,6 +12,7 @@ import {
   pictureAddresses,
   recordingAddresses,
   testForAdmin,
+  testWorkFor,
   type AdminTest,
 } from "@/modules/question-bank";
 
@@ -160,15 +161,18 @@ async function mediaAddresses(db: Executor, test: AdminTest) {
  * Download, Delete), its files with a way to add each missing one, and its content with the
  * accepted answers. A Listening Test also shows each part's recording, whether it plays, a player
  * and "Check the recordings again" (ticket 26). A Writing Test shows each task with its Criteria,
- * its picture by a short-lived address and its Model Answer's word count (ticket 28). Editing and
- * Preview come with ticket 29.
+ * its picture by a short-lived address and its Model Answer's word count (ticket 28). Edit and
+ * Preview (ticket 29) open its form and its preview; a Test made by hand that has no content yet
+ * opens straight on its form.
  */
 export default async function TestPage({
   params,
 }: Readonly<{ params: Promise<{ id: string }> }>): Promise<ReactNode> {
   await requireAdmin();
   const db = getDatabase();
-  const test = await testForAdmin(db, (await params).id);
+  const { id } = await params;
+  const test = await testForAdmin(db, id);
+  if (test === null && (await testWorkFor(db, id)) !== null) redirect(`/admin/tests/${id}/edit`);
   if (test === null) notFound();
   const { addresses, pictures } = await mediaAddresses(db, test);
   return (

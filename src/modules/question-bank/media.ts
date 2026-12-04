@@ -33,7 +33,7 @@ export type AddFileInput = {
 };
 
 /** Reads at most one byte past the limit. */
-async function readUpTo(
+export async function readUpTo(
   stream: AsyncIterable<Uint8Array>,
   limit: number,
 ): Promise<{ bytes: Uint8Array; over: boolean }> {

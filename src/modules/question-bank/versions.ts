@@ -117,25 +117,32 @@ export async function testVersion(db: Executor, versionId: string): Promise<Held
   return { testId: row.testId, number: row.number, test: testFileSchema.parse(row.content) };
 }
 
-/** Whether the newest version may be changed in place: untaken, and not what Students start. */
-async function changeable(tx: Executor, latest: Latest, published: boolean): Promise<boolean> {
+/**
+ * Whether the newest version may be changed in place: untaken, and not what Students start, unless
+ * what replaces it is complete too (so an Admin saving a finished change as they type does not
+ * make a version each time; ticket 29).
+ */
+async function changeable(tx: Executor, latest: Latest, next: TestFile, published: boolean) {
   if (latest.timesTaken > 0) return false;
-  return !published || !(await complete(tx, latest));
+  if (!published || !(await complete(tx, latest))) return true;
+  return complete(tx, { ...latest, test: next });
 }
 
 /**
  * The version a change is written to: the newest one while it may be changed in place,
- * otherwise a new one after it with the same content and files.
+ * otherwise a new one after it with the same content and files. Answers its id.
  */
 export async function editableVersion(
   tx: Executor,
   test: { readonly id: string; readonly state: string },
   at: Date,
+  next?: TestFile,
 ): Promise<string> {
   const testId = test.id;
   const latest = (await latestVersions(tx, [testId])).get(testId);
   if (latest === undefined) throw new Error("The Test has no version.");
-  if (await changeable(tx, latest, test.state === "published")) return latest.versionId;
+  if (await changeable(tx, latest, next ?? latest.test, test.state === "published"))
+    return latest.versionId;
   return addVersion(tx, {
     testId,
     number: latest.number + 1,
@@ -143,6 +150,23 @@ export async function editableVersion(
     at,
     filesFrom: latest.versionId,
   });
+}
+
+/** Writes content to the version the rule gives; answers that version's id and number. */
+export async function writeContent(
+  tx: Executor,
+  test: { readonly id: string; readonly state: string },
+  content: TestFile,
+  at: Date,
+): Promise<{ readonly versionId: string; readonly number: number }> {
+  const versionId = await editableVersion(tx, test, at, content);
+  const [saved] = await tx
+    .update(testVersions)
+    .set({ content })
+    .where(and(eq(testVersions.id, versionId), eq(testVersions.timesTaken, 0)))
+    .returning({ number: testVersions.number });
+  if (saved === undefined) throw new Error("The Test Version was not saved.");
+  return { versionId, number: saved.number };
 }
 
 export type SaveContentInput = ChangeInput & {
@@ -172,13 +196,7 @@ export async function saveTestContent(
     if (!checked.ok) return { ok: false, reason: "refused", problems: checked.problems };
     if (checked.test.module !== test.module || checked.test.kind !== test.kind)
       return { ok: false, reason: "refused", problems: [LOCKED] };
-    const versionId = await editableVersion(tx, test, input.at);
-    const [saved] = await tx
-      .update(testVersions)
-      .set({ content: checked.test })
-      .where(and(eq(testVersions.id, versionId), eq(testVersions.timesTaken, 0)))
-      .returning({ number: testVersions.number });
-    if (saved === undefined) throw new Error("The Test Version was not saved.");
+    const saved = await writeContent(tx, test, checked.test, input.at);
     await tx
       .update(tests)
       .set({ title: checked.test.title, updatedAt: input.at })

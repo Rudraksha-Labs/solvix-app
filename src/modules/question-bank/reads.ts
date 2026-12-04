@@ -2,13 +2,10 @@ import { and, count, desc, eq, inArray, isNull, sql, sum, type SQL } from "drizz
 import { z } from "zod";
 
 import type { Executor } from "@/lib/db";
+import { workCount, type Work } from "@/lib/test-form";
 import {
-  groupsOf,
-  laterReleaseParts,
   MODULES,
-  namedMedia,
   publishProblems,
-  QUESTION_TYPE_NAMES,
   sizeWords,
   TEST_KINDS,
   testFileSchema,
@@ -25,7 +22,8 @@ import {
   type PartRecording,
   type RecordingState,
 } from "./recordings";
-import { recordingChecks, testImports, testMedia, tests, testVersions } from "./tables";
+import { recordingChecks, testMedia, tests, testVersions } from "./tables";
+import { unfinishedProblems, worksOf } from "./work-rows";
 
 /**
  * Reading the Question Bank for Admins (stories 209, 210 and 213): the list with its filters,
@@ -186,20 +184,53 @@ const rowOf = (row: typeof tests.$inferSelect): z.infer<typeof rowSchema> =>
     state: row.state,
   });
 
+type Row = z.infer<typeof rowSchema>;
+
+/**
+ * One row of the list. A Test whose form work is unfinished (ticket 29) shows the work's
+ * problems; one with no version yet shows the work's size.
+ */
+function bankRow(row: Row, found: Shown | undefined, work: Work | undefined, timesTaken: number) {
+  const unfinished = work === undefined ? null : unfinishedProblems(work);
+  if (found !== undefined) {
+    const { size, problems, recording } = found;
+    return [{ ...row, size, problems: unfinished ?? problems, recording, timesTaken }];
+  }
+  if (work === undefined) return [];
+  const recording: RecordingState | null = row.module === "listening" ? "missing" : null;
+  return [
+    { ...row, size: workCount(work).words, problems: unfinished ?? [], recording, timesTaken },
+  ];
+}
+
 /** The Question Bank's Tests, newest first, filtered by Module, Test Kind and state. */
 export async function listTests(db: Executor, filter: BankFilter): Promise<readonly BankRow[]> {
   const rows = (
     await db.select().from(tests).where(whereOf(filter)).orderBy(desc(tests.createdAt))
   ).map(rowOf);
-  const ids = rows.map((row) => row.id);
-  const [latest, taken] = await Promise.all([latestVersions(db, ids), timesTakenOf(db, ids)]);
+  const [latest, taken, works] = await Promise.all([
+    latestVersions(
+      db,
+      rows.map((row) => row.id),
+    ),
+    timesTakenOf(
+      db,
+      rows.map((row) => row.id),
+    ),
+    worksOf(
+      db,
+      rows.map((row) => row.id),
+    ),
+  ]);
   const shown = await shownOf(db, [...latest.values()]);
-  return rows.flatMap((row) => {
-    const found = shown.get(latest.get(row.id)?.versionId ?? "");
-    if (found === undefined) return [];
-    const { size, problems, recording } = found;
-    return [{ ...row, size, problems, recording, timesTaken: taken.get(row.id) ?? 0 }];
-  });
+  return rows.flatMap((row) =>
+    bankRow(
+      row,
+      shown.get(latest.get(row.id)?.versionId ?? ""),
+      works.get(row.id),
+      taken.get(row.id) ?? 0,
+    ),
+  );
 }
 
 /** How many Tests there are in all, and how many are published. */
@@ -220,80 +251,6 @@ export type TestFileState = {
   readonly present: boolean;
 };
 
-export type AdminTest = BankRow & {
-  readonly minutes: number;
-  readonly version: number;
-  readonly questionTypes: readonly string[];
-  readonly files: readonly TestFileState[];
-  /** What this Test uses that a later Release shows (README section 12). */
-  readonly laterRelease: readonly string[];
-  readonly createdAt: Date;
-  /** The newest version's content, with its accepted answers: for Admins only, never a Student. */
-  readonly content: TestFile;
-  /** Each Listening part's recording and whether it plays (ticket 26). */
-  readonly recordings: readonly PartRecording[];
-};
-
-function adminTestOf(
-  found: typeof tests.$inferSelect,
-  version: Latest,
-  shown: Shown,
-  timesTaken: number,
-): AdminTest {
-  const { present, parts, ...facts } = shown;
-  const types = groupsOf(version.test).map((group) => QUESTION_TYPE_NAMES[group.type]);
-  return {
-    ...rowOf(found),
-    ...facts,
-    timesTaken,
-    recordings: parts,
-    content: version.test,
-    minutes: version.test.minutes,
-    version: version.number,
-    questionTypes: [...new Set(types)],
-    files: namedMedia(version.test).map((item) => ({ ...item, present: present.has(item.name) })),
-    laterRelease: laterReleaseParts(version.test),
-    createdAt: found.createdAt,
-  };
-}
-
-/** One Test as its page shows it; null for an unknown or malformed id. */
-export async function testForAdmin(db: Executor, testId: string): Promise<AdminTest | null> {
-  if (!z.uuid().safeParse(testId).success) return null;
-  const [found] = await db.select().from(tests).where(eq(tests.id, testId));
-  const version = (await latestVersions(db, [testId])).get(testId);
-  if (found === undefined || version === undefined) return null;
-  const shown = (await shownOf(db, [version])).get(version.versionId);
-  const taken = await timesTakenOf(db, [testId]);
-  return shown === undefined ? null : adminTestOf(found, version, shown, taken.get(testId) ?? 0);
-}
-
-export { latestVersions, mediaNames, timesTakenOf };
+export { latestVersions, mediaNames, rowOf, shownOf, timesTakenOf };
+export type { Shown };
 export type { Latest };
-
-export type ImportRecord = {
-  readonly id: string;
-  readonly importedBy: string;
-  readonly importedAt: Date;
-  readonly sourceName: string;
-  readonly accepted: number;
-  readonly drafts: number;
-  readonly refused: number;
-};
-
-/** The latest imports, newest first: who, when, and what was accepted or refused (story 214). */
-export async function recentImports(db: Executor, limit = 10): Promise<readonly ImportRecord[]> {
-  return db
-    .select({
-      id: testImports.id,
-      importedBy: testImports.importedBy,
-      importedAt: testImports.importedAt,
-      sourceName: testImports.sourceName,
-      accepted: testImports.accepted,
-      drafts: testImports.drafts,
-      refused: testImports.refused,
-    })
-    .from(testImports)
-    .orderBy(desc(testImports.importedAt))
-    .limit(limit);
-}

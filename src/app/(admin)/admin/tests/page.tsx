@@ -1,4 +1,4 @@
-import { BookOpen, Upload } from "lucide-react";
+import { BookOpen, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,6 +17,26 @@ import styles from "./_parts/bank.module.css";
 import { bankHead, countLine } from "./_parts/words";
 
 export const metadata: Metadata = { title: "Question Bank" };
+
+/** The page's main actions: the format, importing a Test, and adding one by hand. */
+function BankActions(): ReactNode {
+  return (
+    <span className={styles["actions"]}>
+      <ButtonLink href="/admin/tests/format" variant="ghost">
+        <BookOpen aria-hidden="true" className={styles["icon"]} strokeWidth={2.2} />
+        Read the format
+      </ButtonLink>
+      <ButtonLink href="/admin/tests/import" variant="ghost">
+        <Upload aria-hidden="true" className={styles["icon"]} strokeWidth={2.2} />
+        Import a Test
+      </ButtonLink>
+      <ButtonLink href="/admin/tests/new" variant="ink">
+        <Plus aria-hidden="true" className={styles["icon"]} strokeWidth={2.2} />
+        Add a Test
+      </ButtonLink>
+    </span>
+  );
+}
 
 /**
  * The Question Bank (stories 209 and 210; prototype: Admin, Question Bank): every Test, newest
@@ -37,18 +57,7 @@ export default async function QuestionBankPage({
       <AdminPageHead
         title="Question Bank"
         line={bankHead(counts.published)}
-        action={
-          <span className={styles["actions"]}>
-            <ButtonLink href="/admin/tests/format" variant="ghost">
-              <BookOpen aria-hidden="true" className={styles["icon"]} strokeWidth={2.2} />
-              Read the format
-            </ButtonLink>
-            <ButtonLink href="/admin/tests/import" variant="ink">
-              <Upload aria-hidden="true" className={styles["icon"]} strokeWidth={2.2} />
-              Import a Test
-            </ButtonLink>
-          </span>
-        }
+        action={<BankActions />}
       />
       <div className={styles["page"]}>
         <BankFilters filter={search.data} />

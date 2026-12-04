@@ -24,7 +24,7 @@ export { monthlyAllowance } from "./monthly";
 export { mockOffers } from "./offers";
 export type { KindOffer, MockOffers } from "./offers";
 export type { MonthlyAllowance } from "./monthly";
-export { entitlementCopy, mayStart, returnAllowance, useAllowance } from "./start";
+export { entitlementCopy, highestTierCopy, mayStart, returnAllowance, useAllowance } from "./start";
 export type { EntitlementCopy, StartDecision, StartQuestion } from "./start";
 export { resultFeatureComesWith, studentTier, tierNames, trialTerms } from "./tier";
 export { tierGives, trialView } from "./trial";

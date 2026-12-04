@@ -148,7 +148,7 @@ export function included(
   };
 }
 
-function resultOf(done: Submitted, test: Objective): ReadingResult {
+export function resultOf(done: Submitted, test: Objective): ReadingResult {
   const has = included(done, test);
   const isModule = test.kind === "module";
   const questions = questionsOf(markGroups(test, done.answers), has.explanations);

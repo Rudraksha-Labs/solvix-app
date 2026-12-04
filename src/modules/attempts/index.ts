@@ -43,6 +43,7 @@ export { attemptInProgress, takeableModule } from "./running";
 export type { InProgress } from "./running";
 export { saveAnswers } from "./save";
 export type { AnswerInput, SaveInput, SaveResult } from "./save";
+export { sheetFor } from "./sheet";
 export type {
   ListeningSheet,
   ReadingSheet,

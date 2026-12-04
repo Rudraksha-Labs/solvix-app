@@ -1,6 +1,16 @@
 "use client";
 
-import { Copy, Download, EyeOff, MoreHorizontal, Trash2, Upload } from "lucide-react";
+import {
+  Copy,
+  Download,
+  Eye,
+  EyeOff,
+  MoreHorizontal,
+  PencilLine,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/form/button";
@@ -14,9 +24,9 @@ import { deleteLine } from "./words";
 
 /**
  * A Test's actions (stories 226, 227, 229 to 231; prototype: Admin, Question Bank, the row's
- * More menu, and a Test's page): Publish or Hide, Copy, Download and Delete. Publishing,
- * hiding and deleting ask first, the safe choice first; Delete is off once the Test has been
- * taken, saying why. The server checks everything again.
+ * More menu, and a Test's page): Edit and Preview (ticket 29), Publish or Hide, Copy, Download and
+ * Delete. Publishing, hiding and deleting ask first, the safe choice first; Delete is off once the
+ * Test has been taken, saying why. The server checks everything again.
  */
 
 type Shared = {
@@ -72,6 +82,14 @@ function PageButtons(props: Readonly<Shared>): ReactNode {
   const { test, act } = props;
   return (
     <div className={styles["buttons"]}>
+      <Link className={styles["link"]} href={`/admin/tests/${test.id}/edit`}>
+        <PencilLine aria-hidden="true" />
+        Edit
+      </Link>
+      <Link className={styles["link"]} href={`/admin/tests/${test.id}/preview`}>
+        <Eye aria-hidden="true" />
+        Preview
+      </Link>
       <PublishOrHide {...props} />
       <Button
         variant="ghost"
