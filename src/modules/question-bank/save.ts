@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import type { Database, Executor } from "@/lib/db";
 import type { TestFile } from "@/lib/test-format";
@@ -82,7 +82,11 @@ export async function keepAllMedia(keeping: Keeping, items: readonly MediaToKeep
   return { ok: true, media: kept };
 }
 
-/** Links kept files to a version and attaches them, inside the caller's transaction. */
+/**
+ * Links kept files to a version and attaches them, inside the caller's transaction. A name the
+ * version already links (an audio file found gone from the store, added again) takes the new
+ * file.
+ */
 export async function linkMedia(
   tx: Executor,
   versionId: string,
@@ -90,7 +94,13 @@ export async function linkMedia(
   at: Date,
 ): Promise<void> {
   if (media.length === 0) return;
-  await tx.insert(testMedia).values(media.map((item) => ({ versionId, ...item, addedAt: at })));
+  await tx
+    .insert(testMedia)
+    .values(media.map((item) => ({ versionId, ...item, addedAt: at })))
+    .onConflictDoUpdate({
+      target: [testMedia.versionId, testMedia.name],
+      set: { fileId: sql`excluded.file_id`, addedAt: at },
+    });
   await Promise.all(media.map((item) => attachFile(tx, item.fileId, at)));
 }
 

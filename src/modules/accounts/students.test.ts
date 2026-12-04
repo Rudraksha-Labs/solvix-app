@@ -1,6 +1,6 @@
 import { freshTestDatabase } from "@tests/support/database";
 
-import { adminNamesByIds, allStudentIds, newTestsRecipients } from "./index";
+import { activeAdminEmails, adminNamesByIds, allStudentIds, newTestsRecipients } from "./index";
 import { users } from "./tables";
 
 const database = freshTestDatabase();
@@ -62,5 +62,24 @@ describe("who is emailed about new Tests (ticket 18; story 23, decision 112)", (
     const recipients = await newTestsRecipients(db);
     expect(recipients.map((item) => item.email)).toEqual(["wants@example.com"]);
     expect(recipients[0]?.studentId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("the Admins told when a Listening recording cannot be played (ticket 26)", () => {
+  it("answers every active Admin's address, never a Student's or a former Admin's", async () => {
+    const { db } = database();
+    await db.delete(users);
+    await db
+      .insert(users)
+      .values([
+        person("one@solvix.test", "admin"),
+        person("two@solvix.test", "admin"),
+        person("former@solvix.test", "admin", false),
+        { ...person("student@example.com", "student"), emailVerified: true },
+      ]);
+    expect([...(await activeAdminEmails(db))].sort()).toEqual([
+      "one@solvix.test",
+      "two@solvix.test",
+    ]);
   });
 });

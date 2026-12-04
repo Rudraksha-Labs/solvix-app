@@ -304,6 +304,58 @@ describe("the email inviting an Admin (ticket 08)", () => {
   });
 });
 
+describe("the email that a Listening recording cannot be played (ticket 26)", () => {
+  const tests = [
+    {
+      title: "<b>Academic</b> Listening 5",
+      problems: ["Part 3: the YouTube video is private or removed"],
+    },
+    {
+      title: "Joining the library",
+      problems: ["Part 1: the audio file is no longer in storage: add it again"],
+    },
+  ];
+
+  it("names each Test and what is wrong, as plain text, and links to the Question Bank", async () => {
+    await queued({ to: ADDRESS, message: { template: "recordings-broken", data: { tests } } });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("2 Listening Tests have a recording that cannot be played");
+    expect(sent?.text).toContain(
+      "<b>Academic</b> Listening 5: Part 3: the YouTube video is private or removed",
+    );
+    expect(sent?.text).toContain(
+      "Joining the library: Part 1: the audio file is no longer in storage",
+    );
+    expect(sent?.text).toContain(`${APP_URL}/admin/tests?module=listening`);
+    expect(sent?.html).not.toContain("<b>Academic</b>");
+    expect(sent?.html).toContain("&lt;b&gt;Academic&lt;/b&gt;");
+    expect(memory.text()).not.toContain("Academic");
+  });
+
+  it("says one Test in the singular", async () => {
+    await queued({
+      to: ADDRESS,
+      message: { template: "recordings-broken", data: { tests: tests.slice(0, 1) } },
+    });
+    await runQueued();
+    expect(mail.sent()[0]?.subject).toBe("A Listening Test has a recording that cannot be played");
+  });
+
+  it.each([
+    ["no Tests", { tests: [] }],
+    ["an over-long title", { tests: [{ title: "a".repeat(201), problems: ["x"] }] }],
+    ["no problems", { tests: [{ title: "a", problems: [] }] }],
+    [
+      "an unknown field",
+      { tests: [{ title: "a", problems: ["x"], link: "https://evil.example" }] },
+    ],
+  ])("refuses %s", (_case, data) => {
+    const raw: unknown = { to: ADDRESS, message: { template: "recordings-broken", data } };
+    expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+  });
+});
+
 describe("a request that is not well formed is refused, and nothing is recorded", () => {
   const typed: [string, MailRequest][] = [
     ["an address that is not one", { ...TEST_MAIL, to: "not-an-address" }],

@@ -14,6 +14,7 @@ import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
 import { startTest } from "../../../(student)/tests/[testId]/actions";
 import { cancelMyAttempt, reportMyRecording, startMyRecording } from "./actions";
+import { playingVideos } from "@tests/support/videos";
 
 // Ticket 25 (stories 98, 103, 104 and 108): starting the recording, reporting its place and
 // cancelling a test whose recording cannot be played, from the Student's page. Only a Student, on
@@ -88,6 +89,7 @@ async function publishedTest(): Promise<string> {
       { name: "library/library.mp3", bytes: AUDIO.mp3 },
     ]),
     sourceName: "library.zip",
+    checkVideo: playingVideos,
     at: new Date(),
   });
   const testId = report.tests[0]?.testId ?? "";

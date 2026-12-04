@@ -13,6 +13,7 @@ import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
 import { startTest } from "../../../(student)/tests/[testId]/actions";
 import { saveMyAnswers, submitMyAttempt } from "./actions";
+import { playingVideos } from "@tests/support/videos";
 
 // Ticket 19 (stories 6, 71, 74, 75, 79 and 80): starting, saving and submitting from the
 // Student's pages. Only a Student, on their own Attempt; a visitor, an Admin and another Student
@@ -86,6 +87,7 @@ async function publishedTest(): Promise<string> {
     admin: { userId: admin.id, role: "admin" },
     zip: zipFiles([{ name: "markets/test.json", bytes }]),
     sourceName: "markets.zip",
+    checkVideo: playingVideos,
     at: new Date(),
   });
   const testId = report.tests[0]?.testId ?? "";

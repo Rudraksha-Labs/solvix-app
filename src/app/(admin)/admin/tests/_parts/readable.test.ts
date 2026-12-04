@@ -86,6 +86,13 @@ describe("a Test's content in a readable form", () => {
     expect(recordingWords({ youtube: "abcdefghijk" })).toBe("YouTube video abcdefghijk");
   });
 
+  it("says where a Listening answer is heard as a time in the recording (ticket 26)", () => {
+    const listening = readableTest(testOf("listening-express-joining-the-library"));
+    expect(listening[0]?.groups[0]?.questions[0]?.source).toBe("At 0:08 in the recording");
+    const reading = readableTest(testOf("reading-express-rooftop-gardens"));
+    expect(reading[0]?.groups[0]?.questions[0]?.source).not.toMatch(/recording/);
+  });
+
   it("keeps text exactly as typed, markup included", () => {
     const test = testOf("reading-express-rooftop-gardens");
     if (test.module !== "reading") throw new Error("not reading");

@@ -34,6 +34,16 @@ vi.mock("@/modules/files", async (importOriginal) => {
   return { ...real, fileStorage: () => store.current?.storage ?? real.fileStorage() };
 });
 
+const youtube = vi.hoisted((): { asked: string[] } => ({ asked: [] }));
+vi.mock("@/modules/question-bank", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/modules/question-bank")>();
+  const check: typeof real.videoCheck = () => (id) => {
+    youtube.asked.push(id);
+    return Promise.resolve({ state: "broken", problem: "the YouTube video is private or removed" });
+  };
+  return { ...real, videoCheck: check };
+});
+
 const ORIGIN = "http://localhost:3000";
 const ADMIN: AccountUser = {
   id: randomUUID(),
@@ -86,6 +96,31 @@ describe("POST /api/admin/uploads/tests (stories 211 to 214)", () => {
     const body: unknown = await response.json();
     expect(body).toMatchObject({
       report: { refusedWhole: null, tests: [{ outcome: "draft", title: "Joining the library" }] },
+    });
+  });
+
+  it("checks a Listening Test's YouTube videos with YouTube (ticket 26)", async () => {
+    const parsed: unknown = JSON.parse(
+      new TextDecoder().decode(
+        EXAMPLES.find((folder) => folder.name === "listening-express-joining-the-library")?.files[
+          "test.json"
+        ],
+      ),
+    );
+    const json = JSON.stringify(parsed).replace(
+      '{"audio":"library.mp3"}',
+      '{"youtube":"abcdefghijk"}',
+    );
+    youtube.asked.length = 0;
+    const response = await send(
+      zipFiles([{ name: "l/test.json", bytes: new TextEncoder().encode(json) }]),
+    );
+    const body: unknown = await response.json();
+    expect(youtube.asked).toEqual(["abcdefghijk"]);
+    expect(body).toMatchObject({
+      report: {
+        tests: [{ outcome: "draft", reasons: ["Part 1: the YouTube video is private or removed"] }],
+      },
     });
   });
 

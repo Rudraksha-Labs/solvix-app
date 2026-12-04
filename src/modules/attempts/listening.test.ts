@@ -25,6 +25,7 @@ import {
   startRecording,
   submitOverdueAttempts,
 } from "./index";
+import { playingVideos } from "@tests/support/videos";
 
 /**
  * Ticket 25 (stories 97 to 108; ADR 0004 and 0005): a Listening Attempt. The timer starts with
@@ -110,6 +111,7 @@ async function published(json: unknown, audio: readonly string[]): Promise<strin
     admin,
     zip: zipFiles(files),
     sourceName: `${folder}.zip`,
+    checkVideo: playingVideos,
     at: NOW,
   });
   const testId = report.tests[0]?.testId;

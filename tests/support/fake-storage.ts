@@ -13,6 +13,10 @@ export type FakeStorage = {
   readonly bytesOf: (key: string) => Uint8Array | undefined;
   /** The next `times` removals fail as an unreachable store would. */
   readonly failRemovals: (times: number) => void;
+  /** While true, every read fails as an unreachable store would. */
+  readonly failReads: (failing: boolean) => void;
+  /** Loses an object, as a store emptied by mistake would (ticket 26). */
+  readonly lose: (key: string) => void;
   /** Moves the store's own clock, so signed addresses can expire. */
   readonly advance: (seconds: number) => void;
 };
@@ -24,6 +28,7 @@ type State = {
   readonly uploads: Map<string, Signed>;
   clock: number;
   failures: number;
+  readsFail: boolean;
 };
 
 function storageOver(state: State): FileStorage {
@@ -31,6 +36,7 @@ function storageOver(state: State): FileStorage {
   return {
     put: (key, body) => Promise.resolve(void objects.set(key, body)),
     read: (key, maxBytes) => {
+      if (state.readsFail) return Promise.reject(new Error("store unreachable"));
       const bytes = objects.get(key);
       if (bytes === undefined) return Promise.resolve({ found: false });
       if (bytes.byteLength > maxBytes) return Promise.resolve({ found: true, tooLarge: true });
@@ -70,7 +76,13 @@ function uploadTo(state: State, url: string, body: Uint8Array, contentType: stri
 }
 
 export function fakeStorage(): FakeStorage {
-  const state: State = { objects: new Map(), uploads: new Map(), clock: 0, failures: 0 };
+  const state: State = {
+    objects: new Map(),
+    uploads: new Map(),
+    clock: 0,
+    failures: 0,
+    readsFail: false,
+  };
   return {
     storage: storageOver(state),
     upload: (url, body, contentType) => uploadTo(state, url, body, contentType),
@@ -78,6 +90,12 @@ export function fakeStorage(): FakeStorage {
     bytesOf: (key) => state.objects.get(key),
     failRemovals: (times) => {
       state.failures = times;
+    },
+    failReads: (failing) => {
+      state.readsFail = failing;
+    },
+    lose: (key) => {
+      state.objects.delete(key);
     },
     advance: (seconds) => {
       state.clock += seconds;

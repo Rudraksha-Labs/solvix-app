@@ -53,3 +53,13 @@ export async function newTestsRecipients(db: Executor): Promise<readonly NewTest
     )
     .orderBy(users.createdAt, users.id);
 }
+
+/** Every active Admin's address (ticket 26: told when a Listening recording cannot be played). */
+export async function activeAdminEmails(db: Executor): Promise<readonly string[]> {
+  const rows = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(and(eq(users.role, "admin"), eq(users.active, true)))
+    .orderBy(users.createdAt, users.id);
+  return rows.map((row) => row.email);
+}

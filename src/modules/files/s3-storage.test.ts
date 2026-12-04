@@ -23,9 +23,12 @@ describe("the S3-compatible store (R2 in production, MinIO here)", () => {
       bytes: bytes("hello"),
     });
     expect(await storage.read("files/a", 4)).toEqual({ found: true, tooLarge: true });
+    // Ticket 26 asks whether a file is still there by reading at most one byte.
+    expect(await storage.read("files/a", 0)).toEqual({ found: true, tooLarge: true });
     await storage.remove(["files/a", "files/never-there"]);
     await storage.remove([]);
     expect(await storage.read("files/a", 100)).toEqual({ found: false });
+    expect(await storage.read("files/a", 0)).toEqual({ found: false });
   });
 
   it("reads an empty object as empty", async () => {

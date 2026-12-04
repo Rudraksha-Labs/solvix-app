@@ -117,3 +117,23 @@ export async function releaseFile(
   await db.delete(files).where(eq(files.id, fileId));
   return true;
 }
+
+/**
+ * Whether a kept file is still in the store (ticket 26: the daily check of Listening recordings):
+ * reads at most one byte. False for a file unknown or gone; null when the store cannot be reached,
+ * so nothing is marked broken on a bad day.
+ */
+export async function fileStillKept(
+  db: Executor,
+  storage: FileStorage,
+  fileId: string,
+): Promise<boolean | null> {
+  const row = await rowById(db, fileId);
+  const file = row === null ? null : storedOf(row);
+  if (file === null) return false;
+  try {
+    return (await storage.read(file.key, 0)).found;
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,96 @@
+/* Ticket 26: a Listening Test's recordings on its page (prototype: a Test's page, the recording
+   card). Rows inside one card, separated by hairlines; the player opens under its row. */
+
+.parts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts > li {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) 0;
+}
+
+.parts > li + li {
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.source {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.state {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.state svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+.state[data-kind="plays"] {
+  color: var(--ok);
+}
+
+.state[data-kind="broken"] {
+  color: var(--bad);
+}
+
+.state[data-kind="unchecked"],
+.state[data-kind="missing"] {
+  color: var(--ink-2);
+}
+
+.help {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.player {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+}
+
+.player audio {
+  width: 100%;
+  max-width: var(--bank-prose-w);
+}
+
+.video {
+  width: 100%;
+  max-width: var(--bank-prose-w);
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}

@@ -32,6 +32,7 @@ import {
   testForAdmin,
   testVersion,
 } from "./index";
+import { playingVideos } from "@tests/support/videos";
 
 /**
  * Ticket 18: publishing, hiding and versions (stories 209, 210 and 226 to 231). Through the
@@ -113,6 +114,7 @@ async function imported(name: string): Promise<string> {
     admin,
     zip: zipFiles(files),
     sourceName: `${name}.zip`,
+    checkVideo: playingVideos,
     at: NOW,
   });
   const testId = report.tests[0]?.testId;
@@ -491,6 +493,7 @@ async function reimport(zip: Uint8Array): Promise<string> {
     admin,
     zip,
     sourceName: "download.zip",
+    checkVideo: playingVideos,
     at: LATER,
   });
   return report.tests[0]?.testId ?? "";

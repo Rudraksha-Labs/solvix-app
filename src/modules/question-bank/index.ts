@@ -28,6 +28,13 @@
  * Attempts module to sign a short-lived address), and `unstartVersion`, uncounting the start of
  * an Attempt cancelled because its recording could not be played.
  *
+ * Ticket 26: Listening recordings. Each YouTube video a Test names is checked when it is
+ * imported (`videoCheck`, the port to YouTube) and when an Admin asks (`checkTestRecordings`);
+ * each part's recording and whether it plays is on `testForAdmin` and the list's `recording`;
+ * publishing needs every recording to play; a Student never starts a version whose recording was
+ * found broken; `recordingAddresses` lets an Admin play each; the daily `recording-checks` job
+ * checks every published Listening Test and emails the Admins about any that cannot be played.
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
@@ -73,3 +80,20 @@ export { publishedTests } from "./published";
 export type { ListedTest } from "./published";
 export { NEW_TESTS_MAIL, newTestsMailJob } from "./announce";
 export type { NewTestsMailDeps, NewTestsMailRequest } from "./announce";
+export { checkTestRecordings } from "./checks";
+export type { CheckDeps } from "./checks";
+export { brokenLines, recordingSummary } from "./recordings";
+export type { PartRecording, RecordingState } from "./recordings";
+export {
+  checkPublishedRecordings,
+  MAX_BROKEN_IN_MAIL,
+  RECORDING_CHECKS,
+  RECORDING_CHECKS_CRON,
+  RECORDING_CHECKS_TIME_ZONE,
+  recordingChecksJob,
+} from "./recordings-job";
+export type { BrokenTest, RecordingChecksDeps, RecordingsMailRequest } from "./recordings-job";
+export { videoCheck, VIDEO_WORDS, youtubeCheck } from "./video-check";
+export type { Fetch, VideoCheck, VideoFacts } from "./video-check";
+export { recordingAddresses } from "./play";
+export type { RecordingAddress } from "./play";

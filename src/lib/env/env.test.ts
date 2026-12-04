@@ -57,6 +57,8 @@ describe("parseEnv", () => {
     ["STORAGE_INTERNAL_ENDPOINT", "minio:9000"],
     ["STORAGE_SECRET_ACCESS_KEY", "short"],
     ["SESSION_SECRET", "shorter-than-thirty-two-chars"],
+    ["YOUTUBE_API_KEY", "short"],
+    ["YOUTUBE_API_KEY", "AIzaSy key with spaces and &=signs"],
   ])("refuses a wrong %s", (name, value) => {
     expect(namesRefused({ ...GOOD, [name]: value })).toEqual([name]);
   });
@@ -66,6 +68,12 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...GOOD, STORAGE_INTERNAL_ENDPOINT: "http://minio:9000" })).toMatchObject({
       STORAGE_INTERNAL_ENDPOINT: "http://minio:9000",
     });
+  });
+
+  it("asks YouTube's Data API only when a key is given (ticket 26)", () => {
+    expect(parseEnv(GOOD).YOUTUBE_API_KEY).toBeUndefined();
+    const key = "AIzaSyA-local_example_key_0123456789";
+    expect(parseEnv({ ...GOOD, YOUTUBE_API_KEY: key }).YOUTUBE_API_KEY).toBe(key);
   });
 
   it("logs in to the mail server only when both its user and password are given", () => {

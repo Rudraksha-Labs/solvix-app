@@ -13,7 +13,7 @@
  * attaching a file to what it belongs to, a file's facts, a short-lived read address given only
  * when the calling module's check allows, and the job that removes uploads never attached after a
  * day; a kept file's bytes for a module that sends it itself, and releasing a file nothing
- * needs any more (ticket 18). The store is a port: R2 or MinIO through `s3Storage`, a fake in tests.
+ * needs any more (ticket 18); whether a kept file is still in the store (ticket 26). The store is a port: R2 or MinIO through `s3Storage`, a fake in tests.
  *
  * Its table lives in `tables.ts` here and is used by no other module
  * (`solvix/module-boundaries`).
@@ -25,6 +25,7 @@ export {
   discardFile,
   fileBytes,
   fileFacts,
+  fileStillKept,
   readAddress,
   releaseFile,
   uploaderOrAdmin,

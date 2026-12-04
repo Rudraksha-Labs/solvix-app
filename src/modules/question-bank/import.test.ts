@@ -21,6 +21,7 @@ import {
   testForAdmin,
   type ImportReport,
 } from "./index";
+import { playingVideos } from "@tests/support/videos";
 
 /**
  * Ticket 17: importing Tests (stories 209 to 214; README section 3). Through the module's
@@ -50,7 +51,13 @@ function folderZip(folder: string, files: Readonly<Record<string, Uint8Array>>):
 }
 
 function importZip(zip: Uint8Array, sourceName = "upload.zip"): Promise<ImportReport> {
-  return importTests(database().db, store.storage, { admin, zip, sourceName, at: NOW });
+  return importTests(database().db, store.storage, {
+    admin,
+    zip,
+    sourceName,
+    at: NOW,
+    checkVideo: playingVideos,
+  });
 }
 
 const READING = "reading-express-rooftop-gardens";
@@ -444,6 +451,7 @@ describe("import safety (story 214; README section 3)", () => {
       admin,
       zip: text("not a zip"),
       sourceName: "broken.zip",
+      checkVideo: playingVideos,
       at: later,
     });
     const records = await recentImports(database().db);
@@ -463,6 +471,7 @@ describe("import safety (story 214; README section 3)", () => {
       admin: student,
       zip: zipFiles(folderZip("w", example(WRITING))),
       sourceName: "x.zip",
+      checkVideo: playingVideos,
       at: NOW,
     });
     expect(report.tests[0]?.outcome).toBe("refused");

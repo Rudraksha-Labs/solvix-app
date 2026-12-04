@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 
 import type { Database, Executor } from "@/lib/db";
 import type { NotificationInput } from "@/lib/forms/notifications";
-import { publishProblems } from "@/lib/test-format";
 import { allStudentIds } from "@/modules/accounts";
 import { notifyMany } from "@/modules/notifications";
 
-import { latestVersions, mediaNames } from "./reads";
+import { versionProblems } from "./problems";
+import { latestVersions } from "./reads";
 import { tests } from "./tables";
 import { lockedTest, record, type ChangeInput } from "./changes";
 
@@ -40,8 +40,7 @@ function newTestsNews(testId: string): NotificationInput {
 async function problemsNow(tx: Executor, testId: string): Promise<readonly string[]> {
   const latest = (await latestVersions(tx, [testId])).get(testId);
   if (latest === undefined) return ["it has no content"];
-  const present = (await mediaNames(tx, [latest.versionId])).get(latest.versionId);
-  return publishProblems(latest.test, present ?? new Set<string>());
+  return versionProblems(tx, latest, "publish");
 }
 
 /** Tells every Student once, the first time the Test is published; answers whether it did. */

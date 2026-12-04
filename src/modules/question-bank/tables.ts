@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   index,
+  primaryKey,
   integer,
   jsonb,
   pgTable,
@@ -108,4 +109,38 @@ export const testImports = pgTable(
     report: jsonb("report").notNull(),
   },
   (table) => [index("test_imports_at_idx").on(table.importedAt)],
+);
+
+/**
+ * What the last check of a Listening recording found (stories 220 and 233): a YouTube video by
+ * its id, or a kept audio file by its file id. A YouTube video is checked when it is saved, when
+ * an Admin asks and every day; an audio file passed its playable check when it was kept, so it
+ * has a row only once the daily check has looked for it in the store. Only a clear answer is
+ * written: an unreachable YouTube leaves the last one.
+ */
+export const recordingChecks = pgTable(
+  "recording_checks",
+  {
+    source: text("source").notNull(),
+    /** The YouTube video id, or the kept audio file's id. */
+    ref: text("ref").notNull(),
+    state: text("state").notNull(),
+    /** Its length, when known. */
+    seconds: integer("seconds"),
+    /** For a YouTube video: unlisted or public, when known. */
+    listed: text("listed"),
+    /** Why it cannot be played, in words an Admin reads. */
+    problem: text("problem"),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ name: "recording_checks_pk", columns: [table.source, table.ref] }),
+    check("recording_checks_source", sql`${table.source} in ('youtube', 'audio')`),
+    check("recording_checks_state", sql`${table.state} in ('plays', 'broken')`),
+    check(
+      "recording_checks_problem",
+      sql`(${table.state} = 'broken') = (${table.problem} is not null)`,
+    ),
+    check("recording_checks_seconds", sql`coalesce(${table.seconds}, 0) >= 0`),
+  ],
 );

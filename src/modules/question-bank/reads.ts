@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, sum, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, sql, sum, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Executor } from "@/lib/db";
@@ -18,7 +18,14 @@ import {
   type TestModule,
 } from "@/lib/test-format";
 
-import { testImports, testMedia, tests, testVersions } from "./tables";
+import {
+  recordingProblems,
+  recordingsOf,
+  recordingSummary,
+  type PartRecording,
+  type RecordingState,
+} from "./recordings";
+import { recordingChecks, testImports, testMedia, tests, testVersions } from "./tables";
 
 /**
  * Reading the Question Bank for Admins (stories 209, 210 and 213): the list with its filters,
@@ -50,6 +57,8 @@ export type BankRow = {
   readonly problems: readonly string[];
   /** How many Attempts were started on it, across its versions (story 209). */
   readonly timesTaken: number;
+  /** For a Listening Test, whether its recordings play (stories 209 and 233); null otherwise. */
+  readonly recording: RecordingState | null;
 };
 
 const rowSchema = z.strictObject({
@@ -91,17 +100,26 @@ async function latestVersions(
   return latest;
 }
 
-/** The names of the files each version already has. */
+/**
+ * The names of the files each version already has. An audio file the daily check found gone
+ * from the store is not had: it is missing, and can be added again (ticket 26).
+ */
 async function mediaNames(
   db: Executor,
   versionIds: readonly string[],
 ): Promise<Map<string, Set<string>>> {
   const names = new Map<string, Set<string>>();
   if (versionIds.length === 0) return names;
+  const gone = and(
+    eq(recordingChecks.source, "audio"),
+    eq(recordingChecks.ref, sql`${testMedia.fileId}::text`),
+    eq(recordingChecks.state, "broken"),
+  );
   const rows = await db
     .select({ versionId: testMedia.versionId, name: testMedia.name })
     .from(testMedia)
-    .where(inArray(testMedia.versionId, [...versionIds]));
+    .leftJoin(recordingChecks, gone)
+    .where(and(inArray(testMedia.versionId, [...versionIds]), isNull(recordingChecks.ref)));
   rows.forEach((row) =>
     names.set(row.versionId, (names.get(row.versionId) ?? new Set()).add(row.name)),
   );
@@ -130,33 +148,57 @@ function whereOf(filter: BankFilter): SQL | undefined {
   );
 }
 
+type Shown = Pick<BankRow, "size" | "problems" | "recording"> & {
+  readonly present: ReadonlySet<string>;
+  readonly parts: readonly PartRecording[];
+};
+
+/** What the list and a Test's page show of each version: its size, problems and recordings. */
+async function shownOf(db: Executor, versions: readonly Latest[]): Promise<Map<string, Shown>> {
+  const names = await mediaNames(
+    db,
+    versions.map((item) => item.versionId),
+  );
+  const recordings = await recordingsOf(db, versions);
+  return new Map(
+    versions.map((version) => {
+      const present = names.get(version.versionId) ?? new Set<string>();
+      const parts = recordings.get(version.versionId) ?? [];
+      const problems = [
+        ...publishProblems(version.test, present),
+        ...recordingProblems(parts, "publish"),
+      ];
+      const size = sizeWords(version.test);
+      return [
+        version.versionId,
+        { size, problems, recording: recordingSummary(parts), present, parts },
+      ];
+    }),
+  );
+}
+
+const rowOf = (row: typeof tests.$inferSelect): z.infer<typeof rowSchema> =>
+  rowSchema.parse({
+    id: row.id,
+    title: row.title,
+    module: row.module,
+    kind: row.kind,
+    state: row.state,
+  });
+
 /** The Question Bank's Tests, newest first, filtered by Module, Test Kind and state. */
 export async function listTests(db: Executor, filter: BankFilter): Promise<readonly BankRow[]> {
   const rows = (
     await db.select().from(tests).where(whereOf(filter)).orderBy(desc(tests.createdAt))
-  ).map((row) =>
-    rowSchema.parse({
-      id: row.id,
-      title: row.title,
-      module: row.module,
-      kind: row.kind,
-      state: row.state,
-    }),
-  );
+  ).map(rowOf);
   const ids = rows.map((row) => row.id);
   const [latest, taken] = await Promise.all([latestVersions(db, ids), timesTakenOf(db, ids)]);
-  const names = await mediaNames(
-    db,
-    [...latest.values()].map((item) => item.versionId),
-  );
+  const shown = await shownOf(db, [...latest.values()]);
   return rows.flatMap((row) => {
-    const version = latest.get(row.id);
-    if (version === undefined) return [];
-    const present = names.get(version.versionId) ?? new Set<string>();
-    const problems = publishProblems(version.test, present);
-    return [
-      { ...row, size: sizeWords(version.test), problems, timesTaken: taken.get(row.id) ?? 0 },
-    ];
+    const found = shown.get(latest.get(row.id)?.versionId ?? "");
+    if (found === undefined) return [];
+    const { size, problems, recording } = found;
+    return [{ ...row, size, problems, recording, timesTaken: taken.get(row.id) ?? 0 }];
   });
 }
 
@@ -188,7 +230,32 @@ export type AdminTest = BankRow & {
   readonly createdAt: Date;
   /** The newest version's content, with its accepted answers: for Admins only, never a Student. */
   readonly content: TestFile;
+  /** Each Listening part's recording and whether it plays (ticket 26). */
+  readonly recordings: readonly PartRecording[];
 };
+
+function adminTestOf(
+  found: typeof tests.$inferSelect,
+  version: Latest,
+  shown: Shown,
+  timesTaken: number,
+): AdminTest {
+  const { present, parts, ...facts } = shown;
+  const types = groupsOf(version.test).map((group) => QUESTION_TYPE_NAMES[group.type]);
+  return {
+    ...rowOf(found),
+    ...facts,
+    timesTaken,
+    recordings: parts,
+    content: version.test,
+    minutes: version.test.minutes,
+    version: version.number,
+    questionTypes: [...new Set(types)],
+    files: namedMedia(version.test).map((item) => ({ ...item, present: present.has(item.name) })),
+    laterRelease: laterReleaseParts(version.test),
+    createdAt: found.createdAt,
+  };
+}
 
 /** One Test as its page shows it; null for an unknown or malformed id. */
 export async function testForAdmin(db: Executor, testId: string): Promise<AdminTest | null> {
@@ -196,31 +263,9 @@ export async function testForAdmin(db: Executor, testId: string): Promise<AdminT
   const [found] = await db.select().from(tests).where(eq(tests.id, testId));
   const version = (await latestVersions(db, [testId])).get(testId);
   if (found === undefined || version === undefined) return null;
-  const row = rowSchema.parse({
-    id: found.id,
-    title: found.title,
-    module: found.module,
-    kind: found.kind,
-    state: found.state,
-  });
-  const present =
-    (await mediaNames(db, [version.versionId])).get(version.versionId) ?? new Set<string>();
+  const shown = (await shownOf(db, [version])).get(version.versionId);
   const taken = await timesTakenOf(db, [testId]);
-  return {
-    ...row,
-    size: sizeWords(version.test),
-    problems: publishProblems(version.test, present),
-    timesTaken: taken.get(testId) ?? 0,
-    content: version.test,
-    minutes: version.test.minutes,
-    version: version.number,
-    questionTypes: [
-      ...new Set(groupsOf(version.test).map((group) => QUESTION_TYPE_NAMES[group.type])),
-    ],
-    files: namedMedia(version.test).map((item) => ({ ...item, present: present.has(item.name) })),
-    laterRelease: laterReleaseParts(version.test),
-    createdAt: found.createdAt,
-  };
+  return shown === undefined ? null : adminTestOf(found, version, shown, taken.get(testId) ?? 0);
 }
 
 export { latestVersions, mediaNames, timesTakenOf };

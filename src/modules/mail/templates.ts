@@ -37,6 +37,18 @@ const adminInviteMessage = z.strictObject({
   data: z.strictObject({ code: z.string().regex(/^\d{6}$/) }),
 });
 
+/** A Listening Test whose recording cannot be played (ticket 26): its title and each problem. */
+const MAX_BROKEN_TESTS = 50;
+const brokenTest = z.strictObject({
+  title: z.string().min(1).max(200),
+  problems: z.array(z.string().min(1).max(300)).min(1).max(4).readonly(),
+});
+
+const recordingsBrokenMessage = z.strictObject({
+  template: z.literal("recordings-broken"),
+  data: z.strictObject({ tests: z.array(brokenTest).min(1).max(MAX_BROKEN_TESTS).readonly() }),
+});
+
 const alreadyRegisteredMessage = z.strictObject({
   template: z.literal("already-registered"),
   data: z.strictObject({}),
@@ -49,6 +61,7 @@ export const mailMessageSchema = z.discriminatedUnion("template", [
   resetCodeMessage,
   alreadyRegisteredMessage,
   adminInviteMessage,
+  recordingsBrokenMessage,
 ]);
 
 export type MailMessage = z.output<typeof mailMessageSchema>;
@@ -56,6 +69,7 @@ export type TemplateName = MailMessage["template"];
 
 const ALWAYS_SENT = "You get this email because you have a Solvix account.";
 const ALWAYS_SENT_TO_ADDRESS = "You get this email because this address was typed on Solvix.";
+const TO_ADMINS = "You get this email because you are an Admin of Solvix.";
 const SWITCHED_ON =
   "You get this email because you asked for it. To stop it, switch it off in Settings, under Emails.";
 
@@ -127,6 +141,27 @@ function adminInviteMail(code: string, appUrl: string): RenderedMail {
   });
 }
 
+type BrokenTest = z.output<typeof brokenTest>;
+
+function recordingsBrokenMail(tests: readonly BrokenTest[], appUrl: string): RenderedMail {
+  const many = tests.length > 1;
+  return renderLayout({
+    subject: many
+      ? `${String(tests.length)} Listening Tests have a recording that cannot be played`
+      : "A Listening Test has a recording that cannot be played",
+    heading: "A recording cannot be played",
+    paragraphs: [
+      "This morning's check found these Listening recordings cannot be played. Students cannot start a Test until its recordings play.",
+      ...tests.map((test) => `${test.title}: ${test.problems.join("; ")}`),
+    ],
+    action: {
+      label: "Open the Question Bank",
+      url: new URL("/admin/tests?module=listening", appUrl).toString(),
+    },
+    footer: TO_ADMINS,
+  });
+}
+
 export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
   switch (message.template) {
     case "test":
@@ -148,5 +183,7 @@ export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
       return alreadyRegisteredMail(appUrl);
     case "admin-invite":
       return adminInviteMail(message.data.code, appUrl);
+    case "recordings-broken":
+      return recordingsBrokenMail(message.data.tests, appUrl);
   }
 }

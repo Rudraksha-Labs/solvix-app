@@ -208,6 +208,16 @@
   color: var(--warn);
 }
 
+/* ticket 26: a recording that cannot be played */
+.state[data-kind="bad"] {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
 /* 10.6 Note: why a Test cannot be published yet. */
 .why,
 .note {
@@ -252,7 +262,7 @@
 
   .facts {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
   }
 }
 

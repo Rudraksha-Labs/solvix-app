@@ -133,6 +133,17 @@ function groupOf(group: QuestionGroup): ReadableGroup {
   };
 }
 
+/** A Listening answer's place is a time in the recording (ticket 26; decision 111, no transcript). */
+function atTimes(group: ReadableGroup): ReadableGroup {
+  return {
+    ...group,
+    questions: group.questions.map((question) => ({
+      ...question,
+      source: question.source === null ? null : `At ${question.source} in the recording`,
+    })),
+  };
+}
+
 function speakingSections(test: Extract<TestFile, { module: "speaking" }>): ReadableSection[] {
   return test.speaking.parts.map((part) => {
     const heading = `Part ${String(part.part)}`;
@@ -170,7 +181,7 @@ export function readableTest(test: TestFile): readonly ReadableSection[] {
       ...EMPTY,
       heading: `Part ${String(index + 1)}`,
       recording: recordingWords(part.recording),
-      groups: part.groups.map(groupOf),
+      groups: part.groups.map(groupOf).map(atTimes),
     }));
   if (test.module === "writing")
     return test.writing.tasks.map((task) => ({

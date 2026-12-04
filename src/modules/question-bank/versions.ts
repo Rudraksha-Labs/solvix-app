@@ -2,10 +2,11 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Database, Executor } from "@/lib/db";
-import { checkTest, publishProblems, testFileSchema, type TestFile } from "@/lib/test-format";
+import { checkTest, testFileSchema, type TestFile } from "@/lib/test-format";
 
 import { lockedTest, record, type ChangeInput } from "./changes";
-import { latestVersions, mediaNames, type Latest } from "./reads";
+import { versionProblems } from "./problems";
+import { latestVersions, type Latest } from "./reads";
 import { addVersion } from "./save";
 import { testMedia, tests, testVersions } from "./tables";
 
@@ -28,10 +29,12 @@ export type HeldVersion = {
   readonly test: TestFile;
 };
 
-/** Whether a version can be taken: complete, with every file it names (README section 11). */
+/**
+ * Whether a version can be taken: complete, with every file it names (README section 11), and no
+ * recording found broken (ticket 26).
+ */
 async function complete(db: Executor, version: Latest): Promise<boolean> {
-  const present = (await mediaNames(db, [version.versionId])).get(version.versionId);
-  return publishProblems(version.test, present ?? new Set<string>()).length === 0;
+  return (await versionProblems(db, version, "take")).length === 0;
 }
 
 /** The newest complete version of the Test, or null when it has none. */

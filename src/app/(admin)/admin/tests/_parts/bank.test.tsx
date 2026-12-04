@@ -27,6 +27,7 @@ const ROW: BankRow = {
   size: "1 passage, 6 questions",
   problems: ["a", "b", "c", "d", "e"],
   timesTaken: 0,
+  recording: null,
 };
 
 const REPORT: ShownReport = {

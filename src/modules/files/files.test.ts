@@ -11,6 +11,7 @@ import {
   discardFile,
   fileBytes,
   fileFacts,
+  fileStillKept,
   finishUpload,
   readAddress,
   releaseFile,
@@ -492,5 +493,21 @@ describe("releasing a file its owner no longer needs (a deleted Test, ticket 18)
     expect(store.keys()).toHaveLength(before - 1);
     expect(await releaseFile(database().db, store.storage, kept.file.id)).toBe(false);
     expect(await releaseFile(database().db, store.storage, "not-an-id")).toBe(false);
+  });
+});
+
+describe("whether a kept file is still in the store (ticket 26)", () => {
+  it("says yes while it is there, no once it is gone or unknown, and nothing when the store is down", async () => {
+    const kept = await store_("audio", AUDIO.mp3);
+    if (!kept.ok) throw new Error("not kept");
+    const still = (id: string) => fileStillKept(database().db, store.storage, id);
+    expect(await still(kept.file.id)).toBe(true);
+    store.failReads(true);
+    expect(await still(kept.file.id)).toBeNull();
+    store.failReads(false);
+    store.lose(store.keys()[0] ?? "");
+    expect(await still(kept.file.id)).toBe(false);
+    expect(await still(randomUUID())).toBe(false);
+    expect(await still("not-an-id")).toBe(false);
   });
 });

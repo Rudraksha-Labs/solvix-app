@@ -14,6 +14,7 @@ import { importTests, listTests, startVersion, testForAdmin } from "@/modules/qu
 
 import { GET as download } from "../../../api/admin/tests/[id]/download/route";
 import { copyTestAction, deleteTestAction, hideTestAction, publishTestAction } from "./actions";
+import { playingVideos } from "@tests/support/videos";
 
 // Ticket 18: the Question Bank's actions and the download address (stories 226 to 231). Only an
 // Admin may use them; a Student and a visitor get "not found"; another origin is refused; input
@@ -80,6 +81,7 @@ async function imported(name = READING): Promise<string> {
     admin,
     zip,
     sourceName: "a.zip",
+    checkVideo: playingVideos,
     at: new Date(),
   });
   return report.tests[0]?.testId ?? "";

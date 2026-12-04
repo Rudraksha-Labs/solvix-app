@@ -9,6 +9,7 @@ import { fakeStorage, type FakeStorage } from "@tests/support/fake-storage";
 import { formatFolders } from "@tests/support/format-checker";
 
 import { hideTest, importTests, publishedTests, publishTest, saveTestContent } from "./index";
+import { playingVideos } from "@tests/support/videos";
 
 /**
  * Ticket 24 (stories 63 and 69): the published Tests as the Tests page lists them, first
@@ -46,6 +47,7 @@ async function imported(name: string, minutes = 0): Promise<string> {
     admin,
     zip: zipFiles(folder(name)),
     sourceName: `${name}.zip`,
+    checkVideo: playingVideos,
     at: at(minutes),
   });
   const testId = report.tests[0]?.testId;

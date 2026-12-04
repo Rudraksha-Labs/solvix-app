@@ -31,6 +31,7 @@ import {
   submitAttempt,
   submitOverdueAttempts,
 } from "./index";
+import { playingVideos } from "@tests/support/videos";
 
 /**
  * Ticket 19 (stories 70 to 82 and 85; ADR 0004): starting an Attempt, the clock held by the
@@ -176,6 +177,7 @@ async function importJson(name: string, json: unknown): Promise<string> {
     admin,
     zip: zipFiles([{ name: `${name}/test.json`, bytes }]),
     sourceName: `${name}.zip`,
+    checkVideo: playingVideos,
     at: NOW,
   });
   const testId = report.tests[0]?.testId;

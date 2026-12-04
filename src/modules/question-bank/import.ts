@@ -1,6 +1,6 @@
 import type { Database } from "@/lib/db";
 import { IMPORT_LIMITS } from "@/lib/forms/test-import";
-import { publishProblems } from "@/lib/test-format";
+import { publishProblems, type TestFile } from "@/lib/test-format";
 import { listZip } from "@/lib/zip/server";
 import type { FileStorage, Uploader } from "@/modules/files";
 
@@ -14,9 +14,12 @@ import {
   type ImportedTest,
   type ImportReport,
 } from "./report";
-import { keepAllMedia, saveDraft, type Keeping } from "./save";
+import { checkVideos, videoIdsOf } from "./checks";
+import { checksOf, partRecordings, recordingProblems } from "./recordings";
+import { keepAllMedia, saveDraft, type Keeping, type KeptMedia } from "./save";
 import { testImports } from "./tables";
 import { unpackFolder, unpacksWithinLimit } from "./unpack";
+import type { VideoCheck } from "./video-check";
 
 /**
  * Importing Tests (stories 211 to 214; README section 3; decisions 106 to 108): a zip of one Test
@@ -32,6 +35,8 @@ export type ImportInput = {
   /** The name of the file chosen, kept as a label only. */
   readonly sourceName: string;
   readonly at: Date;
+  /** Asks YouTube about each video a Listening Test names (story 220). */
+  readonly checkVideo: VideoCheck;
 };
 
 type Whole =
@@ -52,9 +57,22 @@ async function openZip(zip: Uint8Array): Promise<Whole> {
   return { ok: true, ...sorted };
 }
 
+/** Why a just-kept Test cannot be published, its YouTube videos checked first (story 220). */
+async function reasonsOf(
+  keeping: Keeping & { readonly checkVideo: VideoCheck },
+  test: TestFile,
+  media: readonly KeptMedia[],
+): Promise<readonly string[]> {
+  await checkVideos(keeping, videoIdsOf(test));
+  const files = new Map(media.map((item) => [item.name, item.fileId]));
+  const keys = videoIdsOf(test).map((ref) => ({ source: "youtube" as const, ref }));
+  const parts = partRecordings(test, files, await checksOf(keeping.db, keys));
+  return [...publishProblems(test, new Set(files.keys())), ...recordingProblems(parts, "publish")];
+}
+
 /** One folder: checked, its files kept, saved as a Draft; or refused, keeping nothing. */
 async function importFolder(
-  keeping: Keeping,
+  keeping: Keeping & { readonly checkVideo: VideoCheck },
   zip: Uint8Array,
   folder: Folder,
 ): Promise<ImportedTest> {
@@ -64,7 +82,7 @@ async function importFolder(
   const kept = await keepAllMedia(keeping, checked.media);
   if (!kept.ok) return refusedTest(folder.name, checked.test.title, [kept.problem]);
   const testId = await saveDraft(keeping, checked.test, kept.media);
-  const reasons = publishProblems(checked.test, new Set(kept.media.map((item) => item.name)));
+  const reasons = await reasonsOf(keeping, checked.test, kept.media);
   return {
     folder: folder.name,
     title: checked.test.title,
@@ -101,7 +119,7 @@ async function record(
 }
 
 async function importFolders(
-  keeping: Keeping,
+  keeping: Keeping & { readonly checkVideo: VideoCheck },
   zip: Uint8Array,
   folders: readonly Folder[],
 ): Promise<ImportedTest[]> {
@@ -122,7 +140,7 @@ export async function importTests(
         refusedWhole: null,
         fileProblems: opened.problems,
         tests: await importFolders(
-          { db, storage, admin: input.admin, at: input.at },
+          { db, storage, admin: input.admin, at: input.at, checkVideo: input.checkVideo },
           input.zip,
           opened.folders,
         ),

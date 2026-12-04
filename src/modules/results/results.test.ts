@@ -12,6 +12,7 @@ import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage } from "@tests/support/fake-storage";
 
 import { attemptResult, takenTests, type ReadingResult } from "./index";
+import { playingVideos } from "@tests/support/videos";
 
 /**
  * Ticket 23 (stories 118 to 126, 135, 136, 138 and 273): a Result follows the spec's table
@@ -146,6 +147,7 @@ async function publish(json: unknown): Promise<string> {
     admin,
     zip: zipFiles([{ name: `t-${randomUUID()}/test.json`, bytes }]),
     sourceName: "t.zip",
+    checkVideo: playingVideos,
     at: NOW,
   });
   const testId = report.tests[0]?.testId;

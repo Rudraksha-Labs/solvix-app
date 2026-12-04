@@ -40,6 +40,14 @@ export const envSchema = z
     STORAGE_REGION: z.string().min(1).max(64),
     STORAGE_ACCESS_KEY_ID: z.string().min(1).max(256),
     STORAGE_SECRET_ACCESS_KEY: z.string().min(MIN_SECRET_LENGTH).max(256),
+    /**
+     * A YouTube Data API key (ticket 26): with it a Listening video's check also says how long it
+     * is and whether it is unlisted; without it YouTube's oEmbed says only whether it plays.
+     */
+    YOUTUBE_API_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{20,100}$/)
+      .optional(),
     /** Signs the session cookies (Better Auth's secret); a deploy value, never in the repository. */
     SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH).max(256),
     /**

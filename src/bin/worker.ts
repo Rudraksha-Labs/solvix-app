@@ -12,7 +12,12 @@ import {
   workOn,
 } from "@/lib/jobs";
 import { createLogger, type Logger, newCorrelationId, startupErrorFields } from "@/lib/logger";
-import { allStudentIds, emailChoicesFrom, newTestsRecipients } from "@/modules/accounts";
+import {
+  activeAdminEmails,
+  allStudentIds,
+  emailChoicesFrom,
+  newTestsRecipients,
+} from "@/modules/accounts";
 import { OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "@/modules/attempts";
 import { tierNames } from "@/modules/entitlements";
 import { fileStorage, UNATTACHED_FILES_CRON, unattachedFilesJob } from "@/modules/files";
@@ -23,7 +28,13 @@ import {
   allowanceRestartedJob,
 } from "@/modules/notifications";
 import { TRIALS_ENDED_CRON, TRIALS_ENDED_TIME_ZONE, trialsEndedJob } from "@/modules/premium";
-import { newTestsMailJob } from "@/modules/question-bank";
+import {
+  newTestsMailJob,
+  RECORDING_CHECKS_CRON,
+  RECORDING_CHECKS_TIME_ZONE,
+  recordingChecksJob,
+  videoCheck,
+} from "@/modules/question-bank";
 
 /** Run the heartbeat every minute, and once now so the health address sees the worker at once. */
 async function startHeartbeat(queue: Queue, db: Database, logger: Logger): Promise<void> {
@@ -92,6 +103,25 @@ async function startUnattachedFiles(queue: Queue, db: Database, logger: Logger):
   await scheduleJob(queue, { job, cron: UNATTACHED_FILES_CRON, data: {} }, newCorrelationId());
 }
 
+/**
+ * Every morning, Nepal time, check every published Listening Test's recordings and email the
+ * Admins about any that cannot be played (ticket 26).
+ */
+async function startRecordingChecks(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const mail = { db, queue, choices: emailChoicesFrom(db), now: () => new Date() };
+  const job = recordingChecksJob({
+    db,
+    storage: fileStorage(),
+    checkVideo: videoCheck(),
+    now: () => new Date(),
+    adminEmails: () => activeAdminEmails(db),
+    sendMail: (request, correlationId) => sendMail(mail, request, correlationId),
+  });
+  await workOn(queue, job, logger);
+  const schedule = { job, cron: RECORDING_CHECKS_CRON, data: {}, tz: RECORDING_CHECKS_TIME_ZONE };
+  await scheduleJob(queue, schedule, newCorrelationId());
+}
+
 /** Every minute, submit every Attempt past its deadline, open page or not (ticket 19, ADR 0004). */
 async function startOverdueAttempts(queue: Queue, db: Database, logger: Logger): Promise<void> {
   const job = overdueAttemptsJob({ db, now: () => new Date() });
@@ -111,6 +141,7 @@ async function main(): Promise<void> {
   await startTrialsEnded(queue, connection.db, logger);
   await startUnattachedFiles(queue, connection.db, logger);
   await startOverdueAttempts(queue, connection.db, logger);
+  await startRecordingChecks(queue, connection.db, logger);
   logger.info("worker started");
   const stop = (): void => {
     logger.info("worker stopping");
