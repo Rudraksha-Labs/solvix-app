@@ -61,3 +61,18 @@ export async function tierNames(db: Executor): Promise<readonly [string, string,
   const tiers = await readSetting(db, "tiers");
   return [tiers[0].name, tiers[1].name, tiers[2].name];
 }
+
+/** A Result feature a Tier may include (spec, What a Result shows). */
+export type ResultFeature = "bandScore" | "explanations";
+
+/**
+ * The name of the first Tier whose Result includes this feature, by the Settings now, for a
+ * locked piece's "With Max" (story 136); null when no Tier includes it.
+ */
+export async function resultFeatureComesWith(
+  db: Executor,
+  feature: ResultFeature,
+): Promise<string | null> {
+  const tiers = await readSetting(db, "tiers");
+  return tiers.find((tier) => tier.result[feature])?.name ?? null;
+}

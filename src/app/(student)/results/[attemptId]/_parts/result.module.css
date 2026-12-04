@@ -1,0 +1,407 @@
+/* A Result (ticket 23; design system 2.5, 10.6, 10.11, 10.13 and 11.1; prototype: Result). In the
+   Module's colour; right is green and wrong red, each with its word and mark (DS-4, DS-10). Every
+   piece of the reveal is decoration: the content is in the page from the start (11.2, 11.7). */
+.page {
+  display: grid;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: var(--res-max);
+  margin-inline: auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the hero (10.11): the Module's soft ground with two of its shapes, everything centred */
+.hero {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-5) var(--sp-6);
+  overflow: hidden;
+  border: var(--border) solid color-mix(in srgb, var(--m) 50%, var(--m-soft));
+  border-radius: var(--r-xl);
+  background: var(--m-soft);
+  text-align: center;
+}
+
+.hero > * {
+  position: relative;
+}
+
+.hero h1 {
+  max-width: 100%;
+  font-size: var(--fs-title);
+  overflow-wrap: anywhere;
+}
+
+.hero > .shape {
+  position: absolute;
+  top: calc(-1 * var(--sp-12));
+  right: calc(-1 * var(--sp-16));
+  width: var(--res-shape);
+  height: var(--res-shape);
+  color: var(--m);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.hero > .shape[data-second="true"] {
+  top: auto;
+  right: auto;
+  bottom: calc(-1 * var(--sp-16) - var(--sp-4));
+  left: calc(-1 * var(--sp-16) - var(--sp-2));
+  opacity: 0.18;
+  transform: rotate(160deg);
+}
+
+@media (min-width: 700px) {
+  .hero {
+    padding: var(--sp-8);
+  }
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  font-weight: 600;
+}
+
+.clock {
+  max-width: var(--line-note);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.centre {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+}
+
+/* an Express Mock's score in figures (10.11) */
+.bigscore {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font: 700 var(--fs-score) / 1 var(--display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bigscore small {
+  color: var(--ink-2);
+  font-size: 0.36em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* the row of question boxes (2.5, 10.11): pop in like coins, each with its mark and word */
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+
+.pips li {
+  --tone: var(--ok);
+  --tone-soft: var(--ok-soft);
+  --tone-edge: var(--ok-edge);
+  display: grid;
+  place-items: center;
+  width: var(--pip);
+  height: var(--pip);
+  border: var(--border) solid var(--tone);
+  border-radius: var(--r-sm);
+  background: var(--tone-soft);
+  color: var(--tone);
+  box-shadow: 0 var(--d-2) 0 var(--tone-edge);
+}
+
+.pips li[data-right="false"] {
+  --tone: var(--bad);
+  --tone-soft: var(--bad-soft);
+  --tone-edge: var(--bad-edge);
+}
+
+.pips svg {
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+.kindLine {
+  max-width: var(--line-kind-short);
+  font: 600 var(--fs-xl) / 1.3 var(--display);
+}
+
+/* the stamp lands with a ring spreading from it (11.1, Reveal) */
+.landing {
+  position: relative;
+  display: inline-grid;
+  margin-block: var(--sp-3) var(--sp-2);
+}
+
+.ring {
+  position: absolute;
+  inset: calc(-1 * var(--sp-2));
+  border: var(--border-thick) solid var(--m);
+  border-radius: var(--r-xl);
+  pointer-events: none;
+}
+
+.estimate {
+  color: var(--m-ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+.stat {
+  display: grid;
+  gap: var(--hair);
+  min-width: var(--stat-min);
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  text-align: left;
+}
+
+.stat b {
+  font: 600 var(--fs-2xl) / 1.15 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat span {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.note {
+  max-width: var(--line-note);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.note b {
+  color: var(--ink);
+}
+
+/* a card (10.6): a Result's sections */
+.card {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+/* by Question Type: meters fill one after another (11.1, Fill) */
+.types {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+
+.types li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  font-weight: 600;
+}
+
+.typeScore {
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  grid-column: 1 / -1;
+  height: var(--meter-h);
+  overflow: hidden;
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+}
+
+.meter i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-right: var(--border) solid var(--m-edge);
+  border-radius: var(--r-xs);
+  background: var(--m);
+}
+
+/* each question's row (2.5): slides in, one after another */
+.rows {
+  display: grid;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  --tone: var(--ok);
+  --tone-soft: var(--ok-soft);
+  display: grid;
+  grid-template-columns: var(--q-num) minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: var(--border) solid color-mix(in srgb, var(--tone) 45%, var(--line));
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone-soft) 45%, var(--surface));
+}
+
+.row[data-right="false"] {
+  --tone: var(--bad);
+  --tone-soft: var(--bad-soft);
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  width: var(--q-num);
+  height: var(--q-num);
+  border: var(--border) solid currentColor;
+  border-radius: var(--r-sm);
+  background: var(--tone-soft);
+  color: var(--tone);
+  font: 700 var(--fs-md) / 1 var(--display);
+}
+
+.rowBody {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.prompt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pairs {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-md);
+}
+
+.pairs > div {
+  display: grid;
+  grid-template-columns: minmax(0, var(--q-label-w)) minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+
+.pairs dt {
+  color: var(--ink-2);
+}
+
+.pairs dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.given[data-none="true"] {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.row[data-right="false"] .given[data-none="false"] {
+  color: var(--bad);
+  text-decoration: line-through;
+  text-decoration-thickness: var(--border-thin);
+}
+
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: var(--sp-2);
+  color: var(--tone);
+  white-space: nowrap;
+}
+
+.verdict svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.correct {
+  color: var(--ok);
+}
+
+.reason,
+.why {
+  padding: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+
+.why {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.why > div {
+  display: grid;
+  gap: var(--sp-half);
+}
+
+.why dt {
+  color: var(--ink-2);
+  font: 700 var(--fs-xs) / 1.3 var(--body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.source {
+  color: var(--ink-2);
+}

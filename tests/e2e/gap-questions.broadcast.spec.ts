@@ -220,9 +220,9 @@ async function submitAndSee(page: Page): Promise<void> {
   await expect(submit).toContainText("2 of 5 questions are unanswered: 3, 4.");
   await submit.getByRole("button", { name: "Submit" }).click();
   await expect(page).toHaveURL(/\/results\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("2 of 5 right")).toBeVisible();
-  const list = page.getByRole("list", { name: "Your answers" });
-  await expect(list.getByText("Correct")).toHaveCount(2);
+  await expect(page.getByLabel("2 of 5 correct")).toBeVisible();
+  const list = page.getByRole("region", { name: "Your answers" });
+  await expect(list.getByText("Correct", { exact: true })).toHaveCount(2);
   await expect(list.getByText("Too many words: the answer allows two words.")).toHaveCount(1);
 }
 

@@ -6,8 +6,8 @@
  * Interface, in words: Read a typed Setting; change it (who), refused with a reason when it makes
  * no sense; the history of changes; seed the starting values once. Built so far (ticket 10): the
  * Tiers (names, prices, descriptions, Monthly Allowances, what a Module Mock Result includes),
- * Premium (payment instructions, the default Premium Period) and the Trial. The band tables
- * (ticket 23) and the AI Provider (ticket 30) are added as keys here.
+ * Premium (payment instructions, the default Premium Period) and the Trial. Ticket 23: the band
+ * tables for Reading and Listening. The AI Provider (ticket 30) is added as a key here.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).

@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { zipFiles } from "@/lib/zip";
 import { monthlyAllowance } from "@/modules/entitlements";
+import { markAnswers } from "@/modules/objective-marking";
 import type { Uploader } from "@/modules/files";
 import { recordPremiumPeriod } from "@/modules/premium";
 import {
@@ -20,7 +21,7 @@ import { memoryLogger } from "@tests/support/memory-logger";
 
 import {
   attemptInProgress,
-  attemptReview,
+  finishedAttempt,
   OVERDUE_ATTEMPTS_CRON,
   openAttempt,
   overdueAttemptsJob,
@@ -226,6 +227,27 @@ async function expressLeft(studentId: string, when = NOW): Promise<number | unde
   return allowance.kinds.find((line) => line.kind === "express")?.left;
 }
 
+type Database = ReturnType<typeof database>["db"];
+
+/** Each question right or wrong after submitting, worked out from the finished Attempt. */
+async function attemptReview(db: Database, input: { studentId: string; attemptId: string }) {
+  const done = await finishedAttempt(db, input);
+  if (done?.state !== "submitted") return done;
+  const questions = markAnswers(done.test, done.answers);
+  return {
+    state: done.state,
+    attemptId: done.attemptId,
+    title: done.test.title,
+    module: done.module,
+    kind: done.kind,
+    submittedAt: done.submittedAt,
+    submittedBy: done.submittedBy,
+    right: questions.filter((question) => question.right).length,
+    total: questions.length,
+    questions,
+  };
+}
+
 let student: string;
 let startingTiers: Awaited<ReturnType<typeof readSetting<"tiers">>>;
 
@@ -406,6 +428,56 @@ describe("starting an Attempt (stories 71, 72 and 80)", () => {
     expect(
       await attemptReview(database().db, { studentId: student, attemptId: first }),
     ).toMatchObject({ state: "submitted", submittedBy: "clock", submittedAt: at(5) });
+  });
+});
+
+describe("the band table copied at the start (ticket 23, story 138)", () => {
+  async function onTier(rank: 1 | 2): Promise<void> {
+    await recordPremiumPeriod(database().db, {
+      studentId: student,
+      tierRank: rank,
+      startsAt: at(-60),
+      endsAt: at(60 * 24 * 30),
+      createdBy: ADMIN_ID,
+    });
+  }
+
+  async function finished(attemptId: string) {
+    await submitAttempt(database().db, { studentId: student, attemptId, at: at(1) });
+    const done = await finishedAttempt(database().db, { studentId: student, attemptId });
+    if (done?.state !== "submitted") throw new Error("not submitted");
+    return done;
+  }
+
+  it("keeps the Reading band table with a Module Mock whose entitlement has the Band Score", async () => {
+    await onTier(1);
+    const attemptId = await started(student, await published(readingModule()));
+    const tables = await readSetting(database().db, "bandTables");
+    const done = await finished(attemptId);
+    expect(done.bandTable).toEqual(tables.reading);
+    expect(done).toMatchObject({
+      kind: "module",
+      module: "reading",
+      startedAt: NOW,
+      submittedAt: at(1),
+      copy: { kind: "module", tierRank: 1, trial: false, result: { bandScore: true } },
+    });
+  });
+
+  it("keeps none with an Express Mock, or a Tier whose Result has no Band Score", async () => {
+    await onTier(1);
+    expect((await finished(await started(student, await published()))).bandTable).toBeNull();
+    const tiers = structuredClone(startingTiers);
+    tiers[1].result = { bandScore: false, explanations: false, writingMarking: "none" };
+    await changeSetting(database().db, {
+      key: "tiers",
+      value: tiers,
+      admin: { id: ADMIN_ID, name: "Admin" },
+    });
+    const attemptId = await started(student, await published(readingModule()), at(2));
+    await submitAttempt(database().db, { studentId: student, attemptId, at: at(3) });
+    const done = await finishedAttempt(database().db, { studentId: student, attemptId });
+    expect(done).toMatchObject({ state: "submitted", bandTable: null });
   });
 });
 

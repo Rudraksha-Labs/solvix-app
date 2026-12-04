@@ -3,6 +3,7 @@ import type { z } from "zod";
 
 import { recordAdminAction } from "@/lib/admin-actions";
 import type { Database, Executor, Transaction } from "@/lib/db";
+import { bandTablesSetting, type BandTablesSetting } from "@/lib/forms/band-tables";
 import {
   premiumSetting,
   problemsOf,
@@ -13,7 +14,13 @@ import {
   type TrialSetting,
 } from "@/lib/forms/settings";
 
-import { describePremium, describeTiers, describeTrial, type ChangeLine } from "./describe";
+import {
+  describeBandTables,
+  describePremium,
+  describeTiers,
+  describeTrial,
+  type ChangeLine,
+} from "./describe";
 import { STARTING_SETTINGS } from "./starting-values";
 import { settingChanges, settings } from "./tables";
 
@@ -22,19 +29,21 @@ import { settingChanges, settings } from "./tables";
  * 242; ADR 0003). Nothing is cached: a change is seen by the very next read, in every process.
  */
 
-export const SETTING_KEYS = ["tiers", "premium", "trial"] as const;
+export const SETTING_KEYS = ["tiers", "premium", "trial", "bandTables"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export type SettingValues = {
   readonly tiers: TiersSetting;
   readonly premium: PremiumSetting;
   readonly trial: TrialSetting;
+  readonly bandTables: BandTablesSetting;
 };
 
 const SCHEMAS: { readonly [K in SettingKey]: z.ZodType<SettingValues[K]> } = {
   tiers: tiersSetting,
   premium: premiumSetting,
   trial: trialSetting,
+  bandTables: bandTablesSetting,
 };
 
 type Describe<K extends SettingKey> = (
@@ -47,6 +56,7 @@ const DESCRIBE: { readonly [K in SettingKey]: Describe<K> } = {
   tiers: describeTiers,
   premium: describePremium,
   trial: describeTrial,
+  bandTables: describeBandTables,
 };
 
 /** A Setting's value now: the stored one, or its starting value before it is seeded. */
@@ -110,6 +120,7 @@ const KEY_WORDS: Readonly<Record<SettingKey, string>> = {
   tiers: "Tiers",
   premium: "Premium",
   trial: "Trial",
+  bandTables: "Band tables",
 };
 
 async function writeChange<K extends SettingKey>(

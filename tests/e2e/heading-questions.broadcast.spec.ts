@@ -208,7 +208,7 @@ async function submitAndSee(page: Page): Promise<void> {
   await expect(submit).toContainText("All 3 questions are answered.");
   await submit.getByRole("button", { name: "Submit" }).click();
   await expect(page).toHaveURL(/\/results\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("2 of 3 right")).toBeVisible();
+  await expect(page.getByLabel("2 of 3 correct")).toBeVisible();
 }
 
 test("a Student matches a heading to each paragraph", async ({

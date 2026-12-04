@@ -10,6 +10,7 @@ import {
   grantExtraMocks,
   mayStart,
   monthlyAllowance,
+  resultFeatureComesWith,
   studentTier,
   trialTerms,
   useAllowance,
@@ -316,5 +317,22 @@ describe("the Trial an approved Consultancy Link gives (story 239)", () => {
       tierRank: 1,
       days: 3,
     });
+  });
+});
+
+describe("which Tier a locked Result feature comes with (ticket 23, story 136)", () => {
+  it("names the first Tier whose Result includes it, by the Settings now", async () => {
+    const { db } = database();
+    expect(await resultFeatureComesWith(db, "bandScore")).toBe("Plus");
+    expect(await resultFeatureComesWith(db, "explanations")).toBe("Max");
+    const tiers = structuredClone(await readSetting(db, "tiers"));
+    tiers[2].name = "Max Pro";
+    tiers[1].result.explanations = true;
+    expect((await changeSetting(db, { key: "tiers", value: tiers, admin: ADMIN })).ok).toBe(true);
+    expect(await resultFeatureComesWith(db, "explanations")).toBe("Plus");
+    tiers[1].result.explanations = false;
+    tiers[2].result.explanations = false;
+    expect((await changeSetting(db, { key: "tiers", value: tiers, admin: ADMIN })).ok).toBe(true);
+    expect(await resultFeatureComesWith(db, "explanations")).toBeNull();
   });
 });

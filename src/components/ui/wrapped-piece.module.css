@@ -1,0 +1,81 @@
+/* 10.13: locked, wrapped like a present: the Module's soft tint with a dotted pattern, a ribbon
+   near the right edge and a bow over it (the bow hops under a pointer). Always a link. */
+.piece {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: var(--sp-1);
+  min-height: var(--target);
+  padding: var(--sp-4) var(--wrapped-room) var(--sp-4) var(--sp-4);
+  overflow: hidden;
+  border: var(--border) solid color-mix(in srgb, var(--m) 55%, var(--m-soft));
+  border-radius: var(--r-md);
+  background-color: var(--m-soft);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--m) 24%, transparent) var(--border),
+    transparent calc(var(--border) * 1.2)
+  );
+  background-size: var(--wrapped-dots) var(--wrapped-dots);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.piece::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--sp-5);
+  bottom: 0;
+  width: var(--ribbon-w);
+  border-inline: var(--border) solid var(--m-edge);
+  background: var(--m);
+}
+
+.piece b {
+  font: 600 var(--fs-lg) / var(--lh-tight) var(--display);
+}
+
+.piece span {
+  font-size: var(--fs-sm);
+}
+
+.bow {
+  position: absolute;
+  top: 50%;
+  right: var(--sp-1);
+  width: var(--bow-w);
+  height: var(--bow-h);
+  margin-top: calc(-1 * var(--sp-5));
+  color: var(--m);
+}
+
+.bow path,
+.bow circle {
+  fill: currentColor;
+  stroke: var(--m-edge);
+  stroke-width: 2;
+}
+
+.bow path[fill="none"] {
+  fill: none;
+}
+
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  color: var(--m-ink);
+  font: 600 var(--fs-sm) / var(--lh-tight) var(--body);
+  text-decoration: none;
+}
+
+.note:hover span {
+  text-decoration: underline;
+}
+
+.note svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}

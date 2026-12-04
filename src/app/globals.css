@@ -25,6 +25,9 @@
   --mark: #ffe27a;
   --shade: rgb(29 26 57 / 0.5);
   --ink-edge: color-mix(in srgb, var(--ink) 60%, black);
+  /* the lower edge of a right or wrong question box on a Result (2.5): darkened 30 % */
+  --ok-edge: color-mix(in srgb, var(--ok) 70%, black);
+  --bad-edge: color-mix(in srgb, var(--bad) 70%, black);
 
   --brand: #6547e8;
   --brand-edge: #4329b8;
@@ -330,6 +333,23 @@
   --bank-prose-w: 70ch;
   /* a running test's column of passage and questions (10.10 `.t-pane > .in`) */
   --test-max: 42.5rem;
+  /* a Result (10.11, 10.13; ticket 23) */
+  --res-max: 61.25rem;
+  --fs-result: clamp(4.75rem, 22vw, 7rem);
+  --fs-score: clamp(4rem, 20vw, 6rem);
+  --res-shape: 13.75rem;
+  --pip: 2.5rem;
+  --q-num: 2.125rem;
+  --q-label-w: 7.75rem;
+  --meter-h: 0.875rem;
+  --stat-min: 6.5rem;
+  --line-kind-short: 30ch;
+  --line-note: 46ch;
+  --bow-w: 3rem;
+  --bow-h: 2.25rem;
+  --ribbon-w: 1rem;
+  --wrapped-room: 3.625rem;
+  --wrapped-dots: 1.125rem;
   /* room under a page for the phone's bottom bar (12.2, a large clearance) */
   --bottom-room: 6.875rem;
   --toast-max: 35rem;
@@ -357,6 +377,16 @@
   --dur-coin: 0.45s;
   --stagger-coin: 28ms;
   --delay-coin: 0.25s;
+  /* a Result's reveal (11.1): pips, rows and meters, one after another */
+  --stagger-pip: 140ms;
+  --delay-pip: 0.5s;
+  --dur-row: 0.4s;
+  --stagger-row: 70ms;
+  --delay-row: 0.7s;
+  --dur-meter: 1s;
+  --stagger-meter: 110ms;
+  --delay-meter: 0.6s;
+  --dur-confetti: 1.6s;
 
   /* shadcn's names, pointed at Solvix's tokens */
   --background: var(--paper);
@@ -747,6 +777,36 @@
   transform-box: fill-box;
   transform-origin: left;
   animation: grow var(--dur-reveal) var(--spring) var(--delay-coin) backwards;
+}
+
+/* A Result's reveal (11.1): pips pop in like coins, rows slide in, meters fill one after
+   another, and a ring spreads from the stamp as it lands. Each is placed by --i. */
+.pip-in {
+  animation: coin var(--dur-coin) var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger-pip) + var(--delay-pip));
+}
+
+.tick-in {
+  animation: tickin var(--dur-row) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger-row) + var(--delay-row));
+}
+
+.meter-in {
+  transform-origin: left;
+  animation: grow var(--dur-meter) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger-meter) + var(--delay-meter));
+}
+
+.ring-out {
+  opacity: 0;
+  animation: ring var(--dur-reveal) var(--ease) calc(var(--delay-stamp) + var(--dur-reveal) / 2);
+}
+
+/* A locked piece's bow hops under a pointer (10.13). */
+@media (hover: hover) {
+  :hover > .hop-on-hover {
+    animation: hop var(--dur-pop) var(--spring);
+  }
 }
 
 .bob {

@@ -8,7 +8,8 @@
  * (Entitlements asked and counted, one Attempt in progress, the entitlement copied); opening an
  * Attempt with its sheet (never its answers), its answers and the server's clock; saving within
  * the deadline plus 30 seconds; submitting by the Student or the clock, safe twice; the sweep
- * job; and the plain list of right and wrong after submitting. Reading only: Listening comes with
+ * job; and the submitted Attempt as its Result is built from (ticket 23: the version, the answers,
+ * the entitlement copy and the band table copied at the start). Reading only: Listening comes with
  * ticket 25, Writing with ticket 27 (`takeable`).
  *
  * Its tables live in `tables.ts` here and are used by no other module
@@ -18,8 +19,8 @@ export { openAttempt } from "./open";
 export type { OpenAttempt, OpenInput, RunningAttempt } from "./open";
 export { OVERDUE_ATTEMPTS, OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "./overdue-job";
 export type { OverdueAttemptsDeps } from "./overdue-job";
-export { attemptReview } from "./review";
-export type { AttemptReview } from "./review";
+export { finishedAttempt } from "./finished";
+export type { FinishedAttempt } from "./finished";
 export { GRACE_MS } from "./rows";
 export { attemptInProgress } from "./running";
 export type { InProgress } from "./running";

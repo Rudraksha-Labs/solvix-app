@@ -3,9 +3,11 @@
 import { ChevronDown } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import type { BandTablesSetting } from "@/lib/forms/band-tables";
 import type { PremiumSetting, TiersSetting, TrialSetting } from "@/lib/forms/settings";
 import type { SettingHistoryLine } from "@/modules/settings";
 
+import { BandsSection } from "./bands-section";
 import { HistorySection } from "./history-section";
 import { PremiumSection } from "./premium-section";
 import styles from "./settings.module.css";
@@ -16,10 +18,11 @@ export type SettingsShown = {
   readonly tiers: TiersSetting;
   readonly premium: PremiumSetting;
   readonly trial: TrialSetting;
+  readonly bandTables: BandTablesSetting;
   readonly history: readonly SettingHistoryLine[];
 };
 
-type SectionId = "tiers" | "premium" | "trial" | "history";
+type SectionId = "tiers" | "premium" | "trial" | "bands" | "history";
 
 const SECTIONS: readonly { id: SectionId; name: string; line: string }[] = [
   {
@@ -29,6 +32,11 @@ const SECTIONS: readonly { id: SectionId; name: string; line: string }[] = [
   },
   { id: "premium", name: "Premium", line: "Payment instructions and the default Premium Period" },
   { id: "trial", name: "Trial", line: "The Tier and the number of days a linked Student is given" },
+  {
+    id: "bands",
+    name: "Band tables",
+    line: "Correct answers to Band Score, for Reading and Listening",
+  },
   { id: "history", name: "History", line: "Who changed what" },
 ];
 
@@ -40,6 +48,8 @@ function body(id: SectionId, shown: SettingsShown): ReactNode {
       return <PremiumSection premium={shown.premium} />;
     case "trial":
       return <TrialSection trial={shown.trial} tiers={shown.tiers} />;
+    case "bands":
+      return <BandsSection tables={shown.bandTables} />;
     case "history":
       return <HistorySection history={shown.history} />;
   }
@@ -47,8 +57,8 @@ function body(id: SectionId, shown: SettingsShown): ReactNode {
 
 /**
  * The Settings page's sections (story 241; prototype: Admin, Settings): one open at a time, each
- * opened by its heading's button; Tiers is open first. The band tables (ticket 23) and the AI
- * Provider (ticket 30) join as sections here.
+ * opened by its heading's button; Tiers is open first. The band tables came with ticket 23; the AI
+ * Provider (ticket 30) joins as a section here.
  */
 export function SettingsSections({ shown }: Readonly<{ shown: SettingsShown }>): ReactNode {
   const [open, setOpen] = useState<SectionId | null>("tiers");

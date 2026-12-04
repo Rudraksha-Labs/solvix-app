@@ -1,3 +1,4 @@
+import type { BandRow, BandTablesSetting } from "@/lib/forms/band-tables";
 import type { PremiumSetting, TiersSetting, TrialSetting } from "@/lib/forms/settings";
 
 /**
@@ -33,4 +34,56 @@ const PREMIUM: PremiumSetting = { paymentInstructions: "", defaultPeriodMonths: 
 
 const TRIAL: TrialSetting = { tierRank: 1, days: 3 };
 
-export const STARTING_SETTINGS = { tiers: TIERS, premium: PREMIUM, trial: TRIAL } as const;
+/** A table from the fewest correct answers for each band, 9.0 first, in rows of [from, band]. */
+const table = (rows: readonly (readonly [from: number, band: number])[]): BandRow[] =>
+  rows.map(([from, band]) => ({ from, band }));
+
+/**
+ * The band tables (TRD 5.3; story 243): the widely published Academic tables for 9.0 down to
+ * 2.5, and below them 2 correct for 2.0 and 1 for 1.0; none correct is 0. An Admin tunes them.
+ */
+const BAND_TABLES: BandTablesSetting = {
+  reading: table([
+    [39, 9],
+    [37, 8.5],
+    [35, 8],
+    [33, 7.5],
+    [30, 7],
+    [27, 6.5],
+    [23, 6],
+    [19, 5.5],
+    [15, 5],
+    [13, 4.5],
+    [10, 4],
+    [8, 3.5],
+    [6, 3],
+    [4, 2.5],
+    [2, 2],
+    [1, 1],
+  ]),
+  listening: table([
+    [39, 9],
+    [37, 8.5],
+    [35, 8],
+    [32, 7.5],
+    [30, 7],
+    [26, 6.5],
+    [23, 6],
+    [18, 5.5],
+    [16, 5],
+    [13, 4.5],
+    [10, 4],
+    [8, 3.5],
+    [6, 3],
+    [4, 2.5],
+    [2, 2],
+    [1, 1],
+  ]),
+};
+
+export const STARTING_SETTINGS = {
+  tiers: TIERS,
+  premium: PREMIUM,
+  trial: TRIAL,
+  bandTables: BAND_TABLES,
+} as const;

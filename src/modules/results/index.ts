@@ -6,9 +6,11 @@
  *
  * Interface, in words: The Result for an Attempt; a Student's list of Results with "attempt N of
  * M"; for each Test taken, how many times and the last and best score; the comparison of a
- * Result with the Attempt before on the same Test.
+ * Result with the Attempt before on the same Test. Built (ticket 23): the Result of a Reading or
+ * Listening Attempt, by the spec's table "What a Result shows, by Tier and kind".
  *
  * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * (`solvix/module-boundaries`). It has none yet: a Result is built from the Attempt.
  */
-export {};
+export { attemptResult } from "./result";
+export type { AttemptResult, ReadingResult, ResultQuestion, TypeScore } from "./result";

@@ -436,3 +436,57 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* the band tables (story 243): Reading and Listening side by side from 900 px, stacked below */
+.bands {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+@media (min-width: 900px) {
+  .bands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bandTable {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+}
+
+.bandHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-lg);
+}
+
+.bandFrom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* a short table of two columns stays a table at every width */
+@media (max-width: 1099px) {
+  .table.keep thead {
+    display: table-header-group;
+  }
+
+  .table.keep tr {
+    display: table-row;
+    padding: 0;
+  }
+
+  .table.keep td {
+    display: table-cell;
+    padding: var(--sp-2) var(--sp-3);
+    border-top: var(--border-thin) solid var(--line);
+  }
+
+  .table.keep td::before {
+    content: none;
+  }
+}

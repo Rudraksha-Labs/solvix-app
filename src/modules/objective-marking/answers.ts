@@ -72,17 +72,34 @@ function limitOf(group: QuestionGroup): number | null {
 
 const UNANSWERED: Mark = { right: false, reason: null };
 
-/** Every question of a Reading or Listening Test, in order, marked against the answers given. */
-export function markAnswers(
+type GroupQuestion = QuestionGroup["questions"][number];
+
+/** A question with its group and its mark, as a Result shows it. */
+export type MarkedInGroup = {
+  readonly group: QuestionGroup;
+  readonly question: GroupQuestion;
+  readonly marked: MarkedQuestion;
+};
+
+/** Every question of a Reading or Listening Test, in order, with its group and its mark. */
+export function markGroups(
   test: TestFile,
   answers: Readonly<Record<number, string>>,
-): readonly MarkedQuestion[] {
+): readonly MarkedInGroup[] {
   return groupsOf(test).flatMap((group) =>
     group.questions.map((question) => {
       const answer = answers[question.number] ?? null;
       const mark =
         answer === null ? UNANSWERED : markAnswer(answer, question.answers, limitOf(group));
-      return { number: question.number, answer, ...mark };
+      return { group, question, marked: { number: question.number, answer, ...mark } };
     }),
   );
+}
+
+/** Every question of a Reading or Listening Test, in order, marked against the answers given. */
+export function markAnswers(
+  test: TestFile,
+  answers: Readonly<Record<number, string>>,
+): readonly MarkedQuestion[] {
+  return markGroups(test, answers).map((item) => item.marked);
 }

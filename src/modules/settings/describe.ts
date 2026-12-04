@@ -1,3 +1,4 @@
+import { bandText, type BandRow, type BandTablesSetting } from "@/lib/forms/band-tables";
 import {
   includedWords,
   MOCK_KIND_WORDS,
@@ -97,4 +98,27 @@ export function describeTrial(
     ["Trial: Tier given", tierName(from.tierRank), tierName(to.tierRank)],
     ["Trial: number of days", String(from.days), String(to.days)],
   ]);
+}
+
+const TABLE_NAMES = { reading: "Reading", listening: "Listening" } as const;
+
+const rowWords = (row: BandRow | undefined): string =>
+  row === undefined ? "none" : `${bandText(row.band)} from ${String(row.from)} correct`;
+
+/** One line for each row of a band table that changed, by its place in the table. */
+function tablePairs(
+  module: keyof typeof TABLE_NAMES,
+  from: BandTablesSetting,
+  to: BandTablesSetting,
+): Pair[] {
+  const rows = Math.max(from[module].length, to[module].length);
+  return Array.from({ length: rows }, (_, index): Pair => [
+    `${TABLE_NAMES[module]} band table, row ${String(index + 1)}`,
+    rowWords(from[module][index]),
+    rowWords(to[module][index]),
+  ]);
+}
+
+export function describeBandTables(from: BandTablesSetting, to: BandTablesSetting): ChangeLine[] {
+  return changed([...tablePairs("reading", from, to), ...tablePairs("listening", from, to)]);
 }

@@ -42,6 +42,11 @@ export const attempts = pgTable(
     submittedBy: text("submitted_by"),
     /** The entitlement copied at the start (Entitlements' `entitlementCopy`). */
     entitlement: jsonb("entitlement").notNull(),
+    /**
+     * The Module's band table as it was at the start, kept only when the copy includes the Band
+     * Score on a Module Mock (ticket 23), so a later change to the Setting never changes a Result.
+     */
+    bandTable: jsonb("band_table"),
   },
   (table) => [
     // A Student has at most one Attempt in progress (story 80; ADR 0004).

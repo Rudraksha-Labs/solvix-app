@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 
 import { getDatabase } from "@/lib/db";
 import type { Logger } from "@/lib/logger";
-import { premiumForm, tiersForm, trialForm } from "@/lib/forms/settings";
+import { bandTablesForm, premiumForm, tiersForm, trialForm } from "@/lib/forms/settings";
 import type { AccountUser } from "@/modules/accounts";
 import { changeSetting, type SettingChangeResult, type SettingKey } from "@/modules/settings";
 
 import { defineAdminAction } from "../../../_server/admin";
 
 /**
- * The Settings page's actions (stories 234 to 242). Each is an admin action (same origin, the
+ * The Settings page's actions (stories 234 to 243). Each is an admin action (same origin, the
  * section's strict schema, the admin guard); the Settings module checks the value again, stores
  * it, writes the history and the Admin action record, and the change is live at once. The log
  * line says which section and how it went, never the values.
@@ -44,4 +44,8 @@ export const savePremium = defineAdminAction(premiumForm, async (input, context)
 
 export const saveTrial = defineAdminAction(trialForm, async (input, context) =>
   save("trial", input.value, context),
+);
+
+export const saveBandTables = defineAdminAction(bandTablesForm, async (input, context) =>
+  save("bandTables", input.value, context),
 );

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import type { BandRow } from "@/lib/forms/band-tables";
 import type { TiersDraft } from "@/lib/forms/settings";
 import { freshTestDatabase } from "@tests/support/database";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
@@ -54,7 +55,7 @@ describe("the starting values (TRD 5.3; decision 114)", () => {
 
   it("are seeded once and never overwritten by a later deploy", async () => {
     const { db } = database();
-    expect(await seedSettings(db)).toEqual(["tiers", "premium", "trial"]);
+    expect(await seedSettings(db)).toEqual(["tiers", "premium", "trial", "bandTables"]);
     const changed = await changeSetting(db, {
       key: "trial",
       value: { tierRank: 2, days: 5 },
@@ -273,5 +274,72 @@ describe("a Setting that makes no sense is refused with a reason (story 242)", (
     const value = { tierRank: 1, days: 3, unlimited: true };
     expect((await changeSetting(db, { key: "trial", value, admin, at })).ok).toBe(false);
     expect(await readSetting(db, "trial")).not.toHaveProperty("unlimited");
+  });
+});
+
+describe("the band tables (ticket 23, story 243)", () => {
+  it("start as the widely published Academic tables, out of 40, highest band first", () => {
+    const { reading, listening } = STARTING_SETTINGS.bandTables;
+    const at = (table: typeof reading, band: number) =>
+      table.find((row) => row.band === band)?.from;
+    expect([
+      at(reading, 9),
+      at(reading, 7),
+      at(reading, 6),
+      at(reading, 5),
+      at(reading, 4),
+    ]).toEqual([39, 30, 23, 15, 10]);
+    expect([at(listening, 9), at(listening, 7), at(listening, 6), at(listening, 5)]).toEqual([
+      39, 30, 23, 16,
+    ]);
+    expect(reading[0]?.band).toBe(9);
+  });
+
+  /** The starting tables with Reading's rows changed. */
+  function withReading(change: (row: BandRow, index: number) => BandRow) {
+    const { reading, listening } = structuredClone(STARTING_SETTINGS.bandTables);
+    return { reading: reading.map(change), listening };
+  }
+
+  it("are changed by an Admin, live at once, each changed row in the history", async () => {
+    const { db } = database();
+    const value = withReading((row) => (row.band === 7 ? { ...row, from: 31 } : row));
+    const result = await changeSetting(db, { key: "bandTables", value, admin, at });
+    expect(result).toEqual({ ok: true, changes: 1 });
+    expect((await readSetting(db, "bandTables")).reading).toEqual(value.reading);
+    const [line] = await settingsHistory(db);
+    expect(line).toMatchObject({
+      what: "Reading band table, row 5",
+      from: "7.0 from 30 correct",
+      to: "7.0 from 31 correct",
+      who: "Bikash Admin",
+    });
+  });
+
+  it("say a row taken away as none in the history", async () => {
+    const { db } = database();
+    const { reading, listening } = await readSetting(db, "bandTables");
+    const value = { reading, listening: listening.slice(0, -1) };
+    expect(await changeSetting(db, { key: "bandTables", value, admin, at })).toEqual({
+      ok: true,
+      changes: 1,
+    });
+    expect((await settingsHistory(db))[0]).toMatchObject({
+      what: "Listening band table, row 16",
+      from: "1.0 from 1 correct",
+      to: "none",
+    });
+  });
+
+  it("refuse a table whose bands do not rise with the score, and store nothing", async () => {
+    const { db } = database();
+    const before = await readSetting(db, "bandTables");
+    const value = withReading((row, index) => (index === 1 ? { ...row, band: 9 } : row));
+    const result = await changeSetting(db, { key: "bandTables", value, admin, at });
+    expect(refusedWith(result)).toEqual({
+      "reading.0.band":
+        "Bands rise with the score: give this row a higher band than the row below it.",
+    });
+    expect(await readSetting(db, "bandTables")).toEqual(before);
   });
 });

@@ -1,0 +1,7 @@
+/* 11.2: the confetti's canvas lies over the page, takes no input, and removes itself. */
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}

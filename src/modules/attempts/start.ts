@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 
 import type { Database, Transaction } from "@/lib/db";
+import type { BandTable } from "@/lib/forms/band-tables";
 import {
   groupsOf,
   questionCount,
@@ -17,6 +18,7 @@ import {
   type StartDecision,
 } from "@/modules/entitlements";
 import { publishedTest, startVersion, type StartedVersion } from "@/modules/question-bank";
+import { readSetting } from "@/modules/settings";
 
 import { attemptInProgress, runningRow, takeable, type InProgress } from "./running";
 import { attempts } from "./tables";
@@ -95,9 +97,23 @@ type NewAttempt = StartInput & {
   readonly copy: EntitlementCopy;
 };
 
+/**
+ * The band table the Result will use (ticket 23, story 138): the Module's table as it is now, for
+ * a Module Mock whose copy includes the Band Score; otherwise none.
+ */
+async function bandTableFor(tx: Transaction, started: NewAttempt): Promise<BandTable | null> {
+  const { copy } = started;
+  const { module } = started.version.test;
+  if (module !== "reading" && module !== "listening") return null;
+  if (copy.kind !== "module" || !copy.result.bandScore) return null;
+  const tables = await readSetting(tx, "bandTables");
+  return tables[module];
+}
+
 /** Record the start, the length and the deadline, worked out from those two only (ADR 0004). */
 async function recordStart(tx: Transaction, started: NewAttempt): Promise<void> {
   const { test } = started.version;
+  const bandTable = await bandTableFor(tx, started);
   const seconds = test.minutes * 60;
   await tx.insert(attempts).values({
     id: started.attemptId,
@@ -110,6 +126,7 @@ async function recordStart(tx: Transaction, started: NewAttempt): Promise<void> 
     seconds,
     deadline: new Date(started.at.getTime() + seconds * 1000),
     entitlement: started.copy,
+    bandTable,
   });
 }
 

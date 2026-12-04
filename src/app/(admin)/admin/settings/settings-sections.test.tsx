@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { ToastProvider } from "@/components/toast/toast";
+import { bandTablesSetting } from "@/lib/forms/band-tables";
 import { STARTING_SETTINGS } from "@/modules/settings";
 
 import { SettingsSections, type SettingsShown } from "./settings-sections";
@@ -10,6 +11,7 @@ const actions = vi.hoisted(() => ({
   saveTiers: vi.fn<Save>(),
   savePremium: vi.fn<Save>(),
   saveTrial: vi.fn<Save>(),
+  saveBandTables: vi.fn<Save>(),
 }));
 vi.mock("./actions", () => actions);
 
@@ -146,5 +148,43 @@ describe("the Settings page's sections (prototype: Admin, Settings)", () => {
       expect(actions.savePremium).toHaveBeenCalledOnce();
     }, SLOW);
     expect(screen.getByLabelText("Payment instructions")).toHaveValue("<b>Pay</b> to Solvix");
+  });
+
+  it("shows each band table's rows, the range each covers, and saves a change (story 243)", async () => {
+    actions.saveBandTables.mockResolvedValue({ ok: true, data: { ok: true, changes: 1 } });
+    show();
+    fireEvent.click(section("Band tables"));
+    const reading = screen.getByRole("table", { name: "Reading band table" });
+    expect(reading).toHaveTextContent("39 to 40 correct");
+    expect(screen.getByRole("table", { name: "Listening band table" })).toBeInTheDocument();
+    const seven = screen.getByLabelText("Reading: fewest correct answers for 7.0");
+    expect(seven).toHaveValue("30");
+    fireEvent.change(seven, { target: { value: "31" } });
+    expect(reading).toHaveTextContent("31 to 32 correct");
+    fireEvent.click(screen.getByRole("button", { name: "Save the band tables" }));
+    await waitFor(() => {
+      expect(actions.saveBandTables).toHaveBeenCalledOnce();
+    }, SLOW);
+    const sent = actions.saveBandTables.mock.lastCall?.[1].get("value");
+    const value = bandTablesSetting.parse(JSON.parse(typeof sent === "string" ? sent : "{}"));
+    expect(value.reading).toContainEqual({ from: 31, band: 7 });
+  });
+
+  it("refuses bands that do not rise with the score, in place, and sends nothing", async () => {
+    show();
+    fireEvent.click(section("Band tables"));
+    const [, second] = screen.getAllByLabelText("Listening: Band Score of this row");
+    if (second === undefined) throw new Error("no second row");
+    fireEvent.change(second, { target: { value: "9.0" } });
+    fireEvent.change(screen.getByLabelText("Reading: fewest correct answers for 9.0"), {
+      target: { value: "forty" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save the band tables" }));
+    expect(await screen.findByRole("alert", {}, SLOW)).toHaveTextContent("Not saved.");
+    expect(
+      screen.getByLabelText("Reading: fewest correct answers for 9.0"),
+    ).toHaveAccessibleDescription("Give the correct answers as a whole number from 1 to 40.");
+    expect(screen.getAllByText(/Bands rise with the score/).length).toBeGreaterThan(0);
+    expect(actions.saveBandTables).not.toHaveBeenCalled();
   });
 });

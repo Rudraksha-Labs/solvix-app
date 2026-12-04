@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { defineForm } from "@/lib/entry";
 
+import { bandTablesSetting } from "./band-tables";
+
 /**
  * The Settings an Admin changes on the Settings page (ticket 10; stories 234 to 242; ADR 0003):
  * the three Tiers, Premium (payment instructions and the default Premium Period) and the Trial.
@@ -209,6 +211,8 @@ function jsonField<S extends z.ZodType>(schema: S) {
 export const tiersForm = defineForm(z.strictObject({ value: jsonField(tiersSetting) }));
 export const premiumForm = defineForm(z.strictObject({ value: jsonField(premiumSetting) }));
 export const trialForm = defineForm(z.strictObject({ value: jsonField(trialSetting) }));
+/** The band tables (ticket 23, story 243). */
+export const bandTablesForm = defineForm(z.strictObject({ value: jsonField(bandTablesSetting) }));
 
 /**
  * What is wrong with a draft, by path ("1.allowance.express"), the first message for each; empty

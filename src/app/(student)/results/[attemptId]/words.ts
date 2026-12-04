@@ -1,29 +1,105 @@
+import { bandText } from "@/lib/forms/band-tables";
+import { QUESTION_TYPE_NAMES } from "@/lib/test-format";
 import type { WrongReason } from "@/modules/objective-marking";
+import type { TypeScore } from "@/modules/results";
 
 /**
- * The words of the plain page after submitting (ticket 19). Pure, so they are tested on their
- * own. Right and wrong always carry a word and a mark (DS-4).
+ * The words of a Result (ticket 23; prototype: Result: Express Mock, Result: Reading Module
+ * Mock). Pure, so they are tested on their own. Right and wrong always carry a word and a mark
+ * (DS-4); a Band Score is always called an estimate (DS-7).
  */
 
-export const REVIEW = {
-  listLabel: "Your answers",
-  yours: "Your answer:",
+export const RESULT = {
+  back: "All Results",
+  answers: "Your answers",
+  yours: "Your answer",
+  correct: "Correct answer",
   none: "No answer",
   right: "Correct",
   wrong: "Wrong",
-  home: "Back to Home",
+  whyRight: "Why this is right",
+  whyWrong: "Why your answer is wrong",
+  byType: "By Question Type",
+  bandLabel: "Estimated Band Score",
+  estimate: "An estimate, not an official IELTS score.",
+  expressNote: "A short test cannot estimate a Band Score. Take a Module Mock to see one.",
+  openTests: "Open the Tests",
+  timeTaken: "Time taken",
+  score: "Score",
+  target: "Your target band",
+  seeTiers: "See the Tiers",
+  clock: "The time ran out, so your answers were submitted for you.",
+  lockedByType: "Breakdown by Question Type",
 } as const;
 
-/** "7 of 10 right". */
-export function rightWords(right: number, total: number): string {
-  return `${String(right)} of ${String(total)} right`;
+type Score = { readonly right: number; readonly total: number };
+
+/** "3 of 5". */
+export function scoreWords(score: Score): string {
+  return `${String(score.right)} of ${String(score.total)}`;
 }
 
-/** Who submitted it: the Student, or the clock at zero (story 77). */
-export function submittedWords(by: "student" | "clock"): string {
-  return by === "clock"
-    ? "The time ran out, so your answers were submitted for you."
-    : "Your answers are submitted. Here is each question, right or wrong.";
+/** "57 min 12 s", "45 s", "60 min". */
+export function timeWords(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${String(rest)} s`;
+  return rest === 0 ? `${String(minutes)} min` : `${String(minutes)} min ${String(rest)} s`;
+}
+
+const share = (score: Score): number => (score.total === 0 ? 0 : score.right / score.total);
+
+/** The line under an Express Mock's score, kinder the lower it is. */
+export function expressLine(score: Score): string {
+  const ratio = share(score);
+  if (ratio === 1) return "Every one right. Clean sweep.";
+  if (ratio >= 0.8) return "Nearly all of them. Strong work.";
+  if (ratio >= 0.6) return "More right than wrong. Look again at the ones you missed.";
+  if (ratio > 0) return "A start. The answers below show what to look at next.";
+  return "A tough one. The right answers are below; try again when you are ready.";
+}
+
+const MODULE_NAMES = { reading: "Reading", listening: "Listening" } as const;
+
+/** The line under a Module Mock's Band Score, against the Student's target when they set one. */
+export function moduleLine(
+  band: number,
+  target: number | null,
+  module: keyof typeof MODULE_NAMES,
+): string {
+  if (target === null) return "The breakdown below shows where the marks are.";
+  if (band >= target)
+    return `You reached your target of ${bandText(target)}. That is exam-ready ${MODULE_NAMES[module]}.`;
+  if (band >= target - 0.5) return `Half a band from your target of ${bandText(target)}. Close.`;
+  return "This is your starting line. The breakdown shows where the marks are.";
+}
+
+/** The line under a locked Band Score (story 136): the Tier's name from the Settings. */
+export function lockedBandLine(score: Score, tierName: string): string {
+  return `${scoreWords(score)} right. ${tierName} turns that into a Band Score.`;
+}
+
+export type Celebration = "big" | "mid" | "small";
+
+/** How big the moment is: proportionate to the result, smaller and kinder for a weak one. */
+export function celebration(score: Score, band: number | null, target: number | null): Celebration {
+  if (band === null) {
+    const ratio = share(score);
+    return ratio >= 0.8 ? "big" : ratio >= 0.6 ? "mid" : "small";
+  }
+  if (target !== null && band >= target) return "big";
+  return band >= 6 ? "mid" : "small";
+}
+
+/** Where the answer is found: a paragraph in Reading, a time in the recording in Listening. */
+export function sourceWords(module: keyof typeof MODULE_NAMES, source: string): string {
+  return module === "reading" ? `paragraph ${source}` : `at ${source}`;
+}
+
+/** The Question Type with the smallest share right (story 122). */
+export function weakestType(scores: readonly TypeScore[]): string {
+  const [weakest] = [...scores].sort((one, other) => share(one) - share(other));
+  return weakest === undefined ? "" : QUESTION_TYPE_NAMES[weakest.type];
 }
 
 const NUMBER_WORDS = ["one", "two", "three", "four", "five"] as const;

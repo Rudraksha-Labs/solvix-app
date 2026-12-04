@@ -1,0 +1,1 @@
+ALTER TABLE "attempts" ADD COLUMN "band_table" jsonb;

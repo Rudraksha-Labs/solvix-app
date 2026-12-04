@@ -56,3 +56,37 @@
 .stamp[data-size="small"] b {
   font-size: var(--fs-4xl);
 }
+
+/* A Result's hero stamp (10.11): the number at --fs-result. */
+.stamp[data-size="hero"] {
+  padding: var(--sp-4) var(--sp-8) var(--sp-3);
+  border-radius: var(--r-xl);
+}
+
+.stamp[data-size="hero"]::before {
+  inset: var(--sp-2);
+  border-radius: var(--r-lg);
+}
+
+.stamp[data-size="hero"] b {
+  font-size: var(--fs-result);
+}
+
+.stamp[data-size="hero"] small {
+  font-size: var(--fs-xs);
+}
+
+/* Locked (10.13): dashed, on the soft tint, the number faint; it does not land. */
+.stamp[data-size="wrapped"] {
+  padding: var(--sp-4) var(--sp-8) var(--sp-3);
+  border-style: dashed;
+  border-radius: var(--r-xl);
+  background: var(--m-soft);
+  box-shadow: none;
+  color: var(--m-ink);
+}
+
+.stamp[data-size="wrapped"] b {
+  font-size: var(--fs-result);
+  opacity: 0.45;
+}
