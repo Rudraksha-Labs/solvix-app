@@ -7,11 +7,14 @@
  * no sense; the history of changes; seed the starting values once. Built so far (ticket 10): the
  * Tiers (names, prices, descriptions, Monthly Allowances, what a Module Mock Result includes),
  * Premium (payment instructions, the default Premium Period) and the Trial. Ticket 23: the band
- * tables for Reading and Listening. The AI Provider (ticket 30) is added as a key here.
+ * tables for Reading and Listening. Ticket 30: the AI Provider, its key sealed before it is stored
+ * (`changeAiProvider`); its stored value is read only on the server.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
+export { changeAiProvider } from "./ai-provider";
+export type { AiProviderChange } from "./ai-provider";
 export {
   changeSetting,
   readSetting,

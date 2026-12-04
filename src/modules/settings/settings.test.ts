@@ -55,7 +55,13 @@ describe("the starting values (TRD 5.3; decision 114)", () => {
 
   it("are seeded once and never overwritten by a later deploy", async () => {
     const { db } = database();
-    expect(await seedSettings(db)).toEqual(["tiers", "premium", "trial", "bandTables"]);
+    expect(await seedSettings(db)).toEqual([
+      "tiers",
+      "premium",
+      "trial",
+      "bandTables",
+      "aiProvider",
+    ]);
     const changed = await changeSetting(db, {
       key: "trial",
       value: { tierRank: 2, days: 5 },

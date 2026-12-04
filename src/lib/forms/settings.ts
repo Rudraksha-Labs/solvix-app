@@ -46,7 +46,17 @@ export const MOCK_KIND_WORDS: Readonly<Record<MockKind, string>> = {
  * A whole number as typed or as stored, 0 or more and at most `max`: "-1", "2.5" and "" are
  * refused with `message`, never turned into a number (story 234: nothing is unlimited).
  */
-function wholeNumber(message: string, max: number, tooBig: string) {
+export function wholeNumber(
+  message: string,
+  max: number,
+  tooBig: string,
+): z.ZodPipe<
+  z.ZodPipe<
+    z.ZodUnion<readonly [z.ZodNumber, z.ZodString]>,
+    z.ZodTransform<number, number | string>
+  >,
+  z.ZodNumber
+> {
   return z
     .union([z.number(), z.string().max(TYPED_MAX)], { error: message })
     .transform((typed, context) => {
@@ -191,7 +201,9 @@ export type TrialDraft = z.input<typeof trialSetting>;
  * A value sent as JSON text in one form field: parsed, then checked with `schema`. Lets one form
  * carry a whole section (three Tiers) through the admin action's strict form schema.
  */
-function jsonField<S extends z.ZodType>(schema: S) {
+export function jsonField<S extends z.ZodType>(
+  schema: S,
+): z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<unknown, string>>, S> {
   return z
     .string()
     .max(JSON_MAX)

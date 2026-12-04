@@ -24,6 +24,8 @@ const TEST_ENV: Record<string, string> & { NODE_ENV: "test" } = {
   STORAGE_ACCESS_KEY_ID: "solvix-minio",
   STORAGE_SECRET_ACCESS_KEY: "solvix-minio-local-only",
   SESSION_SECRET: "solvix-test-session-secret-not-real-0001",
+  // "solvix-test-sealing-key-not-real" in base64: seals the AI Provider's key in tests.
+  SETTINGS_ENCRYPTION_KEY: "c29sdml4LXRlc3Qtc2VhbGluZy1rZXktbm90LXJlYWw=",
 };
 
 export default defineConfig({

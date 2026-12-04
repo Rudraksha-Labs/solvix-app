@@ -1,4 +1,5 @@
 import type { FormState } from "@/lib/entry/server";
+import { AI_PROVIDERS, type AiProvider, type AiProviderSetting } from "@/lib/forms/ai-provider";
 import type {
   MockKind,
   PremiumSetting,
@@ -6,6 +7,7 @@ import type {
   TrialSetting,
   WritingMarking,
 } from "@/lib/forms/settings";
+import type { ConnectionOutcome } from "@/modules/marking";
 import type { SettingChangeResult } from "@/modules/settings";
 
 import type { AdminRefusal } from "../../../_server/admin";
@@ -81,4 +83,48 @@ export type TrialFields = { readonly tierRank: string; readonly days: string };
 
 export function trialFieldsOf(trial: TrialSetting): TrialFields {
   return { tierRank: String(trial.tierRank), days: String(trial.days) };
+}
+
+/**
+ * The AI Provider as the page shows it (ticket 30): the key only by its last four characters.
+ * The sealed key never reaches the browser.
+ */
+export type AiProviderShown = {
+  readonly provider: AiProvider;
+  readonly model: string;
+  readonly callsPerMinute: number;
+  readonly keyEnding: string;
+} | null;
+
+export function aiProviderShownOf(setting: AiProviderSetting): AiProviderShown {
+  if (setting === null) return null;
+  const { provider, model, callsPerMinute, key } = setting;
+  return { provider, model, callsPerMinute, keyEnding: key.ending };
+}
+
+/** The AI Provider as its form holds it. */
+export type AiProviderFields = {
+  readonly provider: AiProvider;
+  readonly model: string;
+  readonly callsPerMinute: string;
+  readonly newKey: string;
+};
+
+/** A new form starts on the first provider, 30 calls a minute, with nothing else filled in. */
+export function aiProviderFieldsOf(shown: AiProviderShown): AiProviderFields {
+  if (shown === null)
+    return { provider: AI_PROVIDERS[0], model: "", callsPerMinute: "30", newKey: "" };
+  const { provider, model, callsPerMinute } = shown;
+  return { provider, model, callsPerMinute: String(callsPerMinute), newKey: "" };
+}
+
+/** What "Test the connection" found, as the page shows it. */
+export type Tested = { readonly ok: boolean; readonly words: string };
+
+/** The test's answer in words; anything but a clear answer is a short failure. */
+export function connectionWords(answer: FormState<ConnectionOutcome | AdminRefusal>): Tested {
+  const data = answer?.ok === true ? answer.data : null;
+  if (data === null || ("problem" in data && !("words" in data)))
+    return { ok: false, words: "Could not test the connection. Check the fields above." };
+  return { ok: data.ok, words: data.words };
 }

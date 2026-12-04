@@ -12,11 +12,14 @@ const actions = vi.hoisted(() => ({
   savePremium: vi.fn<Save>(),
   saveTrial: vi.fn<Save>(),
   saveBandTables: vi.fn<Save>(),
+  saveAiProvider: vi.fn<Save>(),
+  testAiConnection: vi.fn<Save>(),
 }));
 vi.mock("./actions", () => actions);
 
 const SHOWN: SettingsShown = {
   ...STARTING_SETTINGS,
+  ai: { shown: null, checklistVersion: 1 },
   history: [
     {
       what: "Plus: Module Mocks a month",

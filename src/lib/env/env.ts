@@ -48,6 +48,14 @@ export const envSchema = z
       .string()
       .regex(/^[A-Za-z0-9_-]{20,100}$/)
       .optional(),
+    /**
+     * Seals the AI Provider's API key before it is stored (ticket 30; ADR 0006): 32 random bytes
+     * in base64 (`openssl rand -base64 32`). Without it an API key cannot be saved.
+     */
+    SETTINGS_ENCRYPTION_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9+/]{43}=$/)
+      .optional(),
     /** Signs the session cookies (Better Auth's secret); a deploy value, never in the repository. */
     SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH).max(256),
     /**

@@ -86,4 +86,6 @@ export const STARTING_SETTINGS = {
   premium: PREMIUM,
   trial: TRIAL,
   bandTables: BAND_TABLES,
+  /** Not set until an Admin chooses the provider and gives its key (TRD 5.3; ticket 30). */
+  aiProvider: null,
 } as const;

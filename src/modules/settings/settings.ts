@@ -1,8 +1,9 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 
 import { recordAdminAction } from "@/lib/admin-actions";
 import type { Database, Executor, Transaction } from "@/lib/db";
+import { aiProviderSetting, type AiProviderSetting } from "@/lib/forms/ai-provider";
 import { bandTablesSetting, type BandTablesSetting } from "@/lib/forms/band-tables";
 import {
   premiumSetting,
@@ -21,6 +22,7 @@ import {
   describeTrial,
   type ChangeLine,
 } from "./describe";
+import { describeAiProvider } from "./describe-ai";
 import { STARTING_SETTINGS } from "./starting-values";
 import { settingChanges, settings } from "./tables";
 
@@ -29,7 +31,7 @@ import { settingChanges, settings } from "./tables";
  * 242; ADR 0003). Nothing is cached: a change is seen by the very next read, in every process.
  */
 
-export const SETTING_KEYS = ["tiers", "premium", "trial", "bandTables"] as const;
+export const SETTING_KEYS = ["tiers", "premium", "trial", "bandTables", "aiProvider"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export type SettingValues = {
@@ -37,6 +39,8 @@ export type SettingValues = {
   readonly premium: PremiumSetting;
   readonly trial: TrialSetting;
   readonly bandTables: BandTablesSetting;
+  /** Holds the sealed API key: read only on the server, never sent to the browser. */
+  readonly aiProvider: AiProviderSetting;
 };
 
 const SCHEMAS: { readonly [K in SettingKey]: z.ZodType<SettingValues[K]> } = {
@@ -44,6 +48,7 @@ const SCHEMAS: { readonly [K in SettingKey]: z.ZodType<SettingValues[K]> } = {
   premium: premiumSetting,
   trial: trialSetting,
   bandTables: bandTablesSetting,
+  aiProvider: aiProviderSetting,
 };
 
 type Describe<K extends SettingKey> = (
@@ -57,7 +62,11 @@ const DESCRIBE: { readonly [K in SettingKey]: Describe<K> } = {
   premium: describePremium,
   trial: describeTrial,
   bandTables: describeBandTables,
+  aiProvider: describeAiProvider,
 };
+
+/** A value as JSON for its column; a bare null stays JSON null, not a missing value. */
+const asJson = (value: unknown): SQL => sql`${JSON.stringify(value)}::jsonb`;
 
 /** A Setting's value now: the stored one, or its starting value before it is seeded. */
 export async function readSetting<K extends SettingKey>(
@@ -79,7 +88,11 @@ export async function seedSettings(
   db: Database,
   at: Date = new Date(),
 ): Promise<readonly SettingKey[]> {
-  const rows = SETTING_KEYS.map((key) => ({ key, value: STARTING_SETTINGS[key], changedAt: at }));
+  const rows = SETTING_KEYS.map((key) => ({
+    key,
+    value: asJson(STARTING_SETTINGS[key]),
+    changedAt: at,
+  }));
   const written = await db
     .insert(settings)
     .values(rows)
@@ -110,7 +123,7 @@ async function lockedValue<K extends SettingKey>(
 ): Promise<SettingValues[K]> {
   await tx
     .insert(settings)
-    .values({ key, value: STARTING_SETTINGS[key], changedAt: at })
+    .values({ key, value: asJson(STARTING_SETTINGS[key]), changedAt: at })
     .onConflictDoNothing();
   const [row] = await tx.select().from(settings).where(eq(settings.key, key)).for("update");
   return SCHEMAS[key].parse(row?.value);
@@ -121,6 +134,7 @@ const KEY_WORDS: Readonly<Record<SettingKey, string>> = {
   premium: "Premium",
   trial: "Trial",
   bandTables: "Band tables",
+  aiProvider: "AI Provider",
 };
 
 async function writeChange<K extends SettingKey>(

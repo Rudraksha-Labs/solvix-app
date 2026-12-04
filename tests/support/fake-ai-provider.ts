@@ -1,0 +1,138 @@
+import { APICallError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+
+import type { Connect, ProviderConfig } from "@/modules/marking";
+
+/**
+ * The fake AI Provider (spec, Testing Decisions; ADR 0006): a language model behind the Marking
+ * port that answers the checklist it is sent, so the port's own code runs. It keeps every call,
+ * answers each question with `answer` (yes to all by default), and can be told to fail. No test
+ * calls a real provider.
+ */
+
+type Question = { readonly id: string; readonly text: string };
+type Sent = {
+  readonly questions: Question[];
+  readonly wentWrongFor: string[];
+  readonly answer: string;
+};
+
+export type FakeFailure =
+  | { readonly kind: "status"; readonly status: number; readonly message?: string }
+  | { readonly kind: "network" }
+  | { readonly kind: "timeout" }
+  /** Answers with this text (by default a reply with no answers). */
+  | { readonly kind: "unfit"; readonly text?: string };
+
+export type FakeCall = {
+  readonly config: ProviderConfig;
+  readonly system: string;
+  readonly prompt: string;
+  readonly temperature: number | undefined;
+  readonly seed: number | undefined;
+};
+
+export type FakeAiProvider = {
+  readonly connect: Connect;
+  readonly calls: () => readonly FakeCall[];
+  /** How each question is answered from now on. */
+  readonly answerWith: (answer: (question: Question, sent: Sent) => boolean) => void;
+  readonly failNext: (failure: FakeFailure) => void;
+};
+
+type Part = { readonly type: string; readonly text?: string };
+type Message = { readonly role: string; readonly content: string | readonly Part[] };
+
+function textOf(messages: readonly Message[], role: string): string {
+  return messages
+    .filter((message) => message.role === role)
+    .map((message) =>
+      typeof message.content === "string"
+        ? message.content
+        : message.content.map((part) => part.text ?? "").join(""),
+    )
+    .join("\n");
+}
+
+function sentData(prompt: string): Sent {
+  const json = /<data>\n([\s\S]*)\n<\/data>/.exec(prompt)?.[1] ?? "{}";
+  const parsed: unknown = JSON.parse(json);
+  if (typeof parsed !== "object" || parsed === null) throw new Error("no data block");
+  return { questions: [], wentWrongFor: [], answer: "", ...parsed };
+}
+
+const USAGE = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 10, text: 10, reasoning: undefined },
+};
+
+function thrown(failure: FakeFailure): Error {
+  if (failure.kind === "network") return new TypeError("fetch failed");
+  if (failure.kind === "timeout")
+    return new DOMException("The operation timed out.", "TimeoutError");
+  return new APICallError({
+    message: failure.kind === "status" ? (failure.message ?? "refused") : "refused",
+    url: "https://provider.example/v1",
+    requestBodyValues: {},
+    statusCode: failure.kind === "status" ? failure.status : 400,
+  });
+}
+
+type State = {
+  answer: (question: Question, sent: Sent) => boolean;
+  failure: FakeFailure | null;
+  readonly calls: FakeCall[];
+};
+
+function replyText(state: State, sent: Sent): string {
+  return JSON.stringify({
+    answers: sent.questions.map((question) => ({
+      id: question.id,
+      yes: state.answer(question, sent),
+    })),
+    wentWrong: sent.wentWrongFor.map((criterion) => ({
+      criterion,
+      points: [{ text: "A point to work on.", quote: sent.answer.slice(0, 20) }],
+    })),
+  });
+}
+
+function fakeModel(state: State, config: ProviderConfig): MockLanguageModelV4 {
+  return new MockLanguageModelV4({
+    provider: config.provider,
+    modelId: config.model,
+    doGenerate: (options) => {
+      const messages: readonly Message[] = options.prompt;
+      const prompt = textOf(messages, "user");
+      state.calls.push({
+        ...{ config, system: textOf(messages, "system"), prompt },
+        ...{ temperature: options.temperature, seed: options.seed },
+      });
+      const failure = state.failure;
+      state.failure = null;
+      if (failure !== null && failure.kind !== "unfit") return Promise.reject(thrown(failure));
+      const text =
+        failure === null ? replyText(state, sentData(prompt)) : (failure.text ?? '{"answers":[]}');
+      return Promise.resolve({
+        content: [{ type: "text", text }],
+        finishReason: { unified: "stop", raw: undefined },
+        usage: USAGE,
+        warnings: [],
+      });
+    },
+  });
+}
+
+export function fakeAiProvider(): FakeAiProvider {
+  const state: State = { answer: () => true, failure: null, calls: [] };
+  return {
+    connect: (config) => fakeModel(state, config),
+    calls: () => state.calls,
+    answerWith: (answer) => {
+      state.answer = answer;
+    },
+    failNext: (failure) => {
+      state.failure = failure;
+    },
+  };
+}

@@ -7,22 +7,25 @@ import type { BandTablesSetting } from "@/lib/forms/band-tables";
 import type { PremiumSetting, TiersSetting, TrialSetting } from "@/lib/forms/settings";
 import type { SettingHistoryLine } from "@/modules/settings";
 
+import { AiProviderSection } from "./ai-section";
 import { BandsSection } from "./bands-section";
 import { HistorySection } from "./history-section";
 import { PremiumSection } from "./premium-section";
 import styles from "./settings.module.css";
 import { TiersSection } from "./tiers-section";
 import { TrialSection } from "./trial-section";
+import type { AiProviderShown } from "./words";
 
 export type SettingsShown = {
   readonly tiers: TiersSetting;
   readonly premium: PremiumSetting;
   readonly trial: TrialSetting;
   readonly bandTables: BandTablesSetting;
+  readonly ai: { readonly shown: AiProviderShown; readonly checklistVersion: number };
   readonly history: readonly SettingHistoryLine[];
 };
 
-type SectionId = "tiers" | "premium" | "trial" | "bands" | "history";
+type SectionId = "tiers" | "premium" | "trial" | "bands" | "ai" | "history";
 
 const SECTIONS: readonly { id: SectionId; name: string; line: string }[] = [
   {
@@ -37,6 +40,7 @@ const SECTIONS: readonly { id: SectionId; name: string; line: string }[] = [
     name: "Band tables",
     line: "Correct answers to Band Score, for Reading and Listening",
   },
+  { id: "ai", name: "AI Provider", line: "Who does the Marking, and the key" },
   { id: "history", name: "History", line: "Who changed what" },
 ];
 
@@ -50,6 +54,10 @@ function body(id: SectionId, shown: SettingsShown): ReactNode {
       return <TrialSection trial={shown.trial} tiers={shown.tiers} />;
     case "bands":
       return <BandsSection tables={shown.bandTables} />;
+    case "ai":
+      return (
+        <AiProviderSection shown={shown.ai.shown} checklistVersion={shown.ai.checklistVersion} />
+      );
     case "history":
       return <HistorySection history={shown.history} />;
   }
@@ -57,8 +65,8 @@ function body(id: SectionId, shown: SettingsShown): ReactNode {
 
 /**
  * The Settings page's sections (story 241; prototype: Admin, Settings): one open at a time, each
- * opened by its heading's button; Tiers is open first. The band tables came with ticket 23; the AI
- * Provider (ticket 30) joins as a section here.
+ * opened by its heading's button; Tiers is open first. The band tables came with ticket 23, the AI
+ * Provider with ticket 30.
  */
 export function SettingsSections({ shown }: Readonly<{ shown: SettingsShown }>): ReactNode {
   const [open, setOpen] = useState<SectionId | null>("tiers");

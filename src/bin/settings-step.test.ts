@@ -10,7 +10,13 @@ describe("the migrate step's Settings (TRD 5.3)", () => {
   it("seeds the starting values on first deploy, and nothing on the next", async () => {
     const memory = memoryLogger();
     const deps = { db: database().db, logger: memory.logger };
-    expect(await settingsStep(deps)).toEqual(["tiers", "premium", "trial", "bandTables"]);
+    expect(await settingsStep(deps)).toEqual([
+      "tiers",
+      "premium",
+      "trial",
+      "bandTables",
+      "aiProvider",
+    ]);
     expect(await settingsStep(deps)).toEqual([]);
     expect(memory.text()).toContain("settings seeded");
   });

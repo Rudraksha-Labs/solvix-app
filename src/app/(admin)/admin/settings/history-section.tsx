@@ -24,34 +24,37 @@ export function HistorySection({
   if (history.length === 0)
     return <p className={styles["muted"]}>No Setting has been changed yet.</p>;
   return (
-    <div className={styles["tableBox"]}>
-      <table className={styles["table"]}>
-        <caption className={styles["hidden"]}>History of changes to Settings</caption>
-        <thead>
-          <tr>
-            <th scope="col">Changed</th>
-            <th scope="col">When</th>
-            <th scope="col">Who</th>
-            <th scope="col">From</th>
-            <th scope="col">To</th>
-          </tr>
-        </thead>
-        <tbody>
-          {history.map((line, at) => (
-            <tr key={`${String(at)}-${line.at.toISOString()}`}>
-              <th scope="row">{line.what}</th>
-              <td data-label="When">
-                <time dateTime={line.at.toISOString()} suppressHydrationWarning>
-                  {WHEN.format(line.at)}
-                </time>
-              </td>
-              <td data-label="Who">{line.who}</td>
-              <td data-label="From">{line.from}</td>
-              <td data-label="To">{line.to}</td>
+    <>
+      <div className={styles["tableBox"]}>
+        <table className={styles["table"]}>
+          <caption className={styles["hidden"]}>History of changes to Settings</caption>
+          <thead>
+            <tr>
+              <th scope="col">Changed</th>
+              <th scope="col">When</th>
+              <th scope="col">Who</th>
+              <th scope="col">From</th>
+              <th scope="col">To</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {history.map((line, at) => (
+              <tr key={`${String(at)}-${line.at.toISOString()}`}>
+                <th scope="row">{line.what}</th>
+                <td data-label="When">
+                  <time dateTime={line.at.toISOString()} suppressHydrationWarning>
+                    {WHEN.format(line.at)}
+                  </time>
+                </td>
+                <td data-label="Who">{line.who}</td>
+                <td data-label="From">{line.from}</td>
+                <td data-label="To">{line.to}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={styles["muted"]}>The API key&apos;s value is never recorded.</p>
+    </>
   );
 }

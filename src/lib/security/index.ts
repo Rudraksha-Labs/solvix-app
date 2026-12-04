@@ -5,3 +5,4 @@ export { contentSecurityPolicy, newNonce, NONCE_HEADER, STATIC_SECURITY_HEADERS 
 export type { PolicyOptions } from "./headers";
 export { isChange, isSameOrigin } from "./origin";
 export type { OriginCheck } from "./origin";
+export { openSecret, sealingKey, sealSecret, SealedSecretError } from "./sealed";

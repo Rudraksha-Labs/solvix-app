@@ -7,6 +7,7 @@ await build({
     worker: "src/bin/worker.ts",
     migrate: "src/bin/migrate.ts",
     "send-test-mail": "src/bin/send-test-mail.ts",
+    "check-ai-provider": "src/bin/check-ai-provider.ts",
   },
   outdir: "dist",
   outExtension: { ".js": ".cjs" },

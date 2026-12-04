@@ -58,6 +58,8 @@ describe("parseEnv", () => {
     ["STORAGE_SECRET_ACCESS_KEY", "short"],
     ["SESSION_SECRET", "shorter-than-thirty-two-chars"],
     ["YOUTUBE_API_KEY", "short"],
+    ["SETTINGS_ENCRYPTION_KEY", "too-short"],
+    ["SETTINGS_ENCRYPTION_KEY", "c2l4dGVlbiBieXRlcyBvbmx5IQ=="],
     ["YOUTUBE_API_KEY", "AIzaSy key with spaces and &=signs"],
   ])("refuses a wrong %s", (name, value) => {
     expect(namesRefused({ ...GOOD, [name]: value })).toEqual([name]);
@@ -74,6 +76,12 @@ describe("parseEnv", () => {
     expect(parseEnv(GOOD).YOUTUBE_API_KEY).toBeUndefined();
     const key = "AIzaSyA-local_example_key_0123456789";
     expect(parseEnv({ ...GOOD, YOUTUBE_API_KEY: key }).YOUTUBE_API_KEY).toBe(key);
+  });
+
+  it("reads the key that seals the AI Provider's API key, only when given (ticket 30)", () => {
+    expect(parseEnv(GOOD).SETTINGS_ENCRYPTION_KEY).toBeUndefined();
+    const key = Buffer.alloc(32, 7).toString("base64");
+    expect(parseEnv({ ...GOOD, SETTINGS_ENCRYPTION_KEY: key }).SETTINGS_ENCRYPTION_KEY).toBe(key);
   });
 
   it("logs in to the mail server only when both its user and password are given", () => {
