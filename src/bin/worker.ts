@@ -26,6 +26,10 @@ import { fileStorage, UNATTACHED_FILES_CRON, unattachedFilesJob } from "@/module
 import { sendMail, sendMailJob, smtpTransport, type SmtpConfig } from "@/modules/mail";
 import {
   languageModelFor,
+  MARK_WRITING,
+  MARKING_SAMPLE_CRON,
+  MARKING_SAMPLE_TIME_ZONE,
+  markingSampleJob,
   markWritingJob,
   queueMarking,
   standInConnect,
@@ -37,6 +41,7 @@ import {
   allowanceRestartedJob,
 } from "@/modules/notifications";
 import { TRIALS_ENDED_CRON, TRIALS_ENDED_TIME_ZONE, trialsEndedJob } from "@/modules/premium";
+import { latestModuleBands } from "@/modules/results";
 import {
   newTestsMailJob,
   RECORDING_CHECKS_CRON,
@@ -143,8 +148,10 @@ function mailReady(queue: Queue, db: Database): MailReady {
 }
 
 /**
- * Mark each Writing task queued after a submit (ticket 31; ADR 0006 and 0008): the provider in
- * Settings, or the local stand-in when AI_STAND_IN is on (this machine only), paced and retried.
+ * Mark each Writing task queued after a submit (tickets 31 and 32; ADR 0006 and 0008): the
+ * provider in Settings, or the local stand-in when AI_STAND_IN is on (this machine only), paced
+ * and retried; twice, a third time when needed, compared with the Student's latest Reading and
+ * Listening bands (Results).
  */
 async function startMarking(queue: Queue, db: Database, logger: Logger): Promise<void> {
   const env = getEnv();
@@ -155,8 +162,21 @@ async function startMarking(queue: Queue, db: Database, logger: Logger): Promise
     now: () => new Date(),
     sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     mailReady: mailReady(queue, db),
+    otherBands: (studentId) => latestModuleBands(db, studentId),
+    markAgain: async (markingIds, correlationId) => {
+      for (const markingId of markingIds)
+        await sendJob(queue, MARK_WRITING, { markingId }, correlationId);
+    },
   });
   await workOn(queue, job, logger);
+}
+
+/** Every morning, Nepal time, draw a random sample of recent Markings for Admins (ticket 32). */
+async function startMarkingSample(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const job = markingSampleJob({ db, now: () => new Date() });
+  await workOn(queue, job, logger);
+  const schedule = { job, cron: MARKING_SAMPLE_CRON, data: {}, tz: MARKING_SAMPLE_TIME_ZONE };
+  await scheduleJob(queue, schedule, newCorrelationId());
 }
 
 /**
@@ -189,6 +209,7 @@ async function main(): Promise<void> {
   await startTrialsEnded(queue, connection.db, logger);
   await startUnattachedFiles(queue, connection.db, logger);
   await startMarking(queue, connection.db, logger);
+  await startMarkingSample(queue, connection.db, logger);
   await startOverdueAttempts(queue, connection.db, logger);
   await startRecordingChecks(queue, connection.db, logger);
   logger.info("worker started");

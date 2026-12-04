@@ -1,16 +1,18 @@
-import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Database, Executor } from "@/lib/db";
 
+import type { Ordinal } from "./agreement";
 import type { CriterionBand } from "./bands";
 import type { CountedFacts } from "./facts";
 import type { CriterionComment } from "./provider/checklist";
 import { markingRuns, markings } from "./tables";
 
 /**
- * A Marking's record as the job works on it (ticket 31): taken for one try at a time, then done
- * with its bands, failed after every try, or let go to be tried again. Each step is safe to run
+ * A Marking's record as the job works on it (tickets 31 and 32): taken for one try at a time, each
+ * marking recorded as it is made, then marked with its bands, failed after every try, or let go
+ * to be tried again. Each step is safe to run
  * twice: a Marking already done or failed is never taken again.
  */
 
@@ -26,6 +28,8 @@ export type Claimed = {
   readonly depth: "bands" | "detailed";
   /** This try's number, from 1. */
   readonly tries: number;
+  /** The Attempt's Writing band was out of line, so this answer needs a third marking. */
+  readonly outOfLine: boolean;
 };
 
 const claimedRow = z.strictObject({
@@ -36,6 +40,7 @@ const claimedRow = z.strictObject({
   task: z.union([z.literal(1), z.literal(2)]),
   depth: z.enum(["bands", "detailed"]),
   tries: z.number(),
+  outOfLine: z.boolean(),
 });
 
 const CLAIMED_COLUMNS = {
@@ -46,6 +51,7 @@ const CLAIMED_COLUMNS = {
   task: markings.task,
   depth: markings.depth,
   tries: markings.tries,
+  outOfLine: sql<boolean>`${markings.outOfLine} is not null`,
 };
 
 /** Takes a waiting Marking for one try; null when it is done, failed or held by another run. */
@@ -86,43 +92,65 @@ export type Given = {
   readonly bands: readonly CriterionBand[];
   readonly taskBand: number;
   readonly floor: "nothing" | "few-words" | null;
-  readonly comments: readonly CriterionComment[] | null;
+  /** Its first two markings were more than half a band apart on a Criterion. */
+  readonly disagreed: boolean;
 };
 
 export type Run = {
+  readonly ordinal: Ordinal;
   readonly provider: string;
   readonly model: string;
   readonly checklistVersion: number;
   readonly answers: Readonly<Record<string, boolean>>;
+  readonly bands: readonly CriterionBand[];
   readonly startedAt: Date;
   readonly milliseconds: number;
+  /** At the detailed depth, the first marking's comments: kept on the Marking. */
+  readonly comments: readonly CriterionComment[] | null;
 };
 
-/** Records the band given and, when the AI Provider was asked, its marking; the Marking is done. */
-async function recordRun(tx: Executor, marking: Claimed, given: Given, run: Run): Promise<void> {
-  const bands = given.bands.map((item) => ({ criterion: item.criterion, band: item.band }));
-  await tx
-    .insert(markingRuns)
-    .values({ ...run, markingId: marking.id, ordinal: 1, bands, try: marking.tries })
-    .onConflictDoNothing();
+/**
+ * Records one marking as soon as it is made (story 248), so a try that fails later goes on from
+ * the next marking. Safe to run twice: a marking already recorded is kept as it was.
+ */
+export async function recordRun(db: Database, marking: Claimed, run: Run): Promise<void> {
+  const bands = run.bands.map((item) => ({ criterion: item.criterion, band: item.band }));
+  const { comments, ...kept } = run;
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(markingRuns)
+      .values({ ...kept, markingId: marking.id, bands, try: marking.tries })
+      .onConflictDoNothing();
+    if (comments !== null)
+      await tx.update(markings).set({ comments }).where(eq(markings.id, marking.id));
+  });
 }
 
-export async function finishMarking(
-  db: Database,
-  marking: Claimed,
-  given: Given & { readonly run: Run | null; readonly at: Date },
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    if (given.run !== null) await recordRun(tx, marking, given, given.run);
-    const { facts, bands, taskBand, floor, comments } = given;
-    await tx
-      .update(markings)
-      .set({
-        ...{ state: "done", facts, bands, taskBand, floor, comments, finishedAt: given.at },
-        ...{ claimedUntil: null, lastProblem: null },
-      })
-      .where(and(eq(markings.id, marking.id), eq(markings.state, "waiting")));
-  });
+const runAnswers = z.record(z.string(), z.boolean());
+
+/** The markings made so far, by order, with their checklist answers. */
+export async function runsSoFar(
+  db: Executor,
+  markingId: string,
+): Promise<readonly { readonly ordinal: number; readonly answers: Record<string, boolean> }[]> {
+  const rows = await db
+    .select({ ordinal: markingRuns.ordinal, answers: markingRuns.answers })
+    .from(markingRuns)
+    .where(eq(markingRuns.markingId, markingId))
+    .orderBy(asc(markingRuns.ordinal));
+  return rows.map((row) => ({ ordinal: row.ordinal, answers: runAnswers.parse(row.answers) }));
+}
+
+/** Records the bands given; the Marking is Marked and waits for the Attempt's other tasks. */
+export async function markMarking(db: Executor, id: string, given: Given): Promise<void> {
+  const { facts, bands, taskBand, floor, disagreed } = given;
+  await db
+    .update(markings)
+    .set({
+      ...{ state: "marked", facts, bands, taskBand, floor, disagreed },
+      ...{ claimedUntil: null, lastProblem: null },
+    })
+    .where(and(eq(markings.id, id), eq(markings.state, "waiting")));
 }
 
 /** Whether every Marking of the Attempt is done (the Result is then ready). */

@@ -328,6 +328,9 @@ describe("the email that a Marking is ready (ticket 31; story 132)", () => {
       CORRELATION_ID,
     );
     expect(outcome).toMatchObject({ state: "queued" });
+    // Sent now, so the next test's queue holds only its own email.
+    await runQueued();
+    expect(mail.sent().map((sent) => sent.subject)).toEqual(["Your Writing Result is ready"]);
   });
 
   it("refuses an Attempt id that is not an id", () => {

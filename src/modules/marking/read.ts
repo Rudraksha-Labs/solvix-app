@@ -1,11 +1,11 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Executor } from "@/lib/db";
 
 import { writingBand, type CriterionIndex } from "./bands";
 import type { CommentPoint } from "./provider/checklist";
-import { markings } from "./tables";
+import { markingBandChanges, markings } from "./tables";
 import { factLines, floorWords } from "./words";
 
 /**
@@ -30,7 +30,17 @@ export type CriterionMarking = {
 
 export type TaskMarking = {
   readonly place: number;
+  /** The task's band: an Admin's change when there is one, otherwise the band given. */
   readonly band: number;
+  /** Marked twice by the AI Provider; all a Student is told of the double marking (story 134). */
+  readonly checked: boolean;
+  /** An Admin's change of this band, with the reason the Student reads (story 134). */
+  readonly change: {
+    readonly from: number;
+    readonly to: number;
+    readonly reason: string;
+    readonly at: Date;
+  } | null;
   /** Why every Criterion has the floor's band, when it does. */
   readonly floor: string | null;
   readonly criteria: readonly CriterionMarking[];
@@ -93,22 +103,38 @@ function criteriaOf(row: Row): readonly CriterionMarking[] {
   });
 }
 
-function taskOf(row: Row): TaskMarking {
+type Change = typeof markingBandChanges.$inferSelect;
+
+function taskOf(row: Row, change: Change | undefined): TaskMarking {
   const floor = floorSchema.parse(row.floor);
   return {
     place: row.place,
-    band: row.taskBand ?? 0,
+    band: change?.newBand ?? row.taskBand ?? 0,
+    checked: floor === null,
+    change:
+      change === undefined
+        ? null
+        : { from: change.oldBand, to: change.newBand, reason: change.reason, at: change.at },
     floor: floor === null ? null : floorWords(floor),
     criteria: criteriaOf(row),
   };
 }
 
 /** The Writing band from the task bands: Task 2 counts double; one task alone is its own band. */
-function bandOf(rows: readonly Row[]): number {
-  const one = rows.find((row) => row.task === 1)?.taskBand ?? null;
-  const two = rows.find((row) => row.task === 2)?.taskBand ?? null;
+function bandOf(rows: readonly Row[], tasks: readonly TaskMarking[]): number {
+  const bandFor = (task: 1 | 2): number | null => {
+    const index = rows.findIndex((row) => row.task === task);
+    return tasks[index]?.band ?? null;
+  };
+  const one = bandFor(1);
+  const two = bandFor(2);
   if (one !== null && two !== null) return writingBand(one, two);
   return one ?? two ?? 0;
+}
+
+async function changesOf(db: Executor, rows: readonly Row[]): Promise<readonly Change[]> {
+  const ids = rows.map((row) => row.id);
+  return db.select().from(markingBandChanges).where(inArray(markingBandChanges.markingId, ids));
 }
 
 function waitingState(rows: readonly Row[], at: Date): "preparing" | "delayed" {
@@ -133,10 +159,17 @@ export async function attemptMarking(
     .orderBy(asc(markings.place));
   if (rows.length === 0) return null;
   if (!rows.every((row) => row.state === "done")) return { state: waitingState(rows, at) };
+  const changes = await changesOf(db, rows);
+  const tasks = rows.map((row) =>
+    taskOf(
+      row,
+      changes.find((item) => item.markingId === row.id),
+    ),
+  );
   return {
     state: "ready",
     detailed: rows.some((row) => row.depth === "detailed"),
-    band: bandOf(rows),
-    tasks: rows.map(taskOf),
+    band: bandOf(rows, tasks),
+    tasks,
   };
 }

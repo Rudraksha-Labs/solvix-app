@@ -1,0 +1,337 @@
+/* The AI Marking page (ticket 32; prototype: Admin, AI Marking; design system 13.2). */
+.page {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.card {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.card h2,
+.card h3,
+.card p {
+  margin: 0;
+}
+
+.line {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* This month: four figures, two a row on a phone, four from 700 px. */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+.fig {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.fig dt {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.fig dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A list of Markings: plain rows with hairlines between, the action at the end. */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+
+.list li + li {
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.grow {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--sp-half);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.grow span {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.sub {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+/* One status style (13.2): a word and an icon on its soft ground. */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--border-thin) solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.state svg {
+  width: var(--fs-xs);
+  height: var(--fs-xs);
+}
+
+.state[data-kind="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.state[data-kind="warn"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.state[data-kind="bad"] {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.dl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+}
+
+.dl dt {
+  color: var(--ink-2);
+}
+
+.dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The bands side by side: kept as a table at every width, scrolling inside its own box. */
+.tablebox {
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.bands {
+  width: 100%;
+  min-width: 26rem;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.bands th,
+.bands td {
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+}
+
+.bands thead th {
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.bands tbody tr + tr {
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.bands tbody th {
+  font-weight: 600;
+}
+
+.bands td,
+.bands thead th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.apart {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.total th,
+.total td {
+  border-top: var(--border) solid var(--line);
+}
+
+/* A dialog's parts. */
+.dialog {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.sees {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+}
+
+.note {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.done {
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border-thin) solid color-mix(in srgb, var(--ok) 30%, transparent);
+  border-radius: var(--r-sm);
+  background: var(--ok-soft);
+  overflow-wrap: anywhere;
+}
+
+.done svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  color: var(--ok);
+}
+
+.text summary {
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--read);
+}
+
+.form {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--sp-1);
+  max-width: 14rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.said {
+  margin: 0;
+  padding-left: var(--sp-5);
+}
+
+.said li + li {
+  margin-top: var(--sp-2);
+}
+
+.said blockquote {
+  margin: var(--sp-1) 0 0;
+  color: var(--ink-2);
+  font-family: var(--read);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--sp-5);
+  border: var(--border-thin) dashed var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+.empty svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  margin-right: var(--sp-2);
+  vertical-align: middle;
+  color: var(--ok);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+@media (min-width: 700px) {
+  .figs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.settings {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.settings:hover {
+  background: var(--sunk);
+}
+
+.settings svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}

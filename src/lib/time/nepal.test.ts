@@ -4,6 +4,7 @@ import {
   nepalDate,
   nepalDaysBetween,
   nepalMonth,
+  nepalMonthStart,
   nextNepalMonthStart,
   whenWords,
 } from "./index";
@@ -40,6 +41,23 @@ describe("the calendar day in Nepal time (ticket 12)", () => {
   it("says the day, month and year", () => {
     expect(dateWords(new Date("2026-11-12T03:00:00Z"))).toBe("12 Nov 2026");
     expect(dateWords(new Date("2026-11-11T18:20:00Z"))).toBe("12 Nov 2026");
+  });
+});
+
+describe("when this calendar month began in Nepal time (ticket 32: this month's Markings)", () => {
+  it("is midnight in Kathmandu on the first of this month", () => {
+    expect(nepalMonthStart(new Date("2026-12-10T06:00:00Z"))).toEqual(
+      new Date("2026-11-30T18:15:00Z"),
+    );
+    expect(nepalMonthStart(new Date("2026-11-30T18:15:00Z"))).toEqual(
+      new Date("2026-11-30T18:15:00Z"),
+    );
+    expect(nepalMonthStart(new Date("2026-11-30T18:14:59Z"))).toEqual(
+      new Date("2026-10-31T18:15:00Z"),
+    );
+    expect(nepalMonthStart(new Date("2027-01-05T00:00:00Z"))).toEqual(
+      new Date("2026-12-31T18:15:00Z"),
+    );
   });
 });
 

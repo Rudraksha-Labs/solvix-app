@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock, TriangleAlert } from "lucide-react";
+import { Check, CheckCheck, Clock, Info, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, type ReactNode } from "react";
 
@@ -11,6 +11,7 @@ import type { CommentPoint, CriterionMarking, TaskMarking } from "@/modules/mark
 import type { WritingTaskResult } from "@/modules/results";
 
 import {
+  bandChangedWords,
   bandsLockedText,
   detailsInTaskLockedText,
   detailsLockedText,
@@ -105,6 +106,18 @@ type MarkedTaskProps = {
   readonly detailsWith: string | null;
 };
 
+/** An Admin's change of this task's band, with their reason as plain text (story 134). */
+function BandChanged({ change }: Readonly<{ change: NonNullable<TaskMarking["change"]> }>) {
+  return (
+    <div className={marking["changed"]}>
+      <Info aria-hidden="true" strokeWidth={2.4} />
+      <p>
+        <b>{bandChangedWords(change)}</b> {MARKING.changeReason} <span>{change.reason}</span>
+      </p>
+    </div>
+  );
+}
+
 /** A marked task: its band, the four Criterion boxes, then its texts. */
 export function MarkedTask({ task, marked, detailsWith }: MarkedTaskProps): ReactNode {
   const id = useId();
@@ -113,8 +126,15 @@ export function MarkedTask({ task, marked, detailsWith }: MarkedTaskProps): Reac
     <section className={styles["card"]} aria-labelledby={id}>
       <div className={marking["taskhead"]}>
         <h2 id={id}>{name}</h2>
+        {marked.checked ? (
+          <span className={marking["checked"]}>
+            <CheckCheck aria-hidden="true" strokeWidth={2.4} />
+            {MARKING.checkedTwice}
+          </span>
+        ) : null}
         <Stamp small module="writing" label={MARKING.taskStamp} value={bandText(marked.band)} />
       </div>
+      {marked.change === null ? null : <BandChanged change={marked.change} />}
       <p className={marking["note"]}>{marked.floor ?? MARKING.taskNote}</p>
       <div className={marking["grid"]}>
         {marked.criteria.map((criterion) => (

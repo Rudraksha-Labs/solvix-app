@@ -34,7 +34,14 @@ export const MARKING = {
   detailsInTaskTitle: "What went wrong under each Criterion",
   modelOnEveryTier: "The Model Answer below is yours on every Tier.",
   texts: "Your answer and the Model Answer",
+  checkedTwice: "Checked twice",
+  changeReason: "The reason:",
 } as const;
+
+/** An Admin changed this task's band after reading its Marking (story 134). */
+export function bandChangedWords(change: { readonly from: number; readonly to: number }): string {
+  return `An Admin read this Marking and changed the band from ${bandText(change.from)} to ${bandText(change.to)}.`;
+}
 
 const COUNT_WORDS = ["no", "one", "two", "three", "four"] as const;
 

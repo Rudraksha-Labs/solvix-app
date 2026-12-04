@@ -11,7 +11,7 @@ import { changeSetting, STARTING_SETTINGS } from "@/modules/settings";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage } from "@tests/support/fake-storage";
 
-import { attemptResult, takenTests, type ReadingResult } from "./index";
+import { attemptResult, latestModuleBands, takenTests, type ReadingResult } from "./index";
 import { playingVideos } from "@tests/support/videos";
 
 /**
@@ -524,5 +524,34 @@ describe("the Tests page's Taken badges, from the Student's own Results (ticket 
     expect((await takenTests(database().db, student)).size).toBe(0);
     await startAttempt(database().db, { studentId: student, testId: express, at: NOW });
     expect((await takenTests(database().db, student)).size).toBe(0);
+  });
+});
+
+describe("the latest Reading and Listening bands, for Writing's out-of-line check (ticket 32)", () => {
+  it("is the band of the newest Module Mock with one; none for a Module not taken", async () => {
+    await onTier(student, 1);
+    expect(await latestModuleBands(database().db, student)).toEqual({
+      reading: null,
+      listening: null,
+    });
+    await taken(student, express, EXPRESS_ANSWERS);
+    expect((await latestModuleBands(database().db, student)).reading).toBeNull();
+    const first = await resultOf(student, await taken(student, moduleTest, MODULE_ANSWERS, 10));
+    const newest = await resultOf(student, await taken(student, moduleTest, [], 20));
+    expect(first.band).not.toEqual(newest.band);
+    expect(await latestModuleBands(database().db, student)).toEqual({
+      reading: newest.band,
+      listening: null,
+    });
+  });
+
+  it("never reads another Student's Results", async () => {
+    const other = await addStudent();
+    await onTier(other, 1);
+    await taken(other, moduleTest, MODULE_ANSWERS);
+    expect(await latestModuleBands(database().db, student)).toEqual({
+      reading: null,
+      listening: null,
+    });
   });
 });

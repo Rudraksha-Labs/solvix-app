@@ -61,6 +61,12 @@ export function nepalMonth(at: Date): string {
   return `${year}-${month}`;
 }
 
+/** The moment this calendar month began in Nepal time: midnight in Kathmandu on the first. */
+export function nepalMonthStart(at: Date): Date {
+  const { year, month } = partsOf(at);
+  return new Date(Date.UTC(Number(year), Number(month) - 1, 1) - NEPAL_OFFSET_MS);
+}
+
 /**
  * The moment the next calendar month begins in Nepal time: midnight in Kathmandu on the first,
  * when the Monthly Allowance starts again (story 55).

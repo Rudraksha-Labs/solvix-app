@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -20,7 +21,9 @@ import {
 
 /**
  * A Marking (glossary): the judging of one task of one Writing Module Mock's Attempt. Waiting
- * until marked, then Done, or Failed after every try. It keeps the counted facts, the band given
+ * until marked; Marked once its markings gave its bands, while the Attempt's other tasks are
+ * marked and the Writing band is compared with the Student's other bands; then Done, or Failed
+ * after every try. It keeps the counted facts, the band given
  * for each Criterion and, at the detailed depth, what went well and wrong. A Result reads it.
  */
 export const markings = pgTable(
@@ -52,11 +55,19 @@ export const markings = pgTable(
     /** At the detailed depth: what went well and wrong under each Criterion, with quotes. */
     comments: jsonb("comments"),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** Ticket 32: its first two markings were more than half a band apart on a Criterion. */
+    disagreed: boolean("disagreed").notNull().default(false),
+    /** Ticket 32: the bands compared when the Writing band was out of line (`OutOfLine`). */
+    outOfLine: jsonb("out_of_line"),
+    /** Ticket 32: a flagged Marking an Admin has read: kept, or its band changed; who and when. */
+    readState: text("read_state"),
+    readBy: uuid("read_by"),
+    readAt: timestamp("read_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("markings_attempt_place").on(table.attemptId, table.place),
     index("markings_state_idx").on(table.state, table.createdAt),
-    check("markings_state", sql`${table.state} in ('waiting', 'done', 'failed')`),
+    check("markings_state", sql`${table.state} in ('waiting', 'marked', 'done', 'failed')`),
     check("markings_depth", sql`${table.depth} in ('bands', 'detailed')`),
     check("markings_task", sql`${table.task} in (1, 2)`),
     check("markings_place", sql`${table.place} >= 1`),
@@ -67,7 +78,11 @@ export const markings = pgTable(
     ),
     check(
       "markings_done",
-      sql`(${table.state} = 'done') = (${table.bands} is not null and ${table.taskBand} is not null)`,
+      sql`(${table.state} in ('marked', 'done')) = (${table.bands} is not null and ${table.taskBand} is not null)`,
+    ),
+    check(
+      "markings_read",
+      sql`${table.readState} is null or (${table.readState} in ('kept', 'changed') and ${table.readBy} is not null and ${table.readAt} is not null)`,
     ),
   ],
 );
@@ -75,7 +90,8 @@ export const markings = pgTable(
 /**
  * One marking of a Marking (spec: each marking, first, second and when needed third): who marked
  * it (provider, pinned model, checklist version), the checklist's answers, the bands they gave,
- * and its timings, so a complaint can be traced (story 248). Ticket 32 adds the second and third.
+ * and its timings, so a complaint can be traced (story 248). The first and second are made for
+ * every answer; a third when they disagree or the Writing band is out of line (ticket 32).
  */
 export const markingRuns = pgTable(
   "marking_runs",
@@ -113,4 +129,41 @@ export const markingPace = pgTable(
     nextAt: timestamp("next_at", { withTimezone: true }).notNull(),
   },
   (table) => [check("marking_pace_one_row", sql`${table.id} = 1`)],
+);
+
+/**
+ * A band an Admin changed on the AI Marking page (stories 134 and 252): the task's old and new
+ * band, the reason the Student reads, who and when. The only change to a Result after it is
+ * given (decision 112).
+ */
+export const markingBandChanges = pgTable(
+  "marking_band_changes",
+  {
+    markingId: uuid("marking_id")
+      .primaryKey()
+      .references(() => markings.id, { onDelete: "cascade" }),
+    oldBand: real("old_band").notNull(),
+    newBand: real("new_band").notNull(),
+    reason: text("reason").notNull(),
+    adminId: uuid("admin_id").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check("marking_band_changes_new", sql`${table.newBand} between 0 and 9`),
+    check("marking_band_changes_old", sql`${table.oldBand} between 0 and 9`),
+  ],
+);
+
+/**
+ * The random sample of recent Markings drawn each day (story 251): the Attempts drawn on a day
+ * (in Nepal time), for an Admin to read as they were marked.
+ */
+export const markingSamples = pgTable(
+  "marking_samples",
+  {
+    day: text("day").notNull(),
+    attemptId: uuid("attempt_id").notNull(),
+    drawnAt: timestamp("drawn_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [uniqueIndex("marking_samples_day_attempt").on(table.day, table.attemptId)],
 );

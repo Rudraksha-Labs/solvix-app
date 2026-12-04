@@ -13,6 +13,45 @@
   min-width: 0;
 }
 
+/* "Checked twice" (story 134): a general tag (10.12), calm, never a warning. */
+.checked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.checked svg,
+.changed svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  flex: none;
+}
+
+/* A band an Admin changed, with the reason (story 134): a plain note on the sunk ground. */
+.changed {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+
+.changed svg {
+  margin-top: var(--sp-half);
+  color: var(--brand-ink);
+}
+
 .note {
   color: var(--ink-2);
   font-size: var(--fs-sm);

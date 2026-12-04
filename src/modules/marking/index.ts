@@ -13,7 +13,11 @@
  * turn answers and facts into bands, asking for a Marking when a Writing Module Mock is
  * submitted (`askForMarking`), the job that marks one task once (`MARK_WRITING`,
  * `markWritingJob`: paced, retried, then Failed; the Student told when ready), and the Marking
- * as a Result shows it (`attemptMarking`).
+ * as a Result shows it (`attemptMarking`). Ticket 32: every answer marked twice in two fixed
+ * arrangements and a third time when they disagree or the Writing band is out of line
+ * (`arrangedChecklist`, `givenBands`, `outOfLine`); flags; the AI Marking page's reads
+ * (`flaggedMarkings`, `failedMarkings`, `markingToRead`, `markingMonth`, `markingSample`) and acts
+ * (`runAgain`, `keepBand`, `changeBand`); the daily sample (`markingSampleJob`).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -47,6 +51,17 @@ export {
   writingBand,
 } from "./bands";
 export type { ChecklistQuestion, CriterionBand } from "./bands";
+export {
+  AGREE_WITHIN,
+  apartCriteria,
+  ARRANGEMENTS,
+  arrangedChecklist,
+  givenBands,
+  markingsAgree,
+  OUT_OF_LINE_FROM,
+  outOfLine,
+} from "./agreement";
+export type { Ordinal, OtherBands } from "./agreement";
 export { countFacts } from "./facts";
 export type { CountedFacts } from "./facts";
 export { askForMarking } from "./request";
@@ -57,4 +72,24 @@ export { MARKING_MAX_TRIES } from "./run";
 export type { MarkingDeps } from "./run";
 export type { MailReady } from "./ready";
 export { attemptMarking } from "./read";
+export { attemptsToRead, flaggedMarkings, markingToRead } from "./review";
+export { failedMarkings } from "./review-failed";
+export type { FailedMarking } from "./review-failed";
+export type { BandChange, Flags, MarkingRun, MarkingSummary, MarkingToRead, Read } from "./review";
+export { changeBand, keepBand, runAgain } from "./review-act";
+export type { BandChangeInput, Refused } from "./review-act";
+export { markingMonth } from "./month";
+export type { MarkingMonth } from "./month";
+export {
+  drawSample,
+  MARKING_SAMPLE,
+  MARKING_SAMPLE_CRON,
+  MARKING_SAMPLE_TIME_ZONE,
+  markingSample,
+  markingSampleJob,
+  SAMPLE_DAYS,
+  SAMPLE_SIZE,
+} from "./sample";
+export type { MarkingSample } from "./sample";
+export type { OutOfLine } from "./settle";
 export type { CriterionMarking, MarkingView, TaskMarking } from "./read";

@@ -5,6 +5,7 @@ export {
   nepalDate,
   nepalDaysBetween,
   nepalMonth,
+  nepalMonthStart,
   nextNepalMonthStart,
   whenWords,
 } from "./nepal";

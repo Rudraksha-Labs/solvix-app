@@ -1,7 +1,8 @@
 import "server-only";
 
 import { getDatabase } from "@/lib/db";
-import { queueMarking } from "@/modules/marking";
+import { sendJob } from "@/lib/jobs";
+import { MARK_WRITING, queueMarking } from "@/modules/marking";
 
 import { appQueue } from "./accounts";
 
@@ -16,4 +17,9 @@ export async function queueMyMarking(
 ): Promise<number> {
   const deps = { db: getDatabase(), queue: appQueue };
   return queueMarking(deps, { ...ask, at: new Date() }, correlationId);
+}
+
+/** Queues one Marking's job again, after an Admin's "Run again" (ticket 32; story 249). */
+export async function queueMarkingAgain(markingId: string, correlationId: string): Promise<void> {
+  await sendJob(await appQueue(), MARK_WRITING, { markingId }, correlationId);
 }

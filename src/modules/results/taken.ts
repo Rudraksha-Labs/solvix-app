@@ -85,3 +85,20 @@ export function nextTest<T extends { readonly id: string }>(
 ): T | null {
   return tests.find((test) => !taken.has(test.id)) ?? tests[0] ?? null;
 }
+
+/** The Student's latest Reading and Listening Module Mock bands; null for a Module not taken. */
+export type LatestBands = { readonly reading: number | null; readonly listening: number | null };
+
+/**
+ * The band of the newest Reading and of the newest Listening Module Mock with a Band Score
+ * (ticket 32: a Writing band far from these is out of line), from this Student's own Results.
+ */
+export async function latestModuleBands(db: Executor, studentId: string): Promise<LatestBands> {
+  const done = await finishedAttempts(db, studentId);
+  const latest = (module: "reading" | "listening"): number | null =>
+    done
+      .filter((item) => item.kind === "module" && item.module === module)
+      .map((item) => figureOf(item)?.band ?? null)
+      .find((band) => band !== null) ?? null;
+  return { reading: latest("reading"), listening: latest("listening") };
+}

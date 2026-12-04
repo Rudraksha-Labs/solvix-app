@@ -28,7 +28,7 @@ type Ready = {
 const TITLE_SHOWN = 80;
 
 /** The Test's title as plain words for a notification: no markup or control characters. */
-function plainTitle(title: string): string {
+export function plainTitle(title: string): string {
   return title
     .replace(/[<>\p{Cc}]/gu, "")
     .trim()

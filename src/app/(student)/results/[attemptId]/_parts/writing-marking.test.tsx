@@ -4,7 +4,7 @@ import type { CriterionMarking, MarkingView, TaskMarking } from "@/modules/marki
 import type { WritingResult, WritingTaskResult } from "@/modules/results";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
-import { MARKING } from "../writing-words";
+import { bandChangedWords, MARKING } from "../writing-words";
 import { WritingResultView } from "./writing-result";
 import type { WritingShown } from "./writing-shown";
 
@@ -79,6 +79,8 @@ function marked(place: 1 | 2, bands: readonly number[], detailed: boolean): Task
   return {
     place,
     band: place === 1 ? 6 : 6.5,
+    checked: true,
+    change: null,
     floor: null,
     criteria: NAMES[place].map((name, index) => criterion(name, bands[index] ?? 6, detailed)),
   };
@@ -219,6 +221,47 @@ describe("a ready Marking on Max (story 130)", () => {
     );
     expect(screen.getAllByText(`“${quote}”`).length).toBeGreaterThan(0);
     expect(container.querySelector("script, img[onerror], style")).toBeNull();
+  });
+});
+
+describe("a Marking checked twice, or a band an Admin changed (story 134)", () => {
+  function withTask2(change: Partial<TaskMarking>): MarkingView {
+    const view = ready(false);
+    if (view.state !== "ready") throw new Error("not ready");
+    const [first, second] = view.tasks;
+    if (first === undefined || second === undefined) throw new Error("no task");
+    return { ...view, tasks: [first, { ...second, ...change }] };
+  }
+
+  it("says at most “Checked twice”, calmly, on each task marked by the AI Provider", () => {
+    render(<WritingResultView result={{ ...BASE, marking: withTask2({}) }} shown={PLUS_SHOWN} />);
+    expect(screen.getAllByText(MARKING.checkedTwice)).toHaveLength(2);
+    expect(screen.queryByText(/flag|third|disagree|review/i)).not.toBeInTheDocument();
+  });
+
+  it("says nothing of it on a task given its band without the AI Provider", () => {
+    render(
+      <WritingResultView
+        result={{ ...BASE, marking: withTask2({ checked: false }) }}
+        shown={PLUS_SHOWN}
+      />,
+    );
+    expect(screen.getAllByText(MARKING.checkedTwice)).toHaveLength(1);
+  });
+
+  it("shows the new band, the band before and the Admin's reason as text", () => {
+    const reason = "Lexical Resource reads closer to 7.0 <b>really</b>.";
+    const change = { from: 6.5, to: 7, reason, at: new Date("2026-12-11T05:00:00Z") };
+    render(
+      <WritingResultView
+        result={{ ...BASE, marking: withTask2({ band: 7, change }) }}
+        shown={PLUS_SHOWN}
+      />,
+    );
+    const second = screen.getByRole("region", { name: "Task 2" });
+    expect(within(second).getByText(bandChangedWords(change))).toBeInTheDocument();
+    expect(within(second).getByText(reason)).toBeInTheDocument();
+    expect(document.querySelector("b")?.textContent).not.toBe("really");
   });
 });
 
