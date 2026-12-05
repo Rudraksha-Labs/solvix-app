@@ -81,7 +81,8 @@ async function confirmedStudent(page: Page, request: APIRequestContext): Promise
 /** Take the Express Test with this many questions right (from the first), submit; its address. */
 async function takeExpress(page: Page, testId: string, right: number): Promise<string> {
   await page.goto(`/tests/${testId}`);
-  await page.getByRole("button", { name: "Start the 5-minute timer" }).click();
+  // A retake's button reads "Take it again" (ticket 35).
+  await page.getByRole("button", { name: /^(Start the 5-minute timer|Take it again)$/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Start the test" }).click();
   await expect(page).toHaveURL(/\/attempts\/[0-9a-f-]{36}$/);
   if ((page.viewportSize()?.width ?? 1440) < 760)

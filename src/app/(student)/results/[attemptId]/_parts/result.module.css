@@ -229,6 +229,16 @@
   color: var(--ink);
 }
 
+/* The way on from an Express Result: a 44 px target even inside a line (ticket 35). */
+.note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 /* a card (10.6): a Result's sections */
 .card {
   display: grid;

@@ -221,9 +221,14 @@ describe("the Results lists (ticket 34)", () => {
           submittedAt: at(12),
           secondsTaken: 120,
           figure: { kind: "score", right: 2, total: 5 },
+          attempt: { number: 2, of: 2 },
         },
       },
-      expect.objectContaining({ attemptId: first, figure: { kind: "score", right: 1, total: 5 } }),
+      expect.objectContaining({
+        attemptId: first,
+        figure: { kind: "score", right: 1, total: 5 },
+        attempt: { number: 1, of: 2 },
+      }),
     ]);
     expect((await list(student, "module")).rows).toEqual([]);
   });

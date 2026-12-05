@@ -18,9 +18,11 @@ type ViewProps = {
   readonly shown: ResultShown;
   /** What leads the page: the link back to all Results unless given (an Admin's preview, ticket 29). */
   readonly top?: ReactNode;
+  /** A retake's comparison with last time, first, and its offer to take it again, last (ticket 35). */
+  readonly retake?: { readonly lead: ReactNode; readonly end: ReactNode };
 };
 
-export function ResultView({ shown, top }: Readonly<ViewProps>): ReactNode {
+export function ResultView({ shown, top, retake }: Readonly<ViewProps>): ReactNode {
   const { result, comesWith } = shown;
   return (
     <div className={styles["page"]}>
@@ -31,9 +33,11 @@ export function ResultView({ shown, top }: Readonly<ViewProps>): ReactNode {
         </Link>
       )}
       <div className={styles["result"]} data-m={result.module}>
+        {retake?.lead}
         <ResultHero shown={shown} preview={top !== undefined} />
         <ByType result={result} bandWith={comesWith.band} />
         <ResultAnswers result={result} explanationsWith={comesWith.explanations} />
+        {retake?.end}
       </div>
     </div>
   );

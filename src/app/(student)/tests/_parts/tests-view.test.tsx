@@ -162,7 +162,7 @@ describe("each card and its badge (stories 63, 64, 56 and 67)", () => {
     expect(card.getByText("Taken 2 times").querySelector("svg")).not.toBeNull();
     expect(card.getByText("3 of 5")).toBeInTheDocument();
     expect(card.getByText("5 of 5")).toBeInTheDocument();
-    expect(card.getByText(/Take it again/)).toBeInTheDocument();
+    expect(card.getByText("Take again to improve")).toBeInTheDocument();
   });
 
   it("shows a Band Score as an estimate, and Taken alone where the Result has no score", () => {

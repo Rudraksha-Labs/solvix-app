@@ -25,3 +25,13 @@ export const KIND_PLURALS: Readonly<Record<TestKind, string>> = {
 
 export const plural = (count: number, one: string, many: string): string =>
   `${String(count)} ${count === 1 ? one : many}`;
+
+/** A figure as a Result shows it: "3 of 5", or "est. band 6.5" for an estimated Band Score. */
+export function shownWords(
+  shown:
+    | { readonly kind: "score"; readonly right: number; readonly total: number }
+    | { readonly kind: "band"; readonly band: number },
+): string {
+  if (shown.kind === "band") return `est. band ${shown.band.toFixed(1)}`;
+  return `${String(shown.right)} of ${String(shown.total)}`;
+}

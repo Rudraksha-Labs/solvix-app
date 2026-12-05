@@ -5,7 +5,9 @@ import {
   type TestKind,
 } from "@/lib/test-format";
 
-import { KIND_PLURALS, plural } from "../../_words/test-words";
+import type { TestHistory } from "@/modules/results";
+
+import { KIND_PLURALS, plural, shownWords } from "../../_words/test-words";
 
 /**
  * The words of a Test's start page and its confirmation (ticket 19; stories 70 and 71; decision
@@ -31,7 +33,24 @@ export const START = {
   failed: "The test did not start. Check your connection and try again.",
   noPausing: "The recording cannot be paused, rewound or skipped.",
   noPasting: "Type your answer: pasting and the browser's spelling help are switched off.",
+  again: "Take it again",
+  againMore: "Take it again to improve it; your earlier Results are kept.",
 } as const;
+
+/**
+ * A Test taken before (ticket 35; story 70; prototype: Start page): "You have taken this 2
+ * times." and "Last score 3 of 5." (none for a Result without a score).
+ */
+export function takenWords(taken: TestHistory): {
+  readonly times: string;
+  readonly last: string | null;
+} {
+  const times = taken.times === 1 ? "once" : `${String(taken.times)} times`;
+  return {
+    times: `You have taken this ${times}.`,
+    last: taken.last === null ? null : `Last score ${shownWords(taken.last)}.`,
+  };
+}
 
 /** The big button: "Start the 60-minute timer". */
 export function startButtonWords(minutes: number): string {

@@ -15,7 +15,7 @@ export const GRACE_MS = 30 * 1000;
 
 export type AttemptRow = typeof attempts.$inferSelect;
 
-const idSchema = z.uuid();
+export const idSchema = z.uuid();
 
 /** The Attempt, only when it is this Student's; null for anyone else's or an unknown id. */
 export async function ownAttempt(

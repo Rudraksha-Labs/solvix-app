@@ -30,6 +30,8 @@ type StartButtonProps = {
   readonly module?: TestModule;
   readonly left: number;
   readonly start: StartAction;
+  /** A retake (ticket 35): the button reads "Take it again". */
+  readonly again?: boolean;
 };
 
 /** Where a start leads: the new Attempt, the one in progress, or nowhere (refused). */
@@ -105,7 +107,7 @@ export function StartButton(props: Readonly<StartButtonProps>): ReactNode {
           setState("asking");
         }}
       >
-        {startButtonWords(props.minutes)}
+        {props.again === true ? START.again : startButtonWords(props.minutes)}
         <ArrowRight aria-hidden="true" strokeWidth={2.4} />
       </Button>
       {state === "failed" ? (

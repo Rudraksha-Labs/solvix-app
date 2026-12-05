@@ -1,8 +1,9 @@
 import type { Executor } from "@/lib/db";
 import type { TestKind, TestModule } from "@/lib/test-format";
-import { finishedAttemptsPage, type SubmittedAttempt } from "@/modules/attempts";
+import { finishedAttemptsPage, submittedOrder, type SubmittedAttempt } from "@/modules/attempts";
 import { attemptMarking } from "@/modules/marking";
 
+import { attemptNumbers, type AttemptNumber } from "./compare";
 import { figureOf } from "./taken";
 
 /**
@@ -31,6 +32,8 @@ export type ResultRow = {
   readonly submittedAt: Date;
   readonly secondsTaken: number;
   readonly figure: ListFigure;
+  /** "attempt 2 of 2" for a Test taken more than once (ticket 35); null when taken once. */
+  readonly attempt: AttemptNumber | null;
 };
 
 export type ResultsPage = {
@@ -64,12 +67,25 @@ async function figureFor(db: Executor, done: SubmittedAttempt, at: Date): Promis
   return { kind: "score", right: figure.right, total: figure.total };
 }
 
-async function rowOf(db: Executor, done: SubmittedAttempt, at: Date): Promise<ResultRow> {
+type Numbers = ReadonlyMap<string, AttemptNumber>;
+
+function attemptOf(numbers: Numbers, attemptId: string): AttemptNumber | null {
+  const found = numbers.get(attemptId);
+  return found === undefined || found.of < 2 ? null : found;
+}
+
+async function rowOf(
+  db: Executor,
+  done: SubmittedAttempt,
+  context: { readonly at: Date; readonly numbers: Numbers },
+): Promise<ResultRow> {
+  const { at } = context;
   return {
     ...{ attemptId: done.attemptId, title: done.test.title, module: done.module },
     ...{ kind: done.kind, submittedAt: done.submittedAt },
     secondsTaken: Math.round((done.submittedAt.getTime() - done.startedAt.getTime()) / 1000),
     figure: await figureFor(db, done, at),
+    attempt: attemptOf(context.numbers, done.attemptId),
   };
 }
 
@@ -97,7 +113,12 @@ export async function resultsPage(
   input: ResultsPageInput,
   at: Date,
 ): Promise<ResultsPage> {
-  const { found, page, pages } = await foundPage(db, input);
-  const rows = await Promise.all(found.attempts.map((done) => rowOf(db, done, at)));
+  const [{ found, page, pages }, order] = await Promise.all([
+    foundPage(db, input),
+    submittedOrder(db, input.studentId),
+  ]);
+  const rows = await Promise.all(
+    found.attempts.map((done) => rowOf(db, done, { at, numbers: attemptNumbers(order) })),
+  );
   return { total: found.total, page, pages, rows };
 }

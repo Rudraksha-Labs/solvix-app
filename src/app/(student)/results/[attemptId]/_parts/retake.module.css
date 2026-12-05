@@ -1,0 +1,46 @@
+/* A retake on a Result (ticket 35; design system 10.11, Retake comparison; prototype:
+   .retake-cmp and .retake-row). Better on the mint of a good change, otherwise sunk; the words
+   and the mark say which (DS-4). Still: no movement. */
+.compare {
+  display: grid;
+  grid-template-columns: var(--icon-md) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.compare[data-trend="better"] {
+  border-color: var(--speaking-edge);
+  background: var(--speaking-soft);
+  color: var(--speaking-ink);
+}
+
+.compare svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+.offer p {
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.again svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}

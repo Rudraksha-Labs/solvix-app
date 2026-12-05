@@ -16,7 +16,7 @@ export const TESTS = {
   all: "All",
   isNew: "New",
   takenBefore: "Taken before",
-  again: "Take it again to improve",
+  again: "Take again to improve",
   noneLeft: "None left this month",
   later: "Coming soon",
   lastScore: "Last score",

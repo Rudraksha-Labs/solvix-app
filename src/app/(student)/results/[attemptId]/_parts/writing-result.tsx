@@ -98,9 +98,16 @@ type ViewProps = {
   readonly shown?: WritingShown;
   /** What leads the page: the link back to all Results unless given (an Admin's preview, ticket 29). */
   readonly top?: ReactNode;
+  /** A retake's comparison with last time, first, and its offer to take it again, last (ticket 35). */
+  readonly retake?: { readonly lead: ReactNode; readonly end: ReactNode };
 };
 
-export function WritingResultView({ result, shown = NOTHING_SHOWN, top }: ViewProps): ReactNode {
+export function WritingResultView({
+  result,
+  shown = NOTHING_SHOWN,
+  top,
+  retake,
+}: ViewProps): ReactNode {
   return (
     <div className={styles["page"]}>
       {top ?? (
@@ -110,8 +117,10 @@ export function WritingResultView({ result, shown = NOTHING_SHOWN, top }: ViewPr
         </Link>
       )}
       <div className={styles["result"]} data-m="writing">
+        {retake?.lead}
         <WritingHero result={result} shown={shown} preview={top !== undefined} />
         <Cards result={result} shown={shown} />
+        {retake?.end}
       </div>
     </div>
   );

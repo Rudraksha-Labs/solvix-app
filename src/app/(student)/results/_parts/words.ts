@@ -45,11 +45,22 @@ export function pageWords(page: number, pages: number): string {
   return `Page ${String(page)} of ${String(pages)}`;
 }
 
-/** The line under a row's title: "Express Mock · Today, 11:05 · 4 min". */
+/** "attempt 2 of 3" (ticket 35; story 137). */
+export function attemptWords(attempt: { readonly number: number; readonly of: number }): string {
+  return `attempt ${String(attempt.number)} of ${String(attempt.of)}`;
+}
+
+/**
+ * The line under a row's title: "Express Mock · Today, 11:05 · 4 min", and "· attempt 2 of 2" for
+ * a Test taken more than once.
+ */
 export function subWords(row: ResultRow, now: Date): string {
-  return [KIND_NAMES[row.kind], whenWords(row.submittedAt, now), timeWords(row.secondsTaken)].join(
-    " · ",
-  );
+  const parts = [
+    KIND_NAMES[row.kind],
+    whenWords(row.submittedAt, now),
+    timeWords(row.secondsTaken),
+  ];
+  return [...parts, ...(row.attempt === null ? [] : [attemptWords(row.attempt)])].join(" · ");
 }
 
 /** What a row's figure says, for a screen reader as well as on screen. */

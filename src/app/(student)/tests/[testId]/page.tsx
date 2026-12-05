@@ -20,6 +20,7 @@ import { dayMonthWords } from "@/lib/time";
 import { mayStartTests } from "@/modules/accounts";
 import { startFacts, type StartFacts } from "@/modules/attempts";
 import { monthlyAllowance } from "@/modules/entitlements";
+import { testHistory } from "@/modules/results";
 
 import { currentUser } from "../../../_server/accounts";
 import { KIND_NAMES, MODULE_NAMES, plural } from "../_words/test-words";
@@ -143,19 +144,25 @@ function Before({ facts, restartsOn }: Readonly<{ facts: StartFacts; restartsOn:
 
 /**
  * A Test's start page (ticket 19; story 70; prototype: Start page): what the Test holds, its
- * length, that the timer cannot be paused, and the allowance it uses with how many are left.
+ * length, that the timer cannot be paused, and the allowance it uses with how many are left; for
+ * a Test taken before, how often and the last score, with "Take it again" (ticket 35).
  * Everything is decided on the server; the start itself waits for the confirmation. A Test that
  * cannot be opened (a Draft, Hidden, unknown, or a Module whose screen comes later) is "not
  * found".
  */
-/** The start page's facts and the day the allowance starts again; null when it cannot open. */
+/**
+ * The start page's facts, the day the allowance starts again, and how often the Student took the
+ * Test with the last score (ticket 35); null when it cannot open.
+ */
 async function pageFacts(studentId: string, testId: string) {
   const at = new Date();
-  const [facts, allowance] = await Promise.all([
-    startFacts(getDatabase(), { studentId, testId, at }),
-    monthlyAllowance(getDatabase(), studentId, at),
+  const db = getDatabase();
+  const [facts, allowance, taken] = await Promise.all([
+    startFacts(db, { studentId, testId, at }),
+    monthlyAllowance(db, studentId, at),
+    testHistory(db, { studentId, testId }, at),
   ]);
-  return facts === null ? null : { facts, restartsOn: dayMonthWords(allowance.restartsAt) };
+  return facts === null ? null : { facts, restartsOn: dayMonthWords(allowance.restartsAt), taken };
 }
 
 type StartProps = {
@@ -187,6 +194,7 @@ export default async function StartPage({ params, searchParams }: StartProps): P
             restartsOn={restartsOn}
             back={back}
             start={startTest}
+            taken={shown.taken}
           />
         </div>
       </div>

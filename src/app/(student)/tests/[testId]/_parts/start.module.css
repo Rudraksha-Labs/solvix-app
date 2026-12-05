@@ -178,3 +178,14 @@
   color: var(--ink-2);
   font-size: var(--fs-sm);
 }
+
+/* A Test taken before (ticket 35; prototype: Start page's .retake): how often, the last score,
+   and that earlier Results are kept. */
+.retake {
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}

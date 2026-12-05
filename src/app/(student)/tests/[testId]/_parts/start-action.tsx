@@ -3,10 +3,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { StartFacts } from "@/modules/attempts";
+import type { TestHistory } from "@/modules/results";
 
 import { StartButton, type StartAction as Start } from "./start-button";
 import styles from "./start.module.css";
-import { inProgressWords, noneLeftWords, notOnTierWords, START } from "./words";
+import { inProgressWords, noneLeftWords, notOnTierWords, START, takenWords } from "./words";
 
 /**
  * The start page's last piece (stories 6, 70 and 80): the Start button, or why the test cannot
@@ -20,7 +21,20 @@ type ActionProps = {
   /** The Tests page as the Student left it (its Module filter). */
   readonly back?: string;
   readonly start: Start;
+  /** How often the Student took this Test and the last score (ticket 35); null when never. */
+  readonly taken?: TestHistory | null;
 };
+
+/** "You have taken this 2 times. Last score 3 of 5. Take it again …" (ticket 35; story 70). */
+function TakenBefore({ taken }: Readonly<{ taken: TestHistory }>): ReactNode {
+  const words = takenWords(taken);
+  return (
+    <p className={styles["retake"]}>
+      <b>{words.times}</b> {words.last === null ? null : <>{words.last} </>}
+      {START.againMore}
+    </p>
+  );
+}
 
 function Note({
   icon,
@@ -94,9 +108,12 @@ export function StartAction(props: Readonly<ActionProps>): ReactNode {
       </Note>
     );
   if (!facts.decision.ok) return <Refused {...props} />;
+  const taken = props.taken ?? null;
   return (
     <div className={styles["action"]}>
+      {taken === null ? null : <TakenBefore taken={taken} />}
       <StartButton
+        again={taken !== null}
         testId={facts.testId}
         minutes={facts.minutes}
         kind={facts.kind}

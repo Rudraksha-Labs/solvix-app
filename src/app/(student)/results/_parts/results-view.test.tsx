@@ -15,6 +15,7 @@ const NOW = new Date("2026-12-10T06:00:00Z");
 const row = (id: string, overrides: Partial<ResultRow> = {}): ResultRow => ({
   ...{ attemptId: id, title: `Test ${id}`, module: "reading", kind: "express" },
   ...{ submittedAt: NOW, secondsTaken: 240, figure: { kind: "score", right: 3, total: 5 } },
+  attempt: null,
   ...overrides,
 });
 
@@ -143,5 +144,18 @@ describe("the Results page (ticket 34)", () => {
     );
     for (const title of HOSTILE_STRINGS) expect(screen.getByText(title)).toBeInTheDocument();
     expect(container.querySelector("script, img, iframe, style")).toBeNull();
+  });
+
+  it("says which attempt a Result was for a Test taken more than once (ticket 35)", () => {
+    const rows = [
+      row("b", { attempt: { number: 2, of: 2 } }),
+      row("c"),
+      row("a", { attempt: { number: 1, of: 2 } }),
+    ];
+    render(view(page(rows), page([])));
+    const links = within(box(/Express Mocks/)).getAllByRole("link");
+    expect(links[0]).toHaveTextContent("attempt 2 of 2");
+    expect(links[1]).not.toHaveTextContent(/attempt/);
+    expect(links[2]).toHaveTextContent("attempt 1 of 2");
   });
 });
