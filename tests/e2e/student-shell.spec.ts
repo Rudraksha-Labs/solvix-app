@@ -76,8 +76,10 @@ test("the top bar: the Tier badge opens the Tiers page, the bell Notifications, 
   await expect(badge).toBeVisible();
   const tierName = (await badge.innerText()).trim();
   await badge.click();
-  await expect(page.getByRole("heading", { name: "Tiers" })).toBeVisible();
-  await expect(page.getByText("Coming soon")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tiers", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("region", { name: `${tierName}, your Tier` }),
+  ).toBeVisible();
 
   await openNotificationsPage(page);
 

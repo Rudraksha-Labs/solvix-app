@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import styles from "./button.module.css";
 
-export type ButtonVariant = "primary" | "ghost" | "link" | "ink" | "danger";
+export type ButtonVariant = "primary" | "ghost" | "link" | "ink" | "danger" | "module";
 
 type ButtonProps = ComponentProps<"button"> & {
   readonly variant?: ButtonVariant;
@@ -16,7 +16,8 @@ type ButtonProps = ComponentProps<"button"> & {
 /**
  * The button (design system 10.3): a chunky piece with a solid lower edge that sinks when
  * pressed. Primary is Solvix violet, ghost the safe choice, link an inline action, ink the admin
- * side's main action and danger a destructive one.
+ * side's main action, danger a destructive one, and module the colours of the Module or Tier
+ * around it (`data-m`).
  */
 export function Button({
   variant = "primary",

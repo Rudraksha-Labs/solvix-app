@@ -342,6 +342,43 @@ describe("the email that a Marking is ready (ticket 31; story 132)", () => {
   });
 });
 
+describe("the email to Admins that a Premium Request arrived (ticket 37; story 208)", () => {
+  it("says the kind, the Tier and the amount, and links to Premium Requests", async () => {
+    await queued({
+      to: ADDRESS,
+      message: {
+        template: "premium-request",
+        data: { kind: "upgrade", tier: "Max", amount: 1000 },
+      },
+    });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("New Premium Request: Max");
+    expect(sent?.text).toContain("an upgrade for Max for Rs 1,000");
+    expect(sent?.text).toContain(`${APP_URL}/admin/requests`);
+    expect(sent?.text).toContain("You get this email because you are an Admin of Solvix.");
+  });
+
+  it("leaves the amount out while no price is set", async () => {
+    await queued({
+      to: ADDRESS,
+      message: { template: "premium-request", data: { kind: "new", tier: "Plus", amount: null } },
+    });
+    await runQueued();
+    expect(mail.sent()[0]?.text).toContain("a new Premium Request for Plus, with a proof");
+  });
+
+  it.each([
+    { kind: "gift", tier: "Plus", amount: 1 },
+    { kind: "new", tier: "<b>Plus</b>", amount: 1 },
+    { kind: "new", tier: "Plus", amount: -1 },
+    { kind: "new", tier: "Plus", amount: 1, proof: "x" },
+  ])("refuses data that is not a request's: %o", (data) => {
+    const raw: unknown = { to: ADDRESS, message: { template: "premium-request", data } };
+    expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+  });
+});
+
 describe("the email that a Listening recording cannot be played (ticket 26)", () => {
   const tests = [
     {

@@ -55,6 +55,23 @@ const markingReadyMessage = z.strictObject({
   data: z.strictObject({ attemptId: z.uuid() }),
 });
 
+/**
+ * A Premium Request arrived (ticket 37; story 208), to every active Admin: its kind, the Tier's
+ * name and the amount asked. Never the Student's proof, note or payment details.
+ */
+const premiumRequestMessage = z.strictObject({
+  template: z.literal("premium-request"),
+  data: z.strictObject({
+    kind: z.enum(["new", "renewal", "upgrade"]),
+    tier: z
+      .string()
+      .min(1)
+      .max(30)
+      .regex(/^[^<>\p{Cc}]*$/u),
+    amount: z.number().int().min(0).max(1_000_000).nullable(),
+  }),
+});
+
 const alreadyRegisteredMessage = z.strictObject({
   template: z.literal("already-registered"),
   data: z.strictObject({}),
@@ -69,6 +86,7 @@ export const mailMessageSchema = z.discriminatedUnion("template", [
   adminInviteMessage,
   recordingsBrokenMessage,
   markingReadyMessage,
+  premiumRequestMessage,
 ]);
 
 export type MailMessage = z.output<typeof mailMessageSchema>;
@@ -182,6 +200,31 @@ function markingReadyMail(attemptId: string, appUrl: string): RenderedMail {
   });
 }
 
+const REQUEST_KIND_WORDS = {
+  new: "a new Premium Request",
+  renewal: "a renewal",
+  upgrade: "an upgrade",
+} as const;
+
+type PremiumRequestData = z.output<typeof premiumRequestMessage>["data"];
+
+function premiumRequestMail(data: PremiumRequestData, appUrl: string): RenderedMail {
+  const amount = data.amount === null ? "" : ` for Rs ${data.amount.toLocaleString("en-IN")}`;
+  return renderLayout({
+    subject: `New Premium Request: ${data.tier}`,
+    heading: "A Premium Request is waiting",
+    paragraphs: [
+      `A Student sent ${REQUEST_KIND_WORDS[data.kind]} for ${data.tier}${amount}, with a proof of payment.`,
+      "Check the proof and approve or reject the request, so the Student does not wait long.",
+    ],
+    action: {
+      label: "Open Premium Requests",
+      url: new URL("/admin/requests", appUrl).toString(),
+    },
+    footer: TO_ADMINS,
+  });
+}
+
 export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
   switch (message.template) {
     case "test":
@@ -207,5 +250,7 @@ export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
       return recordingsBrokenMail(message.data.tests, appUrl);
     case "marking-ready":
       return markingReadyMail(message.data.attemptId, appUrl);
+    case "premium-request":
+      return premiumRequestMail(message.data, appUrl);
   }
 }

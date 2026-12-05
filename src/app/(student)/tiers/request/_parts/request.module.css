@@ -1,0 +1,499 @@
+/* The Premium Request page (ticket 37; design system 10.4, 10.6, 10.11 and 10.24; prototype:
+   Premium Request). A way back, the ticket in the chosen Tier's colour, then the form or the
+   waiting request beside "How to pay" and "Where it is": one column on a phone, two from 820 px
+   (--bp-lg). Earlier requests follow. */
+.page {
+  display: grid;
+  gap: var(--sp-4);
+  width: 100%;
+  max-width: 65rem;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  justify-self: start;
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+@media (min-width: 820px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .grid > .ticket {
+    grid-column: 1 / -1;
+  }
+}
+
+.side {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-5) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.card h2 {
+  font-size: var(--fs-4xl);
+}
+
+.statebox h2 {
+  font-size: var(--fs-5xl);
+}
+
+.muted {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.instructions {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* The ticket: the chosen Tier's colour, its name and price, and a stamp behind a torn line. */
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-lg);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-3) 0 var(--m-edge);
+}
+
+.ticket[data-m="gold"] {
+  background: linear-gradient(160deg, var(--gold-hi), var(--gold) 60%);
+}
+
+.ticketA {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-5);
+}
+
+.eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.ticketA h1 {
+  font-size: var(--fs-hero);
+  overflow-wrap: anywhere;
+}
+
+.ticketA p {
+  font-weight: 600;
+}
+
+.ticketB {
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  border-left: var(--border-thick) dashed color-mix(in srgb, var(--on-m) 45%, transparent);
+}
+
+.stamp {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-half);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border) dashed var(--ink-2);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  transform: rotate(-6deg);
+}
+
+.stamp b {
+  font: 700 var(--fs-3xl) / 1 var(--display);
+}
+
+.stamp small {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 820px) {
+  .ticketA {
+    padding: var(--sp-6) var(--sp-8);
+  }
+
+  .ticketB {
+    padding: var(--sp-5) var(--sp-10);
+  }
+}
+
+/* 10.4 Choice cards: the Tier choice, a pressable face; checked: sunk, with a tick. */
+.choose {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choose legend {
+  margin-bottom: var(--sp-2);
+  padding: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.opt {
+  position: relative;
+  display: block;
+}
+
+.opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: grid;
+  gap: var(--sp-half);
+  min-height: var(--target);
+  margin-bottom: var(--d-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 var(--d-3) 0 var(--edge);
+  font-weight: 600;
+  transition:
+    transform var(--dur-spring) var(--spring),
+    box-shadow var(--dur-spring) var(--spring);
+}
+
+.face small {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.face svg {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  display: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--m-ink);
+}
+
+.opt input:checked + .face {
+  border-color: var(--m-edge);
+  background: var(--m-soft);
+  box-shadow: 0 var(--hair) 0 var(--m-edge);
+  transform: translateY(var(--d-2));
+}
+
+.opt input:checked + .face svg {
+  display: block;
+}
+
+.opt input:focus-visible + .face {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-2);
+}
+
+/* 10.4 File: a dashed box on the sunk ground, the picker's button a small ghost button. */
+.field {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.field > label {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border) dashed var(--edge);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+}
+
+.file input {
+  width: 100%;
+  min-height: var(--target);
+  font-size: var(--fs-sm);
+}
+
+.file input::file-selector-button {
+  min-height: var(--target);
+  margin-right: var(--sp-3);
+  padding: 0 var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  font: 600 var(--fs-sm) / 1 var(--body);
+  cursor: pointer;
+}
+
+.file[data-invalid] {
+  border-color: var(--bad);
+}
+
+.err {
+  color: var(--bad);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* The upgrade's sum (story 156). */
+.upgrade {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: var(--border) dashed var(--m-edge);
+  border-radius: var(--r-md);
+}
+
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-weight: 600;
+}
+
+.extra b {
+  font: 700 var(--fs-4xl) / 1 var(--display);
+}
+
+/* 10.6 Note: a refused request's reason. */
+.reason {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--bad) 45%, var(--bad-soft));
+  border-radius: var(--r-md);
+  background: var(--bad-soft);
+}
+
+.reason b {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.reason svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--bad);
+}
+
+/* 10.24 Pairs of a name and a value. */
+.kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--ink-2);
+}
+
+.kv dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.kv a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--brand-ink);
+  text-underline-offset: var(--d-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+/* 10.11 Progress track: numbered steps joined by a line (a request's journey). */
+.track {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--target-mark) minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-5);
+}
+
+.track li:last-child {
+  padding-bottom: 0;
+}
+
+.track li:not(:last-child)::before {
+  position: absolute;
+  top: var(--target-mark);
+  bottom: 0;
+  left: calc(var(--target-mark) / 2 - var(--d-1));
+  width: var(--d-3);
+  border-radius: var(--r-xs);
+  background: var(--line);
+  content: "";
+}
+
+.track li[data-step="done"]:not(:last-child)::before {
+  background: var(--speaking);
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: var(--target-mark);
+  height: var(--target-mark);
+  border: var(--border) dashed var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: 700 var(--fs-md) / 1 var(--display);
+}
+
+.dot svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+[data-step="done"] .dot {
+  border: var(--border) solid var(--speaking-edge);
+  background: var(--speaking);
+  color: var(--on-m-ink);
+}
+
+[data-step="doing"] .dot {
+  border: var(--border) solid var(--writing-edge);
+  background: var(--writing);
+  color: var(--on-m-ink);
+}
+
+.step {
+  display: grid;
+  gap: var(--sp-half);
+}
+
+/* Earlier requests, each with its outcome in words and a shape (DS-4). */
+.earlier {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.earlier li {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.earlierHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-3);
+  border: var(--border-thin) solid currentcolor;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.state svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.state[data-state="approved"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.state[data-state="rejected"] {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.state[data-state="cancelled"] {
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+.state[data-state="waiting"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.wide {
+  width: 100%;
+}

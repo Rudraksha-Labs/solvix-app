@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 /**
  * The Premium module's tables (spec, Data: Premium Period and Trial). Used by no other module
@@ -66,5 +76,55 @@ export const trials = pgTable(
       .where(sql`${table.endNoticedAt} is null`),
     check("trials_paid_tier", sql`${table.tierRank} in (1, 2)`),
     check("trials_order", sql`${table.endsAt} > ${table.startsAt}`),
+  ],
+);
+
+/**
+ * A Premium Request (spec, Data; ticket 37; ADR 0007): the Student, its kind (new, renewal or
+ * upgrade), the paid Tier asked for by rank, the amount asked in whole rupees (the Tier's price,
+ * or for an upgrade the difference; null while no price is set in Settings), the proof of payment
+ * (a private file kept by Files), the Student's note, its state, and who decided it, when and why
+ * (ticket 38), and when the Student saw the banner for the decision. A Student has at most one
+ * request waiting, kept by the database.
+ */
+export const premiumRequests = pgTable(
+  "premium_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: uuid("student_id").notNull(),
+    kind: text("kind", { enum: ["new", "renewal", "upgrade"] }).notNull(),
+    tierRank: smallint("tier_rank").notNull(),
+    amount: integer("amount"),
+    proofFileId: uuid("proof_file_id").notNull(),
+    note: text("note"),
+    state: text("state", { enum: ["waiting", "approved", "rejected", "cancelled"] })
+      .notNull()
+      .default("waiting"),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    decidedBy: uuid("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    reason: text("reason"),
+    bannerSeenAt: timestamp("banner_seen_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("premium_requests_student_idx").on(table.studentId, table.sentAt),
+    index("premium_requests_waiting_idx")
+      .on(table.sentAt)
+      .where(sql`${table.state} = 'waiting'`),
+    uniqueIndex("premium_requests_one_waiting")
+      .on(table.studentId)
+      .where(sql`${table.state} = 'waiting'`),
+    check("premium_requests_paid_tier", sql`${table.tierRank} in (1, 2)`),
+    check("premium_requests_amount", sql`${table.amount} is null or ${table.amount} >= 0`),
+    check("premium_requests_kind", sql`${table.kind} in ('new', 'renewal', 'upgrade')`),
+    check(
+      "premium_requests_state",
+      sql`${table.state} in ('waiting', 'approved', 'rejected', 'cancelled')`,
+    ),
+    check(
+      "premium_requests_upgrade_to_higher",
+      sql`${table.kind} <> 'upgrade' or ${table.tierRank} = 2`,
+    ),
   ],
 );

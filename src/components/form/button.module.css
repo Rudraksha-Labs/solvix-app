@@ -58,6 +58,13 @@
   box-shadow: 0 var(--hair) 0 var(--e);
 }
 
+/* Module (.m): the colours of the Module or Tier around it (data-m), with ink text (DS-8). */
+.btn[data-variant="module"] {
+  --e: var(--m-edge);
+  background: var(--m);
+  color: var(--on-m);
+}
+
 .btn[data-variant="ghost"] {
   --e: var(--edge);
   border-color: var(--line);

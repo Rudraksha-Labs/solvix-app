@@ -8,6 +8,14 @@ import { TIERS_PAGE } from "@/components/ui/tier-badge";
 
 import styles from "./trial.module.css";
 
+function SeeTiers(): ReactNode {
+  return (
+    <Link href={TIERS_PAGE} className={styles["go"]}>
+      See the Tiers
+    </Link>
+  );
+}
+
 /**
  * The line saying a Trial ended (story 29; design system 10.22, the banner shown once): a kind
  * line on the brand's soft ground, not a warning, with "See the Tiers" and "Dismiss". Once it has
@@ -16,9 +24,12 @@ import styles from "./trial.module.css";
 export function TrialEnded({
   line,
   seen,
+  onTiers = false,
 }: Readonly<{
   line: string;
   seen: (input: Record<string, never>) => Promise<unknown>;
+  /** Shown on the Tiers page itself, so "See the Tiers" is left out. */
+  onTiers?: boolean;
 }>): ReactNode {
   const [open, setOpen] = useState(true);
   const recorded = useRef(false);
@@ -33,9 +44,7 @@ export function TrialEnded({
       <Clock aria-hidden="true" strokeWidth={2.4} />
       <div className={styles["endedBody"]}>
         <span>{line}</span>
-        <Link href={TIERS_PAGE} className={styles["go"]}>
-          See the Tiers
-        </Link>
+        {onTiers ? null : <SeeTiers />}
       </div>
       <button
         type="button"

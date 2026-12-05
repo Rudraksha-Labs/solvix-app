@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, lte, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
 import type { Executor } from "@/lib/db";
@@ -23,11 +23,15 @@ export type PremiumStanding = {
 const BASIC: PremiumStanding = { rank: 0, trial: false, endsAt: null };
 
 /** The moment a Premium Period or a Trial stops covering: its end, or when it was ended early. */
-function endOf(table: typeof premiumPeriods | typeof trials) {
+export function endOf(table: typeof premiumPeriods | typeof trials): SQL<Date> {
   return sql<Date>`least(${table.endsAt}, coalesce(${table.endedEarlyAt}, ${table.endsAt}))`;
 }
 
-function covering(table: typeof premiumPeriods | typeof trials, studentId: string, at: Date) {
+export function covering(
+  table: typeof premiumPeriods | typeof trials,
+  studentId: string,
+  at: Date,
+): SQL | undefined {
   return and(eq(table.studentId, studentId), lte(table.startsAt, at), gt(endOf(table), at));
 }
 

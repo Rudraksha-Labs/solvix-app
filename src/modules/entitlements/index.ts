@@ -14,7 +14,9 @@
  * offer for each Test Kind (open, none left, or locked with what the Tier that has it gives).
  * Ticket 25: giving back the use of an Attempt cancelled before its recording could start.
  * Ticket 33: what Home shows about the Tiers: does the Tier give a Band Score, and what the Tiers
- * above add (`tierOutlook`).
+ * above add (`tierOutlook`). Ticket 37: the Tiers page (each Tier's card from Settings, the
+ * Student's countdown, and the offers: a request, the upgrade with its amount, Renew) and the
+ * terms of a Premium Request for the Student's choice (`tiersPage`, `requestTerms`).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -32,5 +34,9 @@ export { entitlementCopy, highestTierCopy, mayStart, returnAllowance, useAllowan
 export type { EntitlementCopy, StartDecision, StartQuestion } from "./start";
 export { resultFeatureComesWith, studentTier, tierNames, trialTerms } from "./tier";
 export { tierGives, trialView } from "./trial";
+export { RENEW_DAYS } from "./tier-offers";
+export type { TierOffer } from "./tier-offers";
+export { requestTerms, tiersPage } from "./tiers-page";
+export type { CoverShown, TierCard, TierLine, TiersPage } from "./tiers-page";
 export type { TrialView } from "./trial";
 export type { ResultFeature, StudentTier, TrialTerms } from "./tier";

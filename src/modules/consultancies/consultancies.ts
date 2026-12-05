@@ -2,7 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { recordAdminAction } from "@/lib/admin-actions";
-import type { Executor, Transaction } from "@/lib/db";
+import { isUniqueViolation, type Executor, type Transaction } from "@/lib/db";
 import {
   addConsultancyForm,
   codeSwitchForm,
@@ -12,7 +12,6 @@ import {
 
 import { codeUsed } from "./reads";
 import { consultancies } from "./tables";
-import { isUniqueViolation } from "./unique";
 
 /**
  * Consultancies and their one Partner Code, as an Admin manages them (stories 193 to 198). Every

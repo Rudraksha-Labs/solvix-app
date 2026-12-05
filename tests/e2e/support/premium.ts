@@ -7,6 +7,7 @@ import { connectDatabase, type Database } from "@/lib/db";
 import { sendJob, startQueue } from "@/lib/jobs";
 import { createLogger, newCorrelationId } from "@/lib/logger";
 import { recordPremiumPeriod, recordTrial, TRIALS_ENDED, type PaidRank } from "@/modules/premium";
+import { changeSetting, readSetting } from "@/modules/settings";
 
 const DATABASE_URL =
   process.env["E2E_DATABASE_URL"] ?? "postgres://solvix:solvix@localhost:5433/solvix";
@@ -67,5 +68,46 @@ export async function runTrialsEnded(): Promise<void> {
     await sendJob(queue, TRIALS_ENDED, {}, newCorrelationId());
   } finally {
     await queue.stop({ graceful: false, wait: true });
+  }
+}
+
+const HOW_TO_PAY = "Pay with your bank app to Solvix, account 0101, then attach a picture.";
+
+/**
+ * Give the paid Tiers a price and write how to pay (ticket 37), as an Admin does in Settings
+ * before launch, so the Tiers page and the Premium Request page show their sums. Kept as set.
+ */
+export async function setPricesAndHowToPay(): Promise<void> {
+  const connection = connectDatabase(DATABASE_URL, 1);
+  const admin = { id: randomUUID(), name: "E2E" };
+  try {
+    const tiers = await readSetting(connection.db, "tiers");
+    const value = tiers.map((tier, rank) => ({ ...tier, price: [null, 1500, 2500][rank] ?? null }));
+    await changeSetting(connection.db, { key: "tiers", value, admin });
+    const premium = await readSetting(connection.db, "premium");
+    await changeSetting(connection.db, {
+      key: "premium",
+      value: { ...premium, paymentInstructions: HOW_TO_PAY },
+      admin,
+    });
+  } finally {
+    await connection.close();
+  }
+}
+
+/**
+ * Turn off the Admins that earlier runs invited (addresses at example.com, made more than an hour
+ * ago), so a Premium Request emails a handful of Admins and not every one ever invited by a test.
+ * The worker sends one mail about every two seconds, and a hundred Admin mails would hold back
+ * the Students' sign-up codes for minutes. Admins a running spec has just invited stay active.
+ */
+export async function retireOldTestAdmins(): Promise<void> {
+  const connection = connectDatabase(DATABASE_URL, 1);
+  try {
+    await connection.db.execute(sql`update users set active = false
+      where role = 'admin' and active and email like '%@example.com'
+        and created_at < now() - interval '1 hour'`);
+  } finally {
+    await connection.close();
   }
 }

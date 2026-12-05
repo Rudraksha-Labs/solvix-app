@@ -1,0 +1,279 @@
+/* The Tiers page (ticket 37; design system 2.6, 10.6, 10.11, 10.12 and 10.22; prototype: Premium).
+   The head, the line for a waiting request, then the three Tiers: stacked on a phone, side by
+   side from 820 px (--bp-lg). Each Tier is coloured by its rank (DS-9) through data-m. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.head {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.head p {
+  max-width: 56ch;
+  color: var(--ink-2);
+}
+
+/* 10.6 Note: a waiting request, on the warn ground with its clock and words (DS-4). */
+.sign {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--writing) 60%, var(--warn-soft));
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sign svg {
+  flex: none;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--warn);
+}
+
+.sign a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--brand-ink);
+  text-underline-offset: var(--d-2);
+}
+
+.tiers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6) var(--sp-4);
+  margin-top: var(--sp-2);
+}
+
+@media (min-width: 820px) {
+  .tiers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tiers > :nth-child(2) {
+  --i: 1;
+}
+
+.tiers > :nth-child(3) {
+  --i: 2;
+}
+
+.tier {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-5);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.tier[data-mine] {
+  border-color: var(--m-edge);
+  background: var(--m-soft);
+}
+
+.yours {
+  position: absolute;
+  top: calc(-1 * var(--sp-3));
+  right: var(--sp-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-3);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-pill);
+  background: var(--m);
+  color: var(--on-m);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  transform: rotate(4deg);
+}
+
+.yours svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.name h2 {
+  font-size: var(--fs-4xl);
+}
+
+/* The Tier's mark on its colour: a dot for the free Tier, a gem or a crown (DS-4). */
+.chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target-mark);
+  height: var(--target-mark);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-sm);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-1) 0 var(--m-edge);
+}
+
+.chip svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.dot {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: var(--r-round);
+  background: currentcolor;
+}
+
+.price {
+  font: 700 var(--fs-7xl) / 1 var(--display);
+  overflow-wrap: anywhere;
+}
+
+.price small {
+  color: var(--ink-2);
+  font: 500 var(--fs-sm) / 1 var(--body);
+}
+
+.line {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.ticks {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-md);
+  list-style: none;
+}
+
+.ticks li {
+  display: grid;
+  grid-template-columns: var(--icon-lg) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-2);
+}
+
+.ticks li svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  margin-top: var(--sp-half);
+  color: var(--m-ink);
+}
+
+/* The foot (countdown, sum, button) sits at the bottom of the card, as in the prototype. */
+.foot {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: auto;
+}
+
+.tiny {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+/* 10.11 Premium Period days: the number left, the end, and a token for each day. */
+.period {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.periodHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.periodHead > span {
+  display: grid;
+}
+
+.days {
+  font: 700 var(--fs-8xl) / 1 var(--display);
+}
+
+.daysWords {
+  font-weight: 700;
+}
+
+.periodHead small {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.token {
+  width: var(--day-token);
+  height: var(--day-token);
+  border: var(--border-thin) solid var(--m-edge);
+  border-radius: var(--r-round);
+  background: var(--m);
+  box-shadow: 0 var(--d-1) 0 var(--m-edge);
+}
+
+.token[data-used] {
+  border-style: dashed;
+  border-color: var(--ink-2);
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+
+/* The upgrade's sum (story 152): the extra to pay, how it is worked out, and the end kept. */
+.upgrade {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-3);
+  border: var(--border) dashed var(--m-edge);
+  border-radius: var(--r-md);
+}
+
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-weight: 600;
+}
+
+.extra b {
+  font: 700 var(--fs-4xl) / 1 var(--display);
+}
+
+.go {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+}

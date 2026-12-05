@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
-import type { Executor } from "@/lib/db";
+import { isUniqueViolation, type Executor } from "@/lib/db";
 import { isPartnerCodeShape, partnerCodeEntry } from "@/lib/forms/consultancies";
 import { checkTries, type RateLimiter, type Trier } from "@/lib/rate-limit";
 import { tierNames } from "@/modules/entitlements";
@@ -9,7 +9,6 @@ import { notify } from "@/modules/notifications";
 
 import { CONSULTANCY_LIMITS } from "./limits";
 import { consultancies, consultancyLinks } from "./tables";
-import { isUniqueViolation } from "./unique";
 
 /**
  * A Student asking to be linked to a Consultancy with its Partner Code (stories 3, 4 and 19), in

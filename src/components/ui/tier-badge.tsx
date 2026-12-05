@@ -16,11 +16,11 @@ export type TierShown = {
   readonly trial?: boolean;
 };
 
-/** The Tiers page, where the badge leads (a placeholder until ticket 37). */
+/** The Tiers page, where the badge leads (ticket 37). */
 export const TIERS_PAGE = "/tiers";
 
 /** A paid Tier's own mark, so colour is never the only sign (DS-4): a gem, or a crown. */
-function TierMark({ rank }: Readonly<{ rank: TierShown["rank"] }>): ReactNode {
+export function TierMark({ rank }: Readonly<{ rank: TierShown["rank"] }>): ReactNode {
   if (rank === 0) return null;
   return (
     <svg
