@@ -14,11 +14,17 @@
  * "Solvix Support" (`replyToTicket`, `changeTicketStatus`); the Student's tickets and one ticket
  * without any Admin's identity (`studentTickets`, `studentTicket`, `readTicket`, which also marks
  * its notifications read); a screenshot's short-lived address (`screenshotAddress`); and the count
- * of open tickets (`openTicketCount`). Ticket 42 adds the Admin's list and view.
+ * of open tickets (`openTicketCount`).
+ *
+ * Built (ticket 42): the Admin's list, filtered by status, subject or Student
+ * (`adminTickets`), and one ticket with which Admin did each thing (`adminTicket`). A ticket and
+ * its messages are never deleted: the database refuses it (migration 0025).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
+export { adminTicket, adminTickets } from "./admin-reads";
+export type { AdminMessage, AdminTicket, AdminTicketFilter, AdminTicketRow } from "./admin-reads";
 export { changeTicketStatus, replyToTicket } from "./changes";
 export type { ChangeResult, SupportActor } from "./changes";
 export { SUPPORT_LIMITS } from "./limits";

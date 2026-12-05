@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { zipFiles } from "@/lib/zip";
 
-import { ADMIN_SESSION } from "./support/admin";
+import { ADMIN_SESSION, importZip } from "./support/admin";
 import { expect, test } from "./support/accounts";
 
 // Ticket 28: Writing Tests in the Question Bank (stories 221 and 222), at 1440 and 390 px
@@ -89,14 +89,11 @@ test.describe(() => {
 
   test("an Admin imports a Writing Test, adds its picture and sees each task", async ({ page }) => {
     const title = `Academic Writing ${String(randomInt(1e9))}`;
-    await page.goto("/admin/tests/import");
-    await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
-      name: "writing.zip",
-      mimeType: "application/zip",
-      buffer: draftZip(title),
-    });
-    await page.getByRole("button", { name: "Import" }).click();
-    await expect(page.getByText(`Imported as a Draft: ${title}`)).toBeVisible({ timeout: 20_000 });
+    await importZip(
+      page,
+      { name: "writing.zip", buffer: draftZip(title) },
+      page.getByText(`Imported as a Draft: ${title}`),
+    );
     await expect(page.getByText(`these files are missing: ${CHART}`).first()).toBeVisible();
 
     await page.goto("/admin/tests?module=writing&state=draft");

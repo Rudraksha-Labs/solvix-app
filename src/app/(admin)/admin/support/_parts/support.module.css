@@ -1,0 +1,394 @@
+/* Support (ticket 42; prototype: Admin, Support `.as-*`; design system 13.2 Support). The filter
+   bar comes from the Question Bank's styles and the status pill from My tickets'. Tokens only. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+/* The status tabs shrink and scroll inside their own box on a narrow phone, never the page. */
+.filters > nav {
+  min-width: 0;
+}
+
+/* The list beside the open ticket from 1100 px (5 : 7); on a phone they take turns. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+@media (max-width: 1099px) {
+  .split[data-step="detail"] > .list,
+  .split[data-step="detail"] > .empty,
+  .split[data-step="list"] > .detail {
+    display: none;
+  }
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: var(--border-thin) solid var(--line);
+}
+
+/* One ticket in the list: the number and the Student, the status, the title, then the facts. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-3);
+  min-height: var(--target);
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--sunk);
+}
+
+.row[aria-current="true"] {
+  background: var(--sunk);
+  box-shadow: inset var(--sp-1) 0 0 var(--ink);
+}
+
+.who {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.title,
+.meta {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-5);
+  border: var(--border-thin) dashed var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+.empty svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+  color: var(--ok);
+}
+
+/* The open ticket (.ax-card.as-detail). */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-4) var(--sp-5);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+@media (min-width: 1100px) {
+  .back {
+    display: none;
+  }
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.detailHead h2 {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 13.2 Pairs of a name and a value (.ax-dl). */
+.dl {
+  display: grid;
+  margin: 0;
+}
+
+.dl > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 30%) minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: baseline;
+  padding: var(--sp-2) 0;
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.dl > div:first-child {
+  border-top: 0;
+}
+
+.dl dt {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.dl dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dl dd > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+.sub {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* The screenshot, small, opening larger in its own tab; private. */
+.shot {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.shot figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.shot figcaption svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--target);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.shotLink {
+  display: block;
+  min-height: var(--target);
+  max-width: min(100%, 22rem);
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+}
+
+.private {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+/* The conversation: the Student's at the left, the Admins' at the right on --sunk. */
+.conv {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.msg {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.msg[data-by="admin"] {
+  justify-content: flex-end;
+}
+
+.bubble {
+  display: grid;
+  gap: var(--sp-1);
+  max-width: min(35rem, 88%);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-xs);
+  background: var(--surface);
+}
+
+.msg[data-by="admin"] .bubble {
+  border-radius: var(--r-md) var(--r-md) var(--r-xs) var(--r-md);
+  background: var(--sunk);
+}
+
+.bubble p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.whoLine {
+  font-size: var(--fs-sm);
+}
+
+.ev {
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.ev > span:first-child {
+  font-weight: 600;
+}
+
+/* Replying and changing the status (.as-reply, .as-acts). */
+.reply {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+@media (max-width: 480px) {
+  .acts > button {
+    flex: 1 1 auto;
+  }
+}
+
+.signed {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.resolved {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-thin) solid color-mix(in srgb, var(--ok) 40%, var(--ok-soft));
+  border-radius: var(--r-sm);
+  background: var(--ok-soft);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.resolved svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: var(--sp-half);
+  color: var(--ok);
+}
+
+.form {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.hint {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.err {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--fs-sm);
+}
+
+/* The Student page's support tickets (story 184). */
+.mini {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mini > li + li {
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.mini .row {
+  padding-inline: 0;
+}

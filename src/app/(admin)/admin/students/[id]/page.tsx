@@ -9,6 +9,8 @@ import { getDatabase } from "@/lib/db";
 import { parseParams, parseSearchParams } from "@/lib/entry";
 import { studentAccount, type StudentAccount } from "@/modules/accounts";
 
+import { studentSupportRows } from "../../support/_parts/load";
+
 import { requireAdmin } from "../../../../_server/admin";
 import { AdminPageHead } from "../../_components/admin-page";
 import { DetailsCard, LinkCard } from "../_parts/link-card";
@@ -73,6 +75,12 @@ function Deactivated(): ReactNode {
   );
 }
 
+/** The Student's support tickets (story 184), read on their own. */
+async function StudentSupport({ account }: Readonly<{ account: StudentAccount }>) {
+  const tickets = await studentSupportRows(getDatabase(), account, new Date());
+  return <SupportCard tickets={tickets} />;
+}
+
 async function Cards({
   account,
   attemptsPage,
@@ -95,7 +103,7 @@ async function Cards({
       <PeriodsCard periods={premium.periods} />
       <RequestsCard requests={facts.requests} />
       <AttemptsCard studentId={account.id} attempts={facts.attempts} />
-      <SupportCard />
+      <StudentSupport account={account} />
       <HistoryCard history={facts.history} />
     </div>
   );

@@ -121,3 +121,35 @@ export const ticketEntry = z.strictObject({ ticketId: z.uuid() });
 
 /** An Admin's note when resolving (ticket 42 builds the form): required, plain text. */
 export const resolveNote = linesOfText(1, NOTE_MAX, "Write what was done.");
+
+/** "Mark in progress" and "Reopen" on the Admin's side (ticket 42; story 255) name only the ticket. */
+export const ticketForm = defineForm(ticketEntry);
+
+/** "Resolve" on the Admin's side (story 255): the ticket and a short note of what was done. */
+export const resolveEntry = z.strictObject({ ticketId: z.uuid(), note: resolveNote });
+export const resolveForm = defineForm(resolveEntry);
+
+/** The Admin's Support page (ticket 42; story 253). */
+export const SUPPORT_ADMIN_PATH = "/admin/support";
+
+/** The Support page's address: `?status=open&subject=test&open=ST-1041`. */
+export const supportQuery = z.strictObject({
+  status: z.enum(TICKET_STATUSES).optional(),
+  subject: z.enum(SUPPORT_SUBJECTS).optional(),
+  open: ticketNumberParam.optional(),
+});
+export type SupportQuery = {
+  readonly status?: TicketStatus | undefined;
+  readonly subject?: SupportSubject | undefined;
+  readonly open?: number | undefined;
+};
+
+/** The Support page's address for these filters and this open ticket. */
+export function supportHref(query: SupportQuery): string {
+  const params = new URLSearchParams();
+  if (query.status !== undefined) params.set("status", query.status);
+  if (query.subject !== undefined) params.set("subject", query.subject);
+  if (query.open !== undefined) params.set("open", ticketNumber(query.open));
+  const search = params.toString();
+  return search === "" ? SUPPORT_ADMIN_PATH : `${SUPPORT_ADMIN_PATH}?${search}`;
+}

@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { zipFiles } from "@/lib/zip";
 
-import { ADMIN_SESSION } from "./support/admin";
+import { ADMIN_SESSION, importZip } from "./support/admin";
 import { expect, test } from "./support/accounts";
 
 // Ticket 26: Listening Tests in the Question Bank (stories 209, 220, 222 and 233), at 1440 and
@@ -63,14 +63,11 @@ test.describe(() => {
     page,
   }) => {
     const title = `Library recording ${String(randomInt(1e9))}`;
-    await page.goto("/admin/tests/import");
-    await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
-      name: "library.zip",
-      mimeType: "application/zip",
-      buffer: draftZip(title),
-    });
-    await page.getByRole("button", { name: "Import" }).click();
-    await expect(page.getByText(`Imported as a Draft: ${title}`)).toBeVisible({ timeout: 20_000 });
+    await importZip(
+      page,
+      { name: "library.zip", buffer: draftZip(title) },
+      page.getByText(`Imported as a Draft: ${title}`),
+    );
 
     await page.goto("/admin/tests?module=listening&state=draft");
     const row = page.getByRole("listitem").filter({ hasText: title });

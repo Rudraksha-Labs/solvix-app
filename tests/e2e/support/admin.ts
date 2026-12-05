@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { logIn } from "./accounts";
 
@@ -43,4 +43,25 @@ export async function importAndOpenTest(page: Page, name: string, buffer: Buffer
   }).toPass({ timeout: 60_000 });
   await open.click();
   await expect(page).toHaveURL(/\/admin\/tests\/[0-9a-f-]{36}$/);
+}
+
+/**
+ * On the import page, choose one .zip and import it until `done` shows. The file is chosen again
+ * until the page has taken it: chosen before the page is ready, the choice is lost and Import
+ * sends nothing ("Choose a .zip … first"), as in importAndOpenTest.
+ */
+export async function importZip(
+  page: Page,
+  file: { readonly name: string; readonly buffer: Buffer },
+  done: Locator,
+): Promise<void> {
+  await page.goto("/admin/tests/import");
+  await expect(async () => {
+    await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
+      ...file,
+      mimeType: "application/zip",
+    });
+    await page.getByRole("button", { name: "Import" }).click();
+    await expect(done).toBeVisible({ timeout: 20_000 });
+  }).toPass({ timeout: 90_000 });
 }

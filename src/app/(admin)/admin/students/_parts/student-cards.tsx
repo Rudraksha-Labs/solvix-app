@@ -12,6 +12,9 @@ import type { MonthlyAllowance } from "@/modules/entitlements";
 import type { ResultRow, ResultsPage } from "@/modules/results";
 
 import table from "../../consultancies/_parts/consultancies.module.css";
+import type { SupportRowShown } from "../../support/_parts/load";
+import support from "../../support/_parts/support.module.css";
+import { TicketRow } from "../../support/_parts/ticket-list";
 import type { HistoryLine, RequestRow } from "./student";
 import { ExtraMocksButton } from "./account-buttons";
 import { allowanceWords, historyWhat, requestKindWords, requestStateWords } from "./student-words";
@@ -207,11 +210,24 @@ export function AttemptsCard({
   );
 }
 
-export function SupportCard(): ReactNode {
+/** The Student's support tickets with their status, each opening on the Support page (story 184). */
+export function SupportCard({
+  tickets,
+}: Readonly<{ tickets: readonly SupportRowShown[] }>): ReactNode {
   return (
     <section className={styles["card"]} aria-labelledby="st-support">
       <h2 id="st-support">Support tickets</h2>
-      <p className={table["empty"]}>No support tickets from this Student.</p>
+      {tickets.length === 0 ? (
+        <p className={table["empty"]}>No support tickets from this Student.</p>
+      ) : (
+        <ul className={support["mini"]} aria-label="Their support tickets">
+          {tickets.map((row) => (
+            <li key={row.id}>
+              <TicketRow row={row} current={false} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

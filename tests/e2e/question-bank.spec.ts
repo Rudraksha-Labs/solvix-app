@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { zipFiles } from "@/lib/zip";
 
-import { ADMIN_SESSION } from "./support/admin";
+import { ADMIN_SESSION, importZip } from "./support/admin";
 import { expect, test } from "./support/accounts";
 
 // Ticket 17: importing Tests (stories 209 to 214, 232), at 1440 and 390 px against the running
@@ -67,16 +67,11 @@ test.describe(() => {
     page,
   }) => {
     const title = `Joining the library ${String(randomInt(1e9))}`;
-    await page.goto("/admin/tests/import");
-    await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
-      name: "library.zip",
-      mimeType: "application/zip",
-      buffer: exampleZip(title),
-    });
-    await page.getByRole("button", { name: "Import" }).click();
-    await expect(
+    await importZip(
+      page,
+      { name: "library.zip", buffer: exampleZip(title) },
       page.getByRole("heading", { name: "0 Tests accepted, 1 as a Draft, 0 refused" }),
-    ).toBeVisible();
+    );
     await expect(page.getByText(`Imported as a Draft: ${title}`)).toBeVisible();
     await expect(page.getByRole("region", { name: "Recent imports" })).toContainText("library.zip");
     await expectFits(page);
