@@ -1,4 +1,5 @@
 import {
+  addNepalMonths,
   dateWords,
   shortDayWords,
   dayMonthWords,
@@ -7,6 +8,7 @@ import {
   nepalMonth,
   nepalMonthStart,
   nextNepalMonthStart,
+  onNepalDate,
   whenWords,
 } from "./index";
 
@@ -98,5 +100,42 @@ describe("whole calendar days between two moments in Nepal time (ticket 15)", ()
       nepalDaysBetween(new Date("2026-12-31T12:00:00Z"), new Date("2027-01-01T00:00:00Z")),
     ).toBe(1);
     expect(nepalDaysBetween(new Date("2026-12-06T04:00:00Z"), morning)).toBe(-3);
+  });
+});
+
+describe("calendar months on from a moment, in Nepal time (ticket 38, a Premium Period)", () => {
+  it("keeps the day and the time of day", () => {
+    expect(addNepalMonths(new Date("2026-12-05T06:00:00Z"), 1)).toEqual(
+      new Date("2027-01-05T06:00:00Z"),
+    );
+    expect(addNepalMonths(new Date("2026-12-05T06:00:00Z"), 12)).toEqual(
+      new Date("2027-12-05T06:00:00Z"),
+    );
+  });
+
+  it("counts the day in Kathmandu, not in UTC", () => {
+    // 31 January 00:30 in Kathmandu is still 30 January in UTC.
+    expect(addNepalMonths(new Date("2027-01-30T18:45:00Z"), 1)).toEqual(
+      new Date("2027-02-27T18:45:00Z"),
+    );
+  });
+
+  it("stops at the month's last day when the day does not exist", () => {
+    expect(addNepalMonths(new Date("2027-01-31T06:00:00Z"), 1)).toEqual(
+      new Date("2027-02-28T06:00:00Z"),
+    );
+    expect(addNepalMonths(new Date("2027-08-31T06:00:00Z"), 6)).toEqual(
+      new Date("2028-02-29T06:00:00Z"),
+    );
+  });
+});
+
+describe("a moment on a chosen day, in Nepal time (ticket 38, a changed end date)", () => {
+  it("is that day at the given moment's time of day in Kathmandu", () => {
+    const timeOf = new Date("2026-12-05T06:00:00Z"); // 11:45 in Kathmandu
+    expect(onNepalDate("2027-02-10", timeOf)).toEqual(new Date("2027-02-10T06:00:00Z"));
+    expect(nepalDate(onNepalDate("2027-02-10", new Date("2026-12-05T18:30:00Z")))).toBe(
+      "2027-02-10",
+    );
   });
 });

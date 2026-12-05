@@ -1,4 +1,5 @@
 export {
+  addNepalMonths,
   dateWords,
   dayMonthWords,
   NEPAL_TIME_ZONE,
@@ -7,6 +8,7 @@ export {
   nepalMonth,
   nepalMonthStart,
   nextNepalMonthStart,
+  onNepalDate,
   shortDayWords,
   whenWords,
 } from "./nepal";

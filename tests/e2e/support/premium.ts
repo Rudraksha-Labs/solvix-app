@@ -37,13 +37,38 @@ export async function giveTrial(email: string, tierRank: PaidRank, days: number)
   );
 }
 
-/** Give one Student a Premium Period running from now for `days`, as Activation will (ticket 38). */
+/**
+ * Give one Student a Premium Period running from now for `days`, as Activation does (ticket 38),
+ * for tests about a paying Student's look rather than the approval.
+ */
 export async function givePremium(email: string, tierRank: PaidRank, days: number): Promise<void> {
   const startsAt = new Date();
   const endsAt = new Date(startsAt.getTime() + days * DAY);
   await withStudent(email, (db, studentId) =>
     recordPremiumPeriod(db, { studentId, tierRank, startsAt, endsAt, createdBy: randomUUID() }),
   );
+}
+
+/** One Student's id, to open their page on the admin side. */
+export async function studentIdOf(email: string): Promise<string> {
+  let id = "";
+  await withStudent(email, (_db, studentId) => {
+    id = studentId;
+    return Promise.resolve();
+  });
+  return id;
+}
+
+/** The id of one Student's waiting Premium Request, to open it on the Admin's page. */
+export async function waitingRequestOf(email: string): Promise<string> {
+  let id = "";
+  await withStudent(email, async (db, studentId) => {
+    const found = await db.execute(
+      sql`select id from premium_requests where student_id = ${studentId} and state = 'waiting'`,
+    );
+    id = idRow.parse(found.rows[0]).id;
+  });
+  return id;
 }
 
 /**

@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import { defineForm } from "@/lib/entry";
+
+import { PERIOD_MONTHS } from "./settings";
+
 /**
  * The Premium Request (ticket 37; stories 151 to 157 and 164; ADR 0007): what the Student's
  * Premium Request page sends, and the address of the page with a Tier or the upgrade chosen.
@@ -66,3 +70,80 @@ export type RequestPageQuery = z.output<typeof requestPageQuery>;
 export function requestHref(choice: RequestChoice): string {
   return choice === "upgrade" ? `${REQUEST_PATH}?kind=upgrade` : `${REQUEST_PATH}?tier=${choice}`;
 }
+
+/**
+ * An Admin deciding a request and changing a Student's Premium (ticket 38; stories 185, 186 and
+ * 203 to 208). One schema each, used by the page to mark a field at once and by the server, which
+ * checks again (ADR 0010).
+ */
+
+export const DECISION_REASON_MIN = 5;
+export const DECISION_REASON_MAX = 500;
+
+/** Plain words a Student or the record reads: no markup and no control characters but lines. */
+function plainWords(missing: string) {
+  return z
+    .string(missing)
+    .trim()
+    .min(DECISION_REASON_MIN, missing)
+    .max(DECISION_REASON_MAX, `Use at most ${String(DECISION_REASON_MAX)} characters.`)
+    .regex(/^[^<>]*$/, "Use words without < or >.")
+    .regex(PLAIN_LINES, "Use plain text.");
+}
+
+/** A paid Tier by rank, as a form sends it (DS-9: never its name). */
+const paidRankField = z
+  .enum(["1", "2"], "Choose a Tier.")
+  .transform((rank) => (rank === "2" ? 2 : 1));
+
+/** A Premium Period's length in months, one of the lengths Settings offers. */
+const monthsField = z
+  .string("Choose a length.")
+  .refine((value) => PERIOD_MONTHS.some((months) => String(months) === value), "Choose a length.")
+  .transform(Number);
+
+/**
+ * Approve a waiting request (story 205). The Tier and the length are sent for a new request or a
+ * renewal and may differ from what was asked; for an upgrade they are left out, because the
+ * server fixes them (the higher Tier, to the current end date).
+ */
+export const approveRequestForm = defineForm(
+  z.strictObject({
+    requestId: z.uuid(),
+    tierRank: paidRankField.optional(),
+    months: monthsField.optional(),
+  }),
+);
+
+export const REJECT_REASON_MISSING = "Write a reason. The Student reads it.";
+
+/** Reject a waiting request with a reason the Student reads (story 206). */
+export const rejectRequestForm = defineForm(
+  z.strictObject({ requestId: z.uuid(), reason: plainWords(REJECT_REASON_MISSING) }),
+);
+
+export const NOTE_MISSING = "Write a note. It is kept with the Premium Period.";
+export const REASON_MISSING = "Write a reason first.";
+
+/** Turn Premium on for a Student directly, with a note saying why (story 185). */
+export const turnPremiumOnForm = defineForm(
+  z.strictObject({
+    studentId: z.uuid(),
+    tierRank: paidRankField,
+    months: monthsField,
+    note: plainWords(NOTE_MISSING),
+  }),
+);
+
+/** End a Student's Premium today, with a reason (story 186). */
+export const endPremiumForm = defineForm(
+  z.strictObject({ studentId: z.uuid(), reason: plainWords(REASON_MISSING) }),
+);
+
+/** A day as a date field gives it: "2027-02-10". */
+const dayField = z.iso.date("Choose a date.");
+
+/** Change the end date of a Student's Premium, with a reason (story 186). */
+export const changePremiumEndForm = defineForm(
+  z.strictObject({ studentId: z.uuid(), endsOn: dayField, reason: plainWords(REASON_MISSING) }),
+);

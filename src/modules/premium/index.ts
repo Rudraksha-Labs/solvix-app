@@ -14,11 +14,31 @@
  * came from links, and who among many Students is on a Trial or paying. Ticket 37: keeping a
  * proof of payment, sending a Premium Request with the terms Entitlements gives (the Admins are
  * emailed), cancelling it while it waits, a Student's own requests, reading a proof back (its
- * Student or an Admin), and what covers a Student now for the Tiers page's countdown.
+ * Student or an Admin), and what covers a Student now for the Tiers page's countdown. Ticket 38:
+ * Activation (approving a new request, a renewal or an upgrade, which ends a running Trial),
+ * rejecting with a reason, the waiting and decided requests for the Admin's page, the once-only
+ * banner of a decision, and an Admin turning Premium on, ending it or moving its end directly.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
+export { changePremiumEnd, endPremiumEarly, turnPremiumOn } from "./admin-premium";
+export type {
+  ChangeEndResult,
+  EndPremiumResult,
+  TurnPremiumOnInput,
+  TurnPremiumOnResult,
+} from "./admin-premium";
+export {
+  approvalPreview,
+  decidedRequests,
+  waitingRequest,
+  waitingRequestCount,
+  waitingRequests,
+} from "./admin-reads";
+export type { ApprovalPreview, DecidedRequest, WaitingRequest } from "./admin-reads";
+export { recordBannerSeen, requestBanner } from "./banner";
+export type { RequestBanner } from "./banner";
 export { premiumCover } from "./cover";
 export type { PremiumCover } from "./cover";
 export {
@@ -36,6 +56,19 @@ export type {
   SendRequestResult,
   StudentRequest,
 } from "./requests";
+export { approveRequest } from "./decide";
+export type {
+  ApproveRequestInput,
+  ApproveRequestResult,
+  DecideDeps,
+  PremiumAdminDeps,
+  PremiumDecidedMail,
+} from "./decide";
+export { rejectRequest } from "./reject";
+export type { RejectRequestInput, RejectRequestResult } from "./reject";
+export { studentPeriods } from "./periods";
+export type { StudentPeriod } from "./periods";
+export type { ApprovalPlan } from "./plan";
 export { recordPremiumPeriod, recordTrial, tierAt } from "./standing";
 export type { PaidRank, PremiumPeriodRecord, PremiumStanding, TrialRecord } from "./standing";
 export {

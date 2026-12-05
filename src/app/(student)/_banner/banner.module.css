@@ -1,0 +1,80 @@
+/* The banner of a decided Premium Request (design system 10.22; prototype `.reqsign.once`):
+   approved on the ok ground, refused on the warning ground, each with its icon and words. */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--writing) 60%, var(--warn-soft));
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+
+.banner[data-kind="ok"] {
+  border-color: color-mix(in srgb, var(--speaking) 60%, var(--ok-soft));
+  background: var(--ok-soft);
+}
+
+.banner > svg {
+  flex: none;
+  width: var(--sp-5);
+  height: var(--sp-5);
+  margin-top: var(--sp-3);
+  color: var(--warn);
+}
+
+.banner[data-kind="ok"] > svg {
+  color: var(--ok);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+  min-width: 0;
+}
+
+.body > span {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: var(--sp-3) 0;
+  font-weight: 500;
+}
+
+.go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.close svg {
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+}

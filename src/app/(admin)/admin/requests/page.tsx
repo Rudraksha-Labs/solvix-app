@@ -1,18 +1,53 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { z } from "zod";
+
+import { getDatabase } from "@/lib/db";
+import { parseSearchParams, type RawParams } from "@/lib/entry";
 
 import { requireAdmin } from "../../../_server/admin";
-import { LaterPage } from "../_components/admin-page";
+import { AdminPageHead } from "../_components/admin-page";
+import { DecidedList } from "./_parts/decided-list";
+import { RequestDetail } from "./_parts/request-detail";
+import styles from "./_parts/requests.module.css";
+import { requestsPage } from "./_parts/rows";
+import { WaitingList } from "./_parts/waiting-list";
+import { headLine } from "./_parts/words";
 
 export const metadata: Metadata = { title: "Premium Requests" };
 
-/** Premium Requests, to be built in ticket 38. */
-export default async function Page(): Promise<ReactNode> {
+/** The page's address: the request opened (`?open=`), or nothing; anything else is "not found". */
+const pageQuery = z.strictObject({ open: z.uuid().optional() });
+
+/**
+ * Premium Requests (ticket 38; stories 203 to 207; prototype: Admin, Premium Requests): the
+ * waiting requests oldest first, one open with the Student's details, their earlier requests and
+ * the proof full size, approved with the Tier and length filled in (for an upgrade, fixed) or
+ * rejected with a reason; then the decided requests with who decided them and when.
+ */
+export default async function RequestsPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<RawParams> }>): Promise<ReactNode> {
   await requireAdmin();
+  const query = parseSearchParams(pageQuery, await searchParams);
+  if (!query.ok) notFound();
+  const now = new Date();
+  const data = await requestsPage(getDatabase(), query.data.open, now);
   return (
-    <LaterPage
-      title="Premium Requests"
-      line="Requests waiting for you to check the payment and turn Premium on."
-    />
+    <div className={styles["page"]}>
+      <AdminPageHead title="Premium Requests" line={headLine(data.waiting.length)} />
+      <div
+        className={styles["split"]}
+        data-step={query.data.open === undefined ? "list" : "detail"}
+      >
+        <WaitingList rows={data.waiting} openId={data.detail?.id ?? null} />
+        {data.detail === null ? null : <RequestDetail request={data.detail} now={now} />}
+      </div>
+      <section className={styles["section"]} aria-labelledby="rq-done">
+        <h2 id="rq-done">Decided</h2>
+        <DecidedList rows={data.decided} />
+      </section>
+    </div>
   );
 }

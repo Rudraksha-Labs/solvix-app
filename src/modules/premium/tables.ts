@@ -19,8 +19,8 @@ import {
 
 /**
  * A Premium Period (spec, Data): the Student, the paid Tier by rank (1 or 2, DS-9), when it runs,
- * who created it, the Premium Request it came from if any (ticket 38), and when and why it was
- * ended early. It covers a moment from its start up to its end, or up to when it was ended early.
+ * who created it, the Premium Request it came from if any or the Admin's note (ticket 38), and
+ * when and why it was ended early. It covers a moment from its start up to its end, or up to when it was ended early.
  */
 export const premiumPeriods = pgTable(
   "premium_periods",
@@ -34,6 +34,8 @@ export const premiumPeriods = pgTable(
     /** The Admin who created it. */
     createdBy: uuid("created_by").notNull(),
     requestId: uuid("request_id"),
+    /** Why an Admin turned it on without a request (story 185; ticket 38). */
+    note: text("note"),
     endedEarlyAt: timestamp("ended_early_at", { withTimezone: true }),
     endedEarlyReason: text("ended_early_reason"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

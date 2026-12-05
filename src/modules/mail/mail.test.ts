@@ -379,6 +379,48 @@ describe("the email to Admins that a Premium Request arrived (ticket 37; story 2
   });
 });
 
+describe("the email to a Student that their Premium Request was decided (ticket 38; story 158)", () => {
+  it("says the Tier and when the Premium Period ends, and links to the Tests", async () => {
+    await queued({
+      to: ADDRESS,
+      studentId: STUDENT_ID,
+      message: {
+        template: "premium-decided",
+        data: { decision: "approved", tier: "Max", endsOn: "5 Jan 2027" },
+      },
+    });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Premium Request was approved");
+    expect(sent?.text).toContain("You are on Max until 5 Jan 2027.");
+    expect(sent?.text).toContain(`${APP_URL}/tests`);
+    expect(sent?.text).toContain("You get this email because you have a Solvix account.");
+  });
+
+  it("says a refusal without its reason, and links to the request page to read why", async () => {
+    await queued({
+      to: ADDRESS,
+      studentId: STUDENT_ID,
+      message: { template: "premium-decided", data: { decision: "rejected", tier: "Plus" } },
+    });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Premium Request was not approved");
+    expect(sent?.text).toContain("Your request for Plus was not approved.");
+    expect(sent?.text).toContain(`${APP_URL}/tiers/request`);
+  });
+
+  it.each([
+    { decision: "maybe", tier: "Plus" },
+    { decision: "approved", tier: "Plus" },
+    { decision: "approved", tier: "<b>Plus</b>", endsOn: "5 Jan 2027" },
+    { decision: "rejected", tier: "Plus", reason: "The amount is wrong" },
+  ])("refuses data that is not a decision's: %o", (data) => {
+    const raw: unknown = { to: ADDRESS, message: { template: "premium-decided", data } };
+    expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+  });
+});
+
 describe("the email that a Listening recording cannot be played (ticket 26)", () => {
   const tests = [
     {

@@ -1,33 +1,54 @@
 import "server-only";
 
-import { getDatabase } from "@/lib/db";
-import { activeAdminEmails, emailChoicesFrom } from "@/modules/accounts";
-import { requestTerms } from "@/modules/entitlements";
+import { getDatabase, type Database } from "@/lib/db";
+import { activeAdminEmails, emailChoicesFrom, studentsByIds } from "@/modules/accounts";
+import { requestTerms, tierNames } from "@/modules/entitlements";
 import type { Uploader } from "@/modules/files";
-import { sendMail } from "@/modules/mail";
-import type { SendRequestDeps } from "@/modules/premium";
+import { sendMail, type MailRequest } from "@/modules/mail";
+import type { DecideDeps, PremiumAdminDeps, SendRequestDeps } from "@/modules/premium";
 
 import { appQueue, currentUser } from "./accounts";
 
 /**
- * Where the application puts Premium Requests together (ADR 0001, 0003 and 0007): the database,
- * the terms from Entitlements, every active Admin's address from Accounts, and the mail queue.
+ * Where the application puts Premium together (ADR 0001, 0003 and 0007): the database, the terms
+ * and the Tiers' names from Entitlements, addresses from Accounts, and the mail queue.
  */
+
+function queueMail(db: Database) {
+  return async (request: MailRequest, correlationId: string): Promise<unknown> => {
+    const deps = {
+      db,
+      queue: await appQueue(),
+      choices: emailChoicesFrom(db),
+      now: () => new Date(),
+    };
+    return sendMail(deps, request, correlationId);
+  };
+}
+
 export function sendRequestDeps(): SendRequestDeps {
   const db = getDatabase();
   return {
     db,
     terms: (studentId, choice, at) => requestTerms(db, studentId, choice, at),
     adminEmails: () => activeAdminEmails(db),
-    sendMail: async (request, correlationId) => {
-      const deps = {
-        db,
-        queue: await appQueue(),
-        choices: emailChoicesFrom(db),
-        now: () => new Date(),
-      };
-      return sendMail(deps, request, correlationId);
-    },
+    sendMail: queueMail(db),
+  };
+}
+
+/** An Admin changing a Student's Premium (ticket 38): the Tiers' names from Settings. */
+export function premiumAdminDeps(): PremiumAdminDeps {
+  const db = getDatabase();
+  return { db, tierNames: () => tierNames(db) };
+}
+
+/** An Admin deciding a Premium Request (ticket 38): the Student is emailed at their address. */
+export function decideDeps(): DecideDeps {
+  const db = getDatabase();
+  return {
+    ...premiumAdminDeps(),
+    studentEmail: async (studentId) => (await studentsByIds(db, [studentId]))[0]?.email ?? null,
+    sendMail: queueMail(db),
   };
 }
 

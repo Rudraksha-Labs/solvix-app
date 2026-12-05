@@ -88,7 +88,6 @@ export default async function HomePage(): Promise<ReactNode> {
       <PointerLight />
       <div className={styles["home"]}>
         <Greeting shown={data.greeting}>
-          {/* Ticket 38: the once-only banner of a decided Premium Request goes here, first. */}
           <TrialLines trial={data.trial} />
         </Greeting>
         {user.confirmed ? null : <ConfirmLine />}

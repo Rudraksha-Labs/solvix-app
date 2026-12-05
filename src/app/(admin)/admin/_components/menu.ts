@@ -57,6 +57,7 @@ export const ADMIN_MENU: readonly AdminMenuItem[] = [
 
 /** Admin pages below a menu item's page: one record (its address with its [id]) or a step. */
 export const ADMIN_RECORD_ROUTES: readonly string[] = [
+  "/admin/students/[id]",
   "/admin/consultancies/[id]",
   "/admin/tests/import",
   "/admin/tests/format",

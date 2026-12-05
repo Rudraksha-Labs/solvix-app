@@ -93,6 +93,24 @@ export function nepalDaysBetween(from: Date, to: Date): number {
   return Math.round((day(to) - day(from)) / DAY_MS);
 }
 
+/**
+ * The same day and time of day in Kathmandu, some calendar months on (a Premium Period's end,
+ * ticket 38); a day the month does not have becomes its last day (31 January + 1 is 28 February).
+ */
+export function addNepalMonths(at: Date, months: number): Date {
+  const local = new Date(at.getTime() + NEPAL_OFFSET_MS);
+  const month = { year: local.getUTCFullYear(), index: local.getUTCMonth() + months };
+  const last = new Date(Date.UTC(month.year, month.index + 1, 0)).getUTCDate();
+  const moved = Date.UTC(month.year, month.index, Math.min(local.getUTCDate(), last));
+  return new Date(moved + (local.getTime() % DAY_MS) - NEPAL_OFFSET_MS);
+}
+
+/** A day in Kathmandu ("2027-02-10", as a date field gives it) at another moment's time of day. */
+export function onNepalDate(date: string, timeOf: Date): Date {
+  const timeOfDay = (timeOf.getTime() + NEPAL_OFFSET_MS) % DAY_MS;
+  return new Date(Date.parse(`${date}T00:00:00Z`) + timeOfDay - NEPAL_OFFSET_MS);
+}
+
 /** The day and the short month in Nepal time: "29 Nov" (a chart's dates). */
 export function shortDayWords(at: Date): string {
   return DAY_MONTH.format(at);

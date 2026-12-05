@@ -1,0 +1,1 @@
+ALTER TABLE "premium_periods" ADD COLUMN "note" text;
