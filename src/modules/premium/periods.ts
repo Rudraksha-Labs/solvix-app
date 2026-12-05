@@ -87,9 +87,12 @@ export async function endTrialNow(
     );
 }
 
-/** Move a period's end (story 186). */
+/** Move a period's end (story 186); the Student is told again before the new end (ticket 39). */
 export async function moveEnd(db: Executor, periodId: string, endsAt: Date): Promise<void> {
-  await db.update(premiumPeriods).set({ endsAt }).where(eq(premiumPeriods.id, periodId));
+  await db
+    .update(premiumPeriods)
+    .set({ endsAt, reminderSentAt: null })
+    .where(eq(premiumPeriods.id, periodId));
 }
 
 /** One of a Student's Premium Periods, for the admin pages (story 184). */

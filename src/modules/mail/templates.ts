@@ -2,7 +2,13 @@ import { z } from "zod";
 
 import type { OptionalEmail } from "./choices";
 import { renderLayout, type RenderedMail } from "./layout";
-import { premiumDecidedMessage, premiumRequestMessage, renderPremiumMail } from "./premium-mail";
+import {
+  premiumDecidedMessage,
+  premiumEndedMessage,
+  premiumEndingMessage,
+  premiumRequestMessage,
+  renderPremiumMail,
+} from "./premium-mail";
 
 /**
  * The named templates (story 258). Each is a message with its own strictly checked data; the
@@ -72,6 +78,8 @@ export const mailMessageSchema = z.discriminatedUnion("template", [
   markingReadyMessage,
   premiumRequestMessage,
   premiumDecidedMessage,
+  premiumEndingMessage,
+  premiumEndedMessage,
 ]);
 
 export type MailMessage = z.output<typeof mailMessageSchema>;

@@ -18,6 +18,9 @@
  * Activation (approving a new request, a renewal or an upgrade, which ends a running Trial),
  * rejecting with a reason, the waiting and decided requests for the Admin's page, the once-only
  * banner of a decision, and an Admin turning Premium on, ending it or moving its end directly.
+ * Ticket 39: the hourly job that emails and notifies a Student three days before their Premium
+ * Period ends and emails them once it has ended, once per period, never for a period a renewal or
+ * an upgrade carries on.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -87,6 +90,13 @@ export type {
   StudentTrial,
   TrialEligibility,
 } from "./trials";
+export {
+  PREMIUM_ENDINGS,
+  PREMIUM_ENDINGS_CRON,
+  PREMIUM_ENDINGS_TIME_ZONE,
+  premiumEndingsJob,
+} from "./endings-job";
+export type { PremiumEndingMail, PremiumEndingsDeps } from "./endings-job";
 export {
   TRIALS_ENDED,
   TRIALS_ENDED_CRON,

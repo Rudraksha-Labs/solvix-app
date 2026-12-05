@@ -421,6 +421,60 @@ describe("the email to a Student that their Premium Request was decided (ticket 
   });
 });
 
+describe("the emails that a Premium Period is ending and has ended (ticket 39; story 163)", () => {
+  it("three days before, says the Tier and the end date, always sent, and links to Renew", async () => {
+    await queued({
+      to: ADDRESS,
+      studentId: STUDENT_ID,
+      message: {
+        template: "premium-ending",
+        data: { tier: "Max", endsOn: "13 Dec 2026", freeTier: "Basic" },
+      },
+    });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Max Premium Period ends on 13 Dec 2026");
+    expect(sent?.text).toContain("You are on Max until 13 Dec 2026.");
+    expect(sent?.text).toContain("After that you are on Basic, and every Result you earned stays");
+    expect(sent?.text).toContain(`${APP_URL}/tiers`);
+    expect(sent?.text).toContain("You get this email because you have a Solvix account.");
+    expect(asked).toEqual([]);
+  });
+
+  it("once ended, says the Student is on the free Tier and keeps every Result", async () => {
+    await queued({
+      to: ADDRESS,
+      studentId: STUDENT_ID,
+      message: { template: "premium-ended", data: { tier: "Plus", freeTier: "Basic" } },
+    });
+    await runQueued();
+    const [sent] = mail.sent();
+    expect(sent?.subject).toBe("Your Plus Premium Period has ended");
+    expect(sent?.text).toContain("You are on Basic now.");
+    expect(sent?.text).toContain("Every Result you earned stays exactly as it was.");
+    expect(sent?.text).toContain(`${APP_URL}/tiers`);
+    expect(asked).toEqual([]);
+  });
+
+  it.each([
+    { template: "premium-ending", data: { tier: "Max", endsOn: "13 Dec 2026" } },
+    {
+      template: "premium-ending",
+      data: { tier: "<b>Max</b>", endsOn: "13 Dec 2026", freeTier: "Basic" },
+    },
+    {
+      template: "premium-ending",
+      data: { tier: "Max", endsOn: "<script>", freeTier: "Basic" },
+    },
+    { template: "premium-ended", data: { tier: "Plus" } },
+    { template: "premium-ended", data: { tier: "Plus", freeTier: "Basic", note: "x" } },
+    { template: "premium-ended", data: { tier: 2, freeTier: "Basic" } },
+  ])("refuses data that is not an ending's: %o", (message) => {
+    const raw: unknown = { to: ADDRESS, message };
+    expect(() => parseMailRequest(raw)).toThrow(InvalidMailRequest);
+  });
+});
+
 describe("the email that a Listening recording cannot be played (ticket 26)", () => {
   const tests = [
     {

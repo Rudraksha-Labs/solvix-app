@@ -5,11 +5,12 @@ import { sql } from "drizzle-orm";
 import { zipFiles } from "@/lib/zip";
 import { saveAnswers, startAttempt, submitAttempt } from "@/modules/attempts";
 import type { Uploader } from "@/modules/files";
-import { recordPremiumPeriod, recordTrial } from "@/modules/premium";
+import { premiumEndingsJob, recordPremiumPeriod, recordTrial, tierAt } from "@/modules/premium";
 import { importTests, publishTest, saveTestContent } from "@/modules/question-bank";
 import { changeSetting, STARTING_SETTINGS } from "@/modules/settings";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage } from "@tests/support/fake-storage";
+import { memoryLogger } from "@tests/support/memory-logger";
 
 import { attemptResult, latestModuleBands, takenTests, type ReadingResult } from "./index";
 import { playingVideos } from "@tests/support/videos";
@@ -468,6 +469,63 @@ describe("a Result stays as it was earned (story 138)", () => {
     await changeTheTest(testId);
     expect(await resultOf(student, attemptId)).toEqual(before);
     expect(before).toMatchObject({ title: "Market towns", band: 6, explanations: true });
+  });
+});
+
+describe("a Premium Period that ends during a Module Mock (ticket 39; stories 58 and 59)", () => {
+  const job = (when: Date) =>
+    premiumEndingsJob({
+      db: database().db,
+      now: () => when,
+      tierNames: () => Promise.resolve(["Basic", "Plus", "Max"] as const),
+      studentEmail: () => Promise.resolve(null),
+      sendMail: () => Promise.resolve(),
+    });
+  const envelope = { correlationId: randomUUID(), data: {} };
+
+  it("finishes with the Result the entitlement copy promised, then the Student is on Basic", async () => {
+    // Max until two minutes after the start; the ending job runs before the submit.
+    await onTier(student, 2, false, at(2));
+    const started = await startAttempt(database().db, {
+      studentId: student,
+      testId: moduleTest,
+      at: at(0),
+    });
+    if (!started.ok) throw new Error("not started");
+    const { attemptId } = started;
+    await saveAnswers(database().db, {
+      studentId: student,
+      attemptId,
+      answers: MODULE_ANSWERS,
+      at: at(1),
+    });
+    await job(at(3)).handle(envelope, memoryLogger().logger);
+    await submitAttempt(database().db, { studentId: student, attemptId, at: at(4) });
+    const result = await resultOf(student, attemptId);
+    expect(result).toMatchObject({ band: 6, explanations: true, locked: { explanations: false } });
+    expect(result.questions[0]).toMatchObject({
+      explanation: { text: "The passage calls it a market town.", source: "B" },
+    });
+    expect(await tierAt(database().db, student, at(5))).toEqual({
+      rank: 0,
+      trial: false,
+      endsAt: null,
+    });
+    const again = await startAttempt(database().db, {
+      studentId: student,
+      testId: moduleTest,
+      at: at(6),
+    });
+    expect(again.ok).toBe(false);
+  });
+
+  it("leaves every past Result exactly as it was after the end and the ending job", async () => {
+    await onTier(student, 1, false, at(10));
+    const earned = await taken(student, moduleTest, MODULE_ANSWERS);
+    const before = await resultOf(student, earned);
+    await job(at(11)).handle(envelope, memoryLogger().logger);
+    expect(await resultOf(student, earned)).toEqual(before);
+    expect(before).toMatchObject({ band: 6, explanations: false });
   });
 });
 

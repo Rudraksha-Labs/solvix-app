@@ -19,8 +19,8 @@ import {
 
 /**
  * A Premium Period (spec, Data): the Student, the paid Tier by rank (1 or 2, DS-9), when it runs,
- * who created it, the Premium Request it came from if any or the Admin's note (ticket 38), and
- * when and why it was ended early. It covers a moment from its start up to its end, or up to when it was ended early.
+ * who created it, the Premium Request it came from if any or the Admin's note (ticket 38), when
+ * and why it was ended early, and when its Student was told it is ending and has ended (ticket 39). It covers a moment from its start up to its end, or up to when it was ended early.
  */
 export const premiumPeriods = pgTable(
   "premium_periods",
@@ -38,10 +38,17 @@ export const premiumPeriods = pgTable(
     note: text("note"),
     endedEarlyAt: timestamp("ended_early_at", { withTimezone: true }),
     endedEarlyReason: text("ended_early_reason"),
+    /** When the job told the Student it ends in three days (once per end; ticket 39). */
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    /** When the job saw that it had ended and emailed the Student (once; ticket 39). */
+    endNoticedAt: timestamp("end_noticed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("premium_periods_student_idx").on(table.studentId, table.startsAt),
+    index("premium_periods_end_unnoticed_idx")
+      .on(table.endsAt)
+      .where(sql`${table.endNoticedAt} is null`),
     check("premium_periods_paid_tier", sql`${table.tierRank} in (1, 2)`),
     check("premium_periods_order", sql`${table.endsAt} > ${table.startsAt}`),
   ],

@@ -40,7 +40,14 @@ import {
   ALLOWANCE_RESTARTED_TIME_ZONE,
   allowanceRestartedJob,
 } from "@/modules/notifications";
-import { TRIALS_ENDED_CRON, TRIALS_ENDED_TIME_ZONE, trialsEndedJob } from "@/modules/premium";
+import {
+  PREMIUM_ENDINGS_CRON,
+  PREMIUM_ENDINGS_TIME_ZONE,
+  premiumEndingsJob,
+  TRIALS_ENDED_CRON,
+  TRIALS_ENDED_TIME_ZONE,
+  trialsEndedJob,
+} from "@/modules/premium";
 import { latestModuleBands } from "@/modules/results";
 import {
   newTestsMailJob,
@@ -107,6 +114,24 @@ async function startTrialsEnded(queue: Queue, db: Database, logger: Logger): Pro
   const job = trialsEndedJob({ db, now: () => new Date(), tierNames: () => tierNames(db) });
   await workOn(queue, job, logger);
   const schedule = { job, cron: TRIALS_ENDED_CRON, data: {}, tz: TRIALS_ENDED_TIME_ZONE };
+  await scheduleJob(queue, schedule, newCorrelationId());
+}
+
+/**
+ * Every hour, Nepal time, email and notify each Student whose Premium Period ends in three days,
+ * and email each one whose Premium Period has ended, once each (ticket 39).
+ */
+async function startPremiumEndings(queue: Queue, db: Database, logger: Logger): Promise<void> {
+  const mail = { db, queue, choices: emailChoicesFrom(db), now: () => new Date() };
+  const job = premiumEndingsJob({
+    db,
+    now: () => new Date(),
+    tierNames: () => tierNames(db),
+    studentEmail: async (studentId) => (await studentsByIds(db, [studentId]))[0]?.email ?? null,
+    sendMail: (request, correlationId) => sendMail(mail, request, correlationId),
+  });
+  await workOn(queue, job, logger);
+  const schedule = { job, cron: PREMIUM_ENDINGS_CRON, data: {}, tz: PREMIUM_ENDINGS_TIME_ZONE };
   await scheduleJob(queue, schedule, newCorrelationId());
 }
 
@@ -207,6 +232,7 @@ async function main(): Promise<void> {
   await startNewTestsMail(queue, connection.db, logger);
   await startAllowanceRestarted(queue, connection.db, logger);
   await startTrialsEnded(queue, connection.db, logger);
+  await startPremiumEndings(queue, connection.db, logger);
   await startUnattachedFiles(queue, connection.db, logger);
   await startMarking(queue, connection.db, logger);
   await startMarkingSample(queue, connection.db, logger);
