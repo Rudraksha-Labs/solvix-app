@@ -1,4 +1,4 @@
-import { and, getTableName, gt, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, getTableName, gt, isNull, lte, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
 import type { Executor } from "@/lib/db";
@@ -15,6 +15,9 @@ import { premiumPeriods } from "./tables";
 
 /** "Ending" is told this long before the end (story 163). */
 export const REMINDER_BEFORE_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** "Ending this week" on the admin Overview (story 181). */
+export const ENDING_SOON_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** One Premium Period to tell its Student about: its Tier and when it stops covering. */
 export type TellPeriod = {
@@ -95,4 +98,25 @@ export async function noticeEndedPeriods(db: Executor, at: Date): Promise<readon
       tierRank: paid(row.tierRank),
       endsAt: row.endsAt,
     }));
+}
+
+/**
+ * The periods that stop covering within the week, soonest first, for the admin Overview (story
+ * 181). Only reads: one ended early, already over, or carried on by another is left out, as the
+ * reminder leaves it out.
+ */
+export async function periodsEndingSoon(db: Executor, at: Date): Promise<readonly TellPeriod[]> {
+  const rows = await db
+    .select(told)
+    .from(premiumPeriods)
+    .where(
+      and(
+        isNull(premiumPeriods.endedEarlyAt),
+        gt(premiumPeriods.endsAt, at),
+        lte(premiumPeriods.endsAt, new Date(at.getTime() + ENDING_SOON_MS)),
+        sql`not ${carriedOn()}`,
+      ),
+    )
+    .orderBy(asc(premiumPeriods.endsAt), asc(premiumPeriods.id));
+  return rows.map((row) => ({ ...row, tierRank: paid(row.tierRank) }));
 }

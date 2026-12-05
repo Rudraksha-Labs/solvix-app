@@ -31,6 +31,7 @@ import {
   drawSample,
   failedMarkings,
   flaggedMarkings,
+  markingFigures,
   keepBand,
   MARK_WRITING,
   MARKING_SAMPLE,
@@ -946,6 +947,35 @@ describe("running a failed Marking again (story 249)", () => {
       ok: false,
       reason: "not-found",
     });
+  });
+});
+
+describe("the admin Overview's Marking figures (stories 180 and 181)", () => {
+  it("counts none, with nothing to name, when nothing waits", async () => {
+    expect(await markingFigures(database().db)).toEqual({
+      failed: 0,
+      flagged: 0,
+      oldestFailed: null,
+      oldestFlagged: null,
+    });
+  });
+
+  it("counts the failed Markings and the flagged ones to read (both tasks here), naming the oldest of each", async () => {
+    const failing = await addStudent(1);
+    const { markingIds } = await submitted(failing, [TASK_1, TASK_2]);
+    const id = markingIds[0] ?? "";
+    for (let tried = 1; tried < MARKING_MAX_TRIES; tried += 1)
+      await expect(run(id)).rejects.toThrow("will be tried again");
+    await run(id);
+    const flagged = await flaggedAttempt();
+    expect(await markingFigures(database().db)).toEqual({
+      failed: 1,
+      flagged: 2,
+      oldestFailed: { studentId: failing, title: "Academic Writing 1" },
+      oldestFlagged: { studentId: flagged.studentId, title: "Academic Writing 1" },
+    });
+    await keepBand(database().db, { markingId: flagged.markingId, adminId: ADMIN_ID, at: at(70) });
+    expect(await markingFigures(database().db)).toMatchObject({ flagged: 1 });
   });
 });
 

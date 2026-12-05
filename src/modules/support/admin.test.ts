@@ -9,6 +9,7 @@ import {
   adminTicket,
   adminTickets,
   changeTicketStatus,
+  oldestOpenTicket,
   openTicket,
   replyToTicket,
   type KeptContext,
@@ -119,6 +120,28 @@ describe("the Admin's list of tickets (story 253)", () => {
 
   it("answers nothing for a Student id that is not one", async () => {
     expect(await adminTickets(database().db, { studentId: "1 OR 1=1" })).toEqual([]);
+  });
+});
+
+describe("the oldest open ticket, for the admin Overview (story 181)", () => {
+  it("is the earliest opened of those Open or In progress; a resolved one is passed over", async () => {
+    const [gita, mohan] = [randomUUID(), randomUUID()];
+    const first = await open(gita, later(-900));
+    const second = await open(mohan, later(-800), { text: "The timer stopped on question 3." });
+    await change(second.ticketId, "in-progress", later(-700));
+    expect(await oldestOpenTicket(database().db)).toMatchObject({
+      number: first.number,
+      studentId: gita,
+      status: "open",
+    });
+    await resolve(first.ticketId, later(-600));
+    expect(await oldestOpenTicket(database().db)).toMatchObject({
+      number: second.number,
+      studentId: mohan,
+      status: "in-progress",
+      title: "The timer stopped on question 3.",
+      openedAt: later(-800),
+    });
   });
 });
 

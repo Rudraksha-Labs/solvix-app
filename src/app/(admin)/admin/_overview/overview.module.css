@@ -1,0 +1,186 @@
+/* 13.2 The Overview (decision 128): the figures in a row, then "Needs you today". Nothing else. */
+.page {
+  display: grid;
+  min-width: 0;
+}
+
+.page > section + section {
+  margin-top: var(--sp-8);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 700px) {
+  .figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .figures {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+.figures li {
+  min-width: 0;
+}
+
+.figure {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-half);
+  height: 100%;
+  min-height: var(--target);
+  padding: var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.figure:hover {
+  background: var(--sunk);
+}
+
+.figure:focus-visible {
+  outline: var(--border) solid var(--ring);
+  outline-offset: var(--sp-half);
+}
+
+.figure b {
+  font: 600 var(--fs-5xl) / var(--lh-tight) var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.figure span {
+  padding-right: var(--sp-5);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+.figure svg {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+/* Needs an Admin: an ink border and the arrow, never colour alone. */
+.figure[data-needs="true"] {
+  border-color: var(--ink);
+}
+
+.figure[data-needs="true"] span {
+  color: var(--ink);
+}
+
+.today {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.today h2 {
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: var(--sp-8);
+  height: var(--sp-8);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+.icon svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+.words {
+  display: grid;
+  gap: var(--sp-half);
+  min-width: 0;
+}
+
+.words > span {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.go {
+  margin: 0;
+}
+
+.calm {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.calm svg {
+  flex: none;
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--sp-3);
+  }
+
+  .icon {
+    display: none;
+  }
+
+  .words > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -48,6 +48,9 @@
  * `workAddresses` lets the Admin see or play each; `checkOneVideo` is "Check the link".
  * Publishing and the list say the problems of unfinished work.
  *
+ * Ticket 43: `unplayableTests`, the published Listening Tests the last checks found cannot be
+ * played, for the admin Overview; `bankCounts` gives its published figure.
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
@@ -94,8 +97,14 @@ export {
   RECORDING_CHECKS_CRON,
   RECORDING_CHECKS_TIME_ZONE,
   recordingChecksJob,
+  unplayableTests,
 } from "./recordings-job";
-export type { BrokenTest, RecordingChecksDeps, RecordingsMailRequest } from "./recordings-job";
+export type {
+  BrokenTest,
+  RecordingChecksDeps,
+  RecordingsMailRequest,
+  UnplayableTest,
+} from "./recordings-job";
 export { videoCheck, VIDEO_WORDS, youtubeCheck } from "./video-check";
 export type { Fetch, VideoCheck, VideoFacts } from "./video-check";
 export { pictureAddresses, recordingAddresses } from "./play";

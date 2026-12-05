@@ -17,7 +17,8 @@
  * arrangements and a third time when they disagree or the Writing band is out of line
  * (`arrangedChecklist`, `givenBands`, `outOfLine`); flags; the AI Marking page's reads
  * (`flaggedMarkings`, `failedMarkings`, `markingToRead`, `markingMonth`, `markingSample`) and acts
- * (`runAgain`, `keepBand`, `changeBand`); the daily sample (`markingSampleJob`).
+ * (`runAgain`, `keepBand`, `changeBand`); the daily sample (`markingSampleJob`). Ticket 43: the
+ * admin Overview's failed and flagged-to-read figures with the oldest of each (`markingFigures`).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -73,6 +74,8 @@ export type { MarkingDeps } from "./run";
 export type { MailReady } from "./ready";
 export { attemptMarking } from "./read";
 export { attemptsToRead, flaggedMarkings, markingToRead } from "./review";
+export { markingFigures } from "./figures";
+export type { MarkingFigures, NamedMarking } from "./figures";
 export { failedMarkings } from "./review-failed";
 export type { FailedMarking } from "./review-failed";
 export type { BandChange, Flags, MarkingRun, MarkingSummary, MarkingToRead, Read } from "./review";

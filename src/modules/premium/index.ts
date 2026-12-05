@@ -20,6 +20,8 @@
  * banner of a decision, and an Admin turning Premium on, ending it or moving its end directly.
  * Ticket 40: an Admin ending a Trial early or starting one by hand, and every Student's cover at
  * once for the Students list.
+ * Ticket 43: for the admin Overview, how many are paying and on a Trial (`coverCounts`) and the
+ * Premium Periods ending this week (`periodsEndingSoon`).
  * Ticket 39: the hourly job that emails and notifies a Student three days before their Premium
  * Period ends and emails them once it has ended, once per period, never for a period a renewal or
  * an upgrade carries on.
@@ -44,7 +46,9 @@ export {
 export type { ApprovalPreview, DecidedRequest, WaitingRequest } from "./admin-reads";
 export { recordBannerSeen, requestBanner } from "./banner";
 export type { RequestBanner } from "./banner";
-export { coversOf, endTrialEarly, startTrialByHand } from "./admin-trials";
+export { coverCounts, coversOf, endTrialEarly, startTrialByHand } from "./admin-trials";
+export { ENDING_SOON_MS, periodsEndingSoon } from "./endings";
+export type { TellPeriod as EndingPeriod } from "./endings";
 export type {
   Cover,
   EndTrialResult,

@@ -43,9 +43,19 @@ export function Button({
 /** A link that looks like a button, for a way somewhere ("Back to Home"). */
 export function ButtonLink({
   variant = "primary",
+  small = false,
   className,
   ...props
-}: Readonly<ComponentProps<typeof Link> & { readonly variant?: ButtonVariant }>): ReactNode {
+}: Readonly<
+  ComponentProps<typeof Link> & { readonly variant?: ButtonVariant; readonly small?: boolean }
+>): ReactNode {
   const classes = [styles["btn"], className].filter(Boolean).join(" ");
-  return <Link {...props} className={classes} data-variant={variant} />;
+  return (
+    <Link
+      {...props}
+      className={classes}
+      data-variant={variant}
+      data-small={small ? "true" : undefined}
+    />
+  );
 }

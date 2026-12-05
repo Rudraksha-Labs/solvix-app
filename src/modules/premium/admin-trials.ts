@@ -200,3 +200,13 @@ export async function coversOf(
   // A Premium Period wins over a Trial, and the latest begun period over an earlier one.
   return new Map([...trialRows.map(entry(true)), ...periods.toReversed().map(entry(false))]);
 }
+
+/** How many Students are paying now and how many are on a Trial, for the admin Overview (story 180). */
+export async function coverCounts(
+  db: Executor,
+  at: Date,
+): Promise<{ readonly premium: number; readonly trial: number }> {
+  const covers = [...(await coversOf(db, null, at)).values()];
+  const trial = covers.filter((cover) => cover.trial).length;
+  return { premium: covers.length - trial, trial };
+}

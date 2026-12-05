@@ -23,6 +23,7 @@ import {
   recordingChecksJob,
   startVersion,
   testForAdmin,
+  unplayableTests,
   type RecordingsMailRequest,
   type VideoFacts,
 } from "./index";
@@ -346,6 +347,23 @@ describe("the daily check of every published Listening Test (story 233)", () => 
     videos.set("abcdefghijk", PLAYING);
     expect((await run()).sent).toEqual([]);
     expect((await publishedTests(database().db)).map((test) => test.id)).toEqual([testId]);
+  });
+
+  it("lists the published Tests that cannot be played for the admin Overview, without asking YouTube (story 181)", async () => {
+    const testId = await published(moduleTest(MIXED, "Listening 9"), ["part-1.mp3", "part-3.mp3"]);
+    videos.set("abcdefghijk", GONE);
+    await run();
+    const before = videos.asked().length;
+    expect(await unplayableTests(database().db)).toContainEqual({
+      testId,
+      title: "Listening 9",
+      problems: ["Part 2: the YouTube video is private or removed"],
+    });
+    expect(videos.asked()).toHaveLength(before);
+    videos.set("abcdefghijk", PLAYING);
+    await run();
+    const after = await unplayableTests(database().db);
+    expect(after.map((test) => test.testId)).not.toContain(testId);
   });
 
   it("finds an audio file gone from the store; adding it again makes it play", async () => {

@@ -1,4 +1,4 @@
-import { and, asc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Executor } from "@/lib/db";
@@ -117,6 +117,20 @@ export async function adminTickets(
       asc(supportTickets.number),
     );
   return rows.map(rowShown);
+}
+
+/**
+ * The ticket that has waited longest of those Open or In progress, for the admin Overview's
+ * "Needs you today" (story 181); null when none waits.
+ */
+export async function oldestOpenTicket(db: Executor): Promise<AdminTicketRow | null> {
+  const [row] = await db
+    .select()
+    .from(supportTickets)
+    .where(ne(supportTickets.status, "resolved"))
+    .orderBy(asc(supportTickets.openedAt), asc(supportTickets.number))
+    .limit(1);
+  return row === undefined ? null : rowShown(row);
 }
 
 function messageShown(row: MessageRow): AdminMessage {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { Database } from "@/lib/db";
+import type { Database, Executor } from "@/lib/db";
 import { defineJob, defineQueueable, type JobDefinition } from "@/lib/entry";
 import { NEPAL_TIME_ZONE } from "@/lib/time";
 import type { FileStorage } from "@/modules/files";
@@ -59,19 +59,41 @@ function newestOfEach(versions: readonly PublishedVersion[]): readonly Published
   return [...newest.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
+/** A published Listening Test whose newest version has a part that cannot be played. */
+export type UnplayableTest = BrokenTest & { readonly testId: string };
+
+async function unplayableOf(
+  db: Executor,
+  versions: readonly PublishedVersion[],
+): Promise<readonly UnplayableTest[]> {
+  const newest = newestOfEach(versions);
+  const parts = await recordingsOf(db, newest);
+  return newest.flatMap((version) => {
+    const problems = brokenLines(parts.get(version.versionId) ?? []);
+    if (problems.length === 0) return [];
+    return [{ testId: version.testId, title: version.title, problems: problems.slice(0, 4) }];
+  });
+}
+
+/**
+ * The published Listening Tests that cannot be played, as the last checks found them, by title
+ * (story 181: the admin Overview). Only reads: nothing is checked again.
+ */
+export async function unplayableTests(db: Executor): Promise<readonly UnplayableTest[]> {
+  return unplayableOf(db, await publishedListeningVersions(db));
+}
+
 /** Checks every published Listening recording; answers the Tests that cannot be played. */
 export async function checkPublishedRecordings(
   deps: Pick<RecordingChecksDeps, "db" | "storage" | "checkVideo" | "now">,
 ): Promise<{ readonly checked: number; readonly broken: readonly BrokenTest[] }> {
   const versions = await publishedListeningVersions(deps.db);
   await checkVersions({ ...deps, at: deps.now() }, versions);
-  const newest = newestOfEach(versions);
-  const parts = await recordingsOf(deps.db, newest);
-  const broken = newest.flatMap((version) => {
-    const problems = brokenLines(parts.get(version.versionId) ?? []);
-    return problems.length === 0 ? [] : [{ title: version.title, problems: problems.slice(0, 4) }];
-  });
-  return { checked: newest.length, broken };
+  const broken = await unplayableOf(deps.db, versions);
+  return {
+    checked: newestOfEach(versions).length,
+    broken: broken.map(({ title, problems }) => ({ title, problems })),
+  };
 }
 
 /** Emails every active Admin the Tests that cannot be played; answers how many were told. */

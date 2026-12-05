@@ -20,10 +20,12 @@
  * (`adminTickets`), and one ticket with which Admin did each thing (`adminTicket`). A ticket and
  * its messages are never deleted: the database refuses it (migration 0025).
  *
+ * Ticket 43: the ticket waiting longest for the admin Overview (`oldestOpenTicket`).
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
-export { adminTicket, adminTickets } from "./admin-reads";
+export { adminTicket, adminTickets, oldestOpenTicket } from "./admin-reads";
 export type { AdminMessage, AdminTicket, AdminTicketFilter, AdminTicketRow } from "./admin-reads";
 export { changeTicketStatus, replyToTicket } from "./changes";
 export type { ChangeResult, SupportActor } from "./changes";
