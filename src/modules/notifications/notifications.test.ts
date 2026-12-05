@@ -8,6 +8,7 @@ import {
   listNotifications,
   markAllRead,
   markRead,
+  markReadWhere,
   notify,
   notifyMany,
   unreadCount,
@@ -176,5 +177,32 @@ describe("a Student reaches only their own notifications (spec: ownership)", () 
     const { db } = database();
     expect(await markRead(db, randomUUID(), "not-an-id", at(1))).toBe(false);
     expect(await markRead(db, randomUUID(), randomUUID(), at(1))).toBe(false);
+  });
+});
+
+describe("marking read what points to a page (ticket 41: opening a ticket)", () => {
+  const support: NotificationInput = {
+    kind: "support",
+    title: "Solvix Support replied to ST-1001",
+    text: "Open the ticket to read the reply.",
+    link: "/tickets/ST-1001",
+  };
+
+  it("marks read this Student's notifications of that kind that point there, and no others", async () => {
+    const { db } = database();
+    const sita = randomUUID();
+    const ram = randomUUID();
+    await notify(db, sita, support, at(1));
+    await notify(db, sita, { ...support, link: "/tickets/ST-1002" }, at(2));
+    await notify(db, sita, { ...marking, link: "/tickets/ST-1001" }, at(3));
+    await notify(db, ram, support, at(1));
+    expect(
+      await markReadWhere(db, sita, { kind: "support", link: "/tickets/ST-1001" }, at(4)),
+    ).toBe(1);
+    expect(await unreadCount(db, sita)).toBe(2);
+    expect(await unreadCount(db, ram)).toBe(1);
+    expect(
+      await markReadWhere(db, sita, { kind: "support", link: "/tickets/ST-1001" }, at(5)),
+    ).toBe(0);
   });
 });

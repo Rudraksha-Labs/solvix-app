@@ -40,6 +40,8 @@ import { WritingFrame } from "./writing-frame";
 export type ShownAttempt = AttemptStart &
   FrameFacts & {
     readonly sheet: TestSheet;
+    /** The Test, for "Report a problem" when a recording cannot be played (ticket 41). */
+    readonly testId?: string;
     /** Where a Listening recording is; null or left out for Reading. */
     readonly recording?: RecordingState | null;
   };

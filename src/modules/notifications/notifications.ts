@@ -170,3 +170,28 @@ export async function markAllRead(
     .returning({ id: notifications.id });
   return marked.length;
 }
+
+/**
+ * Mark read this Student's unread notifications of one kind that point to one page (ticket 41:
+ * opening a ticket reads the news about it). Answers how many were unread.
+ */
+export async function markReadWhere(
+  db: Executor,
+  studentId: string,
+  where: { readonly kind: NotificationKind; readonly link: string },
+  at: Date = new Date(),
+): Promise<number> {
+  const marked = await db
+    .update(notifications)
+    .set({ readAt: at })
+    .where(
+      and(
+        eq(notifications.studentId, studentId),
+        eq(notifications.kind, where.kind),
+        eq(notifications.link, where.link),
+        isNull(notifications.readAt),
+      ),
+    )
+    .returning({ id: notifications.id });
+  return marked.length;
+}

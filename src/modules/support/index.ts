@@ -7,7 +7,41 @@
  * Interface, in words: Open a ticket; add a message; mark in progress; resolve; reopen; a
  * Student's tickets; all tickets with filters; one ticket; the count of open tickets.
  *
- * Its tables, when it has some, live in `tables.ts` here and are used by no other module
- * (`solvix/module-boundaries`). Empty until the ticket that builds it.
+ * Built (ticket 41): keeping a screenshot (`keepScreenshot`); opening a ticket with its context,
+ * the Test and question kept only when `contextOf` finds them the Student's own, limited per
+ * Student and address (`openTicket`); a reply and a change of status by a Student on their own
+ * ticket or by an Admin on any, each a Ticket message, an Admin's told to the Student signed
+ * "Solvix Support" (`replyToTicket`, `changeTicketStatus`); the Student's tickets and one ticket
+ * without any Admin's identity (`studentTickets`, `studentTicket`, `readTicket`, which also marks
+ * its notifications read); a screenshot's short-lived address (`screenshotAddress`); and the count
+ * of open tickets (`openTicketCount`). Ticket 42 adds the Admin's list and view.
+ *
+ * Its tables live in `tables.ts` here and are used by no other module
+ * (`solvix/module-boundaries`).
  */
-export {};
+export { changeTicketStatus, replyToTicket } from "./changes";
+export type { ChangeResult, SupportActor } from "./changes";
+export { SUPPORT_LIMITS } from "./limits";
+export { keepScreenshot, openTicket } from "./open";
+export type {
+  ClaimedContext,
+  KeepScreenshotResult,
+  KeptContext,
+  OpenTicketResult,
+  SupportDeps,
+} from "./open";
+export {
+  openTicketCount,
+  readTicket,
+  screenshotAddress,
+  studentTicket,
+  studentTickets,
+} from "./reads";
+export type {
+  ShownBy,
+  StudentMessage,
+  StudentTicket,
+  StudentTicketRow,
+  TicketEvent,
+} from "./reads";
+export type { StatusChange, SupportRole } from "./rules";

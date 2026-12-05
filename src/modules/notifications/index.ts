@@ -7,7 +7,8 @@
  * being written twice); the unread count; the list, newest first, or only the unread; the latest
  * few; mark one read, or all. Built so far (ticket 11): all of these, and the monthly job that
  * tells every Student their Monthly Allowance has started again. The banner for a decided
- * Premium Request is ticket 38's (the frame holds its place).
+ * Premium Request is ticket 38's (the frame holds its place). Ticket 41: marking read the news
+ * of one kind that points to one page (`markReadWhere`, opening a support ticket).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -18,6 +19,7 @@ export {
   listNotifications,
   markAllRead,
   markRead,
+  markReadWhere,
   notify,
   notifyMany,
   unreadCount,

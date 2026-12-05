@@ -52,7 +52,8 @@
   flex: 0 1 auto;
 }
 
-/* The page: room at the bottom for the phone's bar and the Help button (12.2, 12.3). */
+/* The page: room at the bottom for the phone's bar and the Help button, so the page's last
+   button is never under it (12.2, 12.3, 10.19). */
 .main {
   display: flex;
   flex: 1 0 auto;
@@ -61,7 +62,8 @@
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: var(--sp-2) var(--sp-4) var(--bottom-room);
+  padding: var(--sp-2) var(--sp-4)
+    calc(var(--help-lift) + var(--help-size) + var(--sp-4) + env(safe-area-inset-bottom));
   outline: none;
 }
 
@@ -267,19 +269,6 @@
 }
 
 /* 10.19 The Help button's place, bottom right, above the bottom bar (ticket 41 fills it). */
-.help {
-  position: fixed;
-  right: var(--sp-4);
-  bottom: calc(var(--help-lift) + env(safe-area-inset-bottom));
-  z-index: 35;
-  display: grid;
-  place-items: center;
-}
-
-.help:empty {
-  display: none;
-}
-
 @media (max-width: 480px) {
   .top {
     gap: var(--sp-1);
@@ -315,7 +304,7 @@
   }
 
   .main {
-    padding: var(--sp-3) var(--page-pad-lg) var(--sp-12);
+    padding: var(--sp-3) var(--page-pad-lg) calc(var(--sp-6) + var(--help-size-wide) + var(--sp-4));
   }
 
   .nav {
@@ -345,11 +334,6 @@
 
   .tab:focus-visible {
     outline-offset: var(--d-2);
-  }
-
-  .help {
-    right: var(--sp-6);
-    bottom: var(--sp-6);
   }
 }
 

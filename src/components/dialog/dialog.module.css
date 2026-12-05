@@ -142,6 +142,40 @@
   animation: none;
 }
 
+/* 10.19 The Help panel: a sheet on a phone (as above), a panel above the Help button from 700 px
+   with a lighter backdrop. It rises a little into place, never from the centre. */
+.dialog[data-place="help"] {
+  animation-name: help-in;
+}
+
+.dialog[data-place="help"][data-still="true"] {
+  animation: none;
+}
+
+@media (min-width: 700px) {
+  .dialog[data-place="help"] {
+    top: auto;
+    left: auto;
+    right: var(--sp-6);
+    bottom: calc(var(--help-lift) + var(--sp-6));
+    width: min(var(--help-panel-w), calc(100vw - var(--sp-12)));
+    max-height: calc(100dvh - var(--help-lift) - var(--sp-12));
+    border-radius: var(--r-lg);
+    transform: none;
+  }
+
+  .backdrop[data-place="help"] {
+    background: var(--shade-light);
+  }
+}
+
+@keyframes help-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-4));
+  }
+}
+
 /* 10.7: a dialog rises into place, keeping its centring. */
 @keyframes dialog-in {
   from {

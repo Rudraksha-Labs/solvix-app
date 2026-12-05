@@ -21,6 +21,8 @@ import { closeAttempt } from "./submit";
 export type RunningAttempt = {
   readonly state: "running";
   readonly attemptId: string;
+  /** The Test, so a report from the test screen can name it (ticket 41). */
+  readonly testId: string;
   readonly title: string;
   readonly module: TakeableTest["module"];
   readonly kind: ReadingTest["kind"];
@@ -104,6 +106,7 @@ export async function openAttempt(
   return {
     state: "running",
     attemptId: row.id,
+    testId: row.testId,
     title: test.title,
     module: test.module,
     kind: test.kind,

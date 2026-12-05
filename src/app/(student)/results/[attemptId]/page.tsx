@@ -13,6 +13,7 @@ import {
 } from "@/modules/results";
 
 import { currentUser } from "../../../_server/accounts";
+import { HelpSpot } from "../../_help/help-context";
 import { RetakeComparison, RetakeOffer } from "./_parts/retake";
 import { ResultView } from "./_parts/result-view";
 import { readingShown, writingShown } from "./_parts/shown-load";
@@ -73,7 +74,12 @@ async function WritingPage({
     writingShown(result, student.id),
     retakeOf(student, result),
   ]);
-  return <WritingResultView result={result} shown={shown} retake={retake} />;
+  return (
+    <>
+      <HelpSpot attemptId={result.attemptId} />
+      <WritingResultView result={result} shown={shown} retake={retake} />
+    </>
+  );
 }
 
 async function ReadingPage({
@@ -84,5 +90,10 @@ async function ReadingPage({
     readingShown(result, student.id),
     retakeOf(student, result),
   ]);
-  return <ResultView shown={shown} retake={retake} />;
+  return (
+    <>
+      <HelpSpot attemptId={result.attemptId} questions={result.questions.length} />
+      <ResultView shown={shown} retake={retake} />
+    </>
+  );
 }

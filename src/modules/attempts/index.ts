@@ -21,9 +21,13 @@
  * picture by a short-lived address; each task's text is saved under the task's place in the Test
  * (1 or 2), up to `WRITING_MAX` characters.
  *
+ * Ticket 41: what a support ticket may name from the Student's own Attempt (`attemptAbout`).
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
+export { attemptAbout } from "./about";
+export type { AttemptAbout } from "./about";
 export { openAttempt } from "./open";
 export type { OpenAttempt, OpenInput, RunningAttempt } from "./open";
 export { OVERDUE_ATTEMPTS, OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "./overdue-job";

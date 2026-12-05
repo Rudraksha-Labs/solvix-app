@@ -23,6 +23,10 @@ type DialogProps = {
   readonly still?: boolean;
   /** Where focus goes when it opens; the first focusable thing when not given. */
   readonly onOpenAutoFocus?: (event: Event) => void;
+  /** Where focus goes when it closes, when it was not opened by a trigger of its own. */
+  readonly onCloseAutoFocus?: ((event: Event) => void) | undefined;
+  /** The Help panel (10.19): a sheet on a phone, a panel above the Help button from 700 px. */
+  readonly help?: boolean;
 };
 
 /** The title, its close button and the line under it. */
@@ -51,32 +55,32 @@ function Head({
  * A dialog (design system 10.7) on Radix's: focus moves in and stays, Escape and the close button
  * close it, and focus goes back to what opened it. On the admin side it is the plain `.ax-dlg`.
  */
-export function Dialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  sheet = false,
-  children,
-  footer,
-  student = false,
-  still = false,
-  onOpenAutoFocus,
-}: Readonly<DialogProps>): ReactNode {
+/** The data attributes that pick the dialog's look (10.7, 10.19, 11.4). */
+function looksOf(props: Readonly<DialogProps>) {
+  return {
+    "data-sheet": props.sheet === true ? "true" : undefined,
+    "data-look": props.student === true ? "student" : undefined,
+    "data-still": props.still === true ? "true" : undefined,
+    "data-place": props.help === true ? "help" : undefined,
+  };
+}
+
+export function Dialog(props: Readonly<DialogProps>): ReactNode {
+  const { description, footer } = props;
+  const looks = looksOf(props);
   return (
-    <Radix.Root open={open} onOpenChange={onOpenChange}>
+    <Radix.Root open={props.open} onOpenChange={props.onOpenChange}>
       <Radix.Portal>
-        <Radix.Overlay className={styles["backdrop"]} />
+        <Radix.Overlay className={styles["backdrop"]} data-place={looks["data-place"]} />
         <Radix.Content
           className={styles["dialog"]}
-          data-sheet={sheet ? "true" : undefined}
-          data-look={student ? "student" : undefined}
-          data-still={still ? "true" : undefined}
-          onOpenAutoFocus={onOpenAutoFocus}
+          {...looks}
+          onOpenAutoFocus={props.onOpenAutoFocus}
+          onCloseAutoFocus={props.onCloseAutoFocus}
           aria-describedby={description === undefined ? undefined : "dialog-description"}
         >
-          <Head title={title} description={description} />
-          <div className={styles["body"]}>{children}</div>
+          <Head title={props.title} description={description} />
+          <div className={styles["body"]}>{props.children}</div>
           {footer === undefined ? null : <div className={styles["foot"]}>{footer}</div>}
         </Radix.Content>
       </Radix.Portal>

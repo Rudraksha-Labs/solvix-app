@@ -20,6 +20,7 @@ import { fakeStorage } from "@tests/support/fake-storage";
 import { memoryLogger } from "@tests/support/memory-logger";
 
 import {
+  attemptAbout,
   attemptInProgress,
   finishedAttempt,
   OVERDUE_ATTEMPTS_CRON,
@@ -853,5 +854,26 @@ describe("the sweep of Attempts past their deadline (story 78; ADR 0008)", () =>
         correlationId: envelope.correlationId,
       },
     ]);
+  });
+});
+
+describe("what a support ticket may name (ticket 41, story 167)", () => {
+  it("answers the Test, its version, title and question count for the Student's own Attempt", async () => {
+    const testId = await published();
+    const attemptId = await started(student, testId);
+    const about = await attemptAbout(database().db, { studentId: student, attemptId });
+    expect(about).toMatchObject({ testId, title: "Night markets", questions: 3 });
+    expect(about?.versionId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("answers nothing for another Student's Attempt, an unknown one or an id that is not one", async () => {
+    const attemptId = await started(student, await published());
+    const other = await addUser("student");
+    for (const input of [
+      { studentId: other, attemptId },
+      { studentId: student, attemptId: randomUUID() },
+      { studentId: student, attemptId: "nonsense" },
+    ])
+      expect(await attemptAbout(database().db, input)).toBeNull();
   });
 });

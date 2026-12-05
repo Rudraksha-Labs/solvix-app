@@ -49,6 +49,7 @@ type ListeningProps = {
   readonly attempt: AttemptStart &
     FrameFacts & {
       readonly sheet: ListeningSheet;
+      readonly testId?: string;
       readonly recording?: RecordingState | null;
     };
   readonly save: SaveAction;
@@ -119,6 +120,7 @@ function Body({ props, screen }: Readonly<{ props: ListeningProps; screen: Scree
         view={recording.view}
         engine={recording.engine}
         clock={run.clock}
+        testId={attempt.testId}
       />
       {recording.view.flow.phase === "broken" ? null : (
         <ListeningQuestions

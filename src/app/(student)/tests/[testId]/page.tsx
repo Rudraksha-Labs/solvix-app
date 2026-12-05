@@ -37,6 +37,7 @@ import {
   START,
   taskWords,
 } from "./_parts/words";
+import { HelpSpot } from "../../_help/help-context";
 
 export const metadata: Metadata = { title: "Start a test · Solvix" };
 
@@ -179,6 +180,7 @@ export default async function StartPage({ params, searchParams }: StartProps): P
   const { facts, restartsOn } = shown;
   return (
     <div className={styles["page"]} data-m={facts.module}>
+      <HelpSpot testId={facts.testId} />
       <Link className={styles["back"]} href={back}>
         <ArrowLeft aria-hidden="true" strokeWidth={2.4} />
         {START.back}

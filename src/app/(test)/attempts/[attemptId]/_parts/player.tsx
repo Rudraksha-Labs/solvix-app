@@ -8,6 +8,8 @@ import { clockWords } from "@/components/test/clock";
 import { useTimeLeft } from "@/components/test/timer";
 import type { ListeningSheet } from "@/modules/attempts";
 
+import { ReportButton } from "../../../../(student)/_help/report-button";
+
 import styles from "./listening.module.css";
 import { allLoaded, type Flow } from "./recording/flow";
 import type { RecordingEngine, RecordingView } from "./recording/engine";
@@ -149,7 +151,11 @@ function noop(): void {
   return;
 }
 
-function Broken({ view, engine }: Readonly<{ view: RecordingView; engine: Engine }>) {
+function Broken({
+  view,
+  engine,
+  testId,
+}: Readonly<{ view: RecordingView; engine: Engine; testId: string | undefined }>) {
   const failed = view.cancel === "failed";
   return (
     <div className={styles["broken"]} role="alert">
@@ -165,19 +171,26 @@ function Broken({ view, engine }: Readonly<{ view: RecordingView; engine: Engine
         <ButtonLink href="/tests" variant={failed ? "ghost" : "primary"}>
           {LISTENING.backToTests}
         </ButtonLink>
+        <ReportButton spot={{ subject: "test", testId }} still />
       </div>
     </div>
   );
 }
 
-type StepProps = { readonly view: RecordingView; readonly engine: Engine; readonly clock: Clock };
+type StepProps = {
+  readonly view: RecordingView;
+  readonly engine: Engine;
+  readonly clock: Clock;
+  /** The Test, for "Report a problem" when the recording cannot be played (ticket 41). */
+  readonly testId?: string | undefined;
+};
 
 function startable(flow: Flow): boolean {
   if (flow.phase === "ready") return allLoaded(flow);
   return flow.loaded[flow.part] === true;
 }
 
-function Step({ view, engine, clock }: StepProps): ReactNode {
+function Step({ view, engine, clock, testId }: StepProps): ReactNode {
   const start = (): void => {
     void engine.start();
   };
@@ -194,7 +207,7 @@ function Step({ view, engine, clock }: StepProps): ReactNode {
     case "checking":
       return <Checking clock={clock} />;
     case "broken":
-      return <Broken view={view} engine={engine} />;
+      return <Broken view={view} engine={engine} testId={testId} />;
   }
 }
 

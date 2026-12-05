@@ -44,6 +44,7 @@ export default async function AttemptPage({
     <TestFrame
       attempt={{
         attemptId: opened.attemptId,
+        testId: opened.testId,
         title: opened.title,
         module: opened.module,
         minutes: opened.minutes,
