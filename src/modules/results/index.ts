@@ -18,7 +18,13 @@
 export { attemptResult } from "./result";
 export type { AttemptResult, ReadingResult, ResultQuestion, TypeScore } from "./result";
 export type { WritingResult, WritingTaskResult } from "./writing";
-export { latestModuleBands, nextTest, takenFrom, takenTests } from "./taken";
+export {
+  figureOf as resultFigure,
+  latestModuleBands,
+  nextTest,
+  takenFrom,
+  takenTests,
+} from "./taken";
 export type { Figure, LatestBands, ScoredResult, Taken } from "./taken";
 export { PREVIEW_ATTEMPT, previewResult } from "./preview";
 export type { PreviewInput } from "./preview";

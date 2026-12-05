@@ -1,0 +1,832 @@
+/* Home (ticket 33; prototype: Home; design system 10.2, 10.6, 10.11, 10.12 and 11.1). The
+   greeting with its chips, the pieces for today (side by side from 1000 px), the Module tiles
+   (two a row, four from 1000 px), the plan row, and the "Coming soon" shelf. Tokens only. */
+
+.home {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* The greeting: "Hello, Sita" with the Tier and the target band beside it (decision 141). */
+.hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-2) 0 var(--sp-2);
+}
+
+.hello h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hello > :not(h1, .chips) {
+  flex-basis: 100%;
+}
+
+.empty {
+  color: var(--ink-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.tier {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.until {
+  white-space: nowrap;
+}
+
+/* 10.11: the target chip, a target mark and "Target band 7.0" in the brand violet. */
+.target {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
+  border: var(--border) solid color-mix(in srgb, var(--brand) 35%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface));
+  color: var(--ink);
+}
+
+.target svg {
+  width: var(--target-mark);
+  height: var(--target-mark);
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.target svg .dot {
+  fill: var(--brand);
+  stroke: none;
+}
+
+.target > span {
+  display: grid;
+  line-height: var(--lh-tight);
+}
+
+.target small {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.target b {
+  color: var(--brand-ink);
+  font: 700 var(--fs-4xl) / 1 var(--display);
+}
+
+@media (max-width: 420px) {
+  .target {
+    gap: var(--sp-2);
+    padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2);
+  }
+
+  .target svg {
+    width: var(--target-mark-small);
+    height: var(--target-mark-small);
+  }
+
+  .target b {
+    font-size: var(--fs-2xl);
+  }
+}
+
+/* A kind line, not a warning: the words say it, with a mark (DS-4). */
+.confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid color-mix(in srgb, var(--warn) 45%, var(--warn-soft));
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.confirm svg {
+  flex: none;
+  width: var(--sp-5);
+  height: var(--sp-5);
+  color: var(--warn);
+}
+
+.confirm > span {
+  display: grid;
+  justify-items: start;
+}
+
+.confirm a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  text-decoration: underline;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* 10.2: a lit piece. The light follows the pointer (pointer-light.tsx), on pointer devices only. */
+.pick,
+.mod:not([data-soon]),
+.big {
+  position: relative;
+  overflow: hidden;
+}
+
+.pick::after,
+.mod:not([data-soon])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    var(--lit-reach) circle at var(--mx, 50%) var(--my, 50%),
+    var(--lit),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slide);
+}
+
+@media (hover: hover) {
+  .pick:hover::after,
+  .mod:not([data-soon]):hover::after {
+    opacity: 1;
+  }
+}
+
+/* 10.2 press: hover lifts, pressing sinks to a thin edge, release springs back. */
+.pick,
+.mod:not([data-soon]) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-spring) var(--spring),
+    box-shadow var(--dur-spring) var(--spring);
+}
+
+@media (hover: hover) {
+  .pick:hover,
+  .mod:not([data-soon]):hover {
+    transform: translateY(calc(-1 * var(--d-2)));
+  }
+}
+
+.pick:active,
+.mod:not([data-soon]):active {
+  transform: translateY(var(--d-3));
+  box-shadow: 0 var(--d-1) 0 var(--edge);
+  transition-duration: var(--dur-press);
+}
+
+/* The pieces for today: stacked, side by side from 1000 px (prototype `.hrow.today`). */
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: stretch;
+}
+
+@media (min-width: 1000px) {
+  .today[data-n="2"],
+  .today[data-n="3"] {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .today[data-n="3"] > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.eyebrow {
+  color: var(--ink-2);
+  font: 700 var(--fs-xs) / var(--lh-tight) var(--body);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* 10.6: the big card, the main action on the Module's colour with its big shape. */
+.big {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-5) 0 var(--m-edge);
+}
+
+.big .eyebrow {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.big h2 {
+  position: relative;
+  font-size: var(--fs-5xl);
+  overflow-wrap: anywhere;
+}
+
+.big p {
+  position: relative;
+  max-width: 40ch;
+  font-weight: 500;
+}
+
+.shape {
+  position: absolute;
+  right: calc(-1 * var(--sp-6));
+  bottom: calc(-1 * var(--sp-8));
+  width: var(--big-shape);
+  height: var(--big-shape);
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+.shape svg {
+  width: 100%;
+  height: 100%;
+}
+
+.go {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--h-btn);
+  padding: 0 var(--sp-5);
+  border: var(--border) solid var(--ink-edge);
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 var(--d-3) 0 var(--ink-edge);
+  font: 600 var(--fs-lg) / 1 var(--display);
+}
+
+.go svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+@media (min-width: 1000px) {
+  .big {
+    padding: var(--sp-6);
+  }
+
+  .big h2 {
+    font-size: var(--fs-6xl);
+  }
+
+  .today[data-n="1"] .shape {
+    right: var(--sp-6);
+    width: var(--big-shape-wide);
+    height: var(--big-shape-wide);
+  }
+}
+
+/* Today's pick: a pressable piece, its Module's chip, the words, and "Open". */
+.pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-4) 0 var(--edge);
+}
+
+.pick h3 {
+  font-size: var(--fs-2xl);
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  display: grid;
+  place-items: center;
+  width: var(--chip-sm);
+  height: var(--chip-sm);
+  padding: var(--sp-2);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-sm);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-2) 0 var(--m-edge);
+}
+
+.chip svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pickwords {
+  display: grid;
+  gap: var(--sp-half);
+  min-width: 0;
+}
+
+.meta {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.facts {
+  display: none;
+}
+
+.open {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-5);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r-sm);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-3) 0 var(--m-edge);
+  font: 600 var(--fs-base) / 1 var(--display);
+}
+
+.open svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+@media (min-width: 1000px) {
+  .pick {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .open {
+    grid-column: auto;
+  }
+
+  .pick[data-paired] {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    justify-items: start;
+    gap: var(--sp-4);
+    padding: var(--sp-6);
+  }
+
+  .pick[data-paired] h3 {
+    font-size: var(--fs-4xl);
+  }
+
+  .pick[data-paired] .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+    width: 100%;
+  }
+}
+
+.facts > span {
+  display: grid;
+  gap: var(--sp-half);
+  padding: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--m-soft);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.facts b {
+  color: var(--ink);
+  font: 700 var(--fs-xl) / var(--lh-tight) var(--display);
+}
+
+/* "Your Modules": its heading row, then the tiles. */
+.row {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.sechead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+.sechead h2 {
+  flex: 1 1 auto;
+}
+
+.sechead span {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.mods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+@media (min-width: 1000px) {
+  .mods {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.mod {
+  display: grid;
+  align-content: space-between;
+  gap: var(--sp-3);
+  min-width: 0;
+  min-height: var(--tile-min);
+  padding: var(--sp-4);
+  border: var(--border) solid var(--m-edge);
+  border-radius: var(--r);
+  background: var(--m);
+  color: var(--on-m);
+  box-shadow: 0 var(--d-4) 0 var(--m-edge);
+}
+
+.mh {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font: 600 var(--fs-base) / var(--lh-tight) var(--display);
+}
+
+.mh svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.body {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: start;
+}
+
+.band {
+  display: grid;
+  font: 700 var(--fs-7xl) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.band small {
+  margin-top: var(--sp-1);
+  font: 700 var(--fs-2xs) / 1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.score {
+  font: 700 var(--fs-6xl) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  font: 600 var(--fs-2xl) / var(--lh-tight) var(--display);
+}
+
+.chg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.chg svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.arrow {
+  fill: currentcolor;
+}
+
+.arrow[data-down] {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 1000px) {
+  .band {
+    font-size: var(--fs-8xl);
+  }
+}
+
+/* Speaking's tile: dashed and quiet, "Coming soon". */
+.mod[data-soon] {
+  align-content: center;
+  justify-items: start;
+  border-style: dashed;
+  border-color: var(--edge);
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+.mod[data-soon] .mh {
+  color: var(--m-ink);
+}
+
+.soonline {
+  max-width: 22ch;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+/* The plan row: the Monthly Allowance and what Plus and Max add. */
+.plan {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.adds {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: var(--border) solid color-mix(in srgb, var(--m) 55%, var(--m-soft));
+  border-radius: var(--r);
+  background: var(--m-soft);
+  box-shadow: 0 var(--d-5) 0 color-mix(in srgb, var(--m) 70%, var(--m-soft));
+}
+
+.addshead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.stamp {
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--border) dashed var(--m-ink);
+  border-radius: var(--r-sm);
+  color: var(--m-ink);
+  font: 700 var(--fs-lg) / var(--lh-tight) var(--display);
+  white-space: nowrap;
+  transform: rotate(-4deg);
+}
+
+.ticks {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.ticks li {
+  display: grid;
+  grid-template-columns: var(--icon-md) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-2);
+}
+
+.ticks svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  margin-top: var(--sp-half);
+  color: var(--m-ink);
+}
+
+.higher {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.addsgo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 1000px) {
+  .ticks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3) var(--sp-8);
+  }
+}
+
+/* The "Coming soon" shelf (decision 130): dashed, on the sunk ground, a still preview. */
+.shelf {
+  display: grid;
+  gap: var(--sp-4);
+  margin-top: var(--sp-2);
+  padding: var(--sp-5) var(--sp-4);
+  border: var(--border) dashed var(--edge);
+  border-radius: var(--r-lg);
+  background: var(--sunk);
+}
+
+:global([data-theme="dark"]) .shelf {
+  border-color: var(--line);
+}
+
+.shelf > p {
+  margin-top: calc(-1 * var(--sp-2));
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.shelfhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.shelfhead h2 {
+  flex: 1 1 auto;
+}
+
+.shelfgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+@media (min-width: 900px) {
+  .shelfgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.shelfpiece {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.shelfpiece[data-streak] {
+  align-content: center;
+  gap: var(--sp-4);
+}
+
+.streakhead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.streakhead > span:last-child {
+  display: grid;
+}
+
+.streakhead small {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.streakn {
+  font: 700 var(--fs-7xl) / 1 var(--display);
+}
+
+.days {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.days i {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  max-width: var(--streak-day);
+  aspect-ratio: 1;
+  border: var(--border) solid var(--writing-edge);
+  border-radius: var(--r-xs);
+  background: var(--writing);
+  color: var(--on-m-ink);
+  box-shadow: 0 var(--d-1) 0 var(--writing-edge);
+  font: 700 var(--fs-2xs) / 1 var(--body);
+  font-style: normal;
+}
+
+.days i[data-no] {
+  border-style: dashed;
+  border-color: var(--edge);
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+.missions {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.missions li {
+  display: grid;
+  grid-template-columns: var(--mission-box) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-md);
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  width: var(--mission-box);
+  height: var(--mission-box);
+  border: var(--border) solid var(--edge);
+  border-radius: var(--r-xs);
+}
+
+.box svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.missions li[data-done] .box {
+  border-color: var(--speaking-edge);
+  background: var(--speaking);
+  color: var(--on-m-ink);
+}
+
+.missions li[data-done] > span:nth-child(2) {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+.xp {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--writing-soft);
+  color: var(--writing-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.badges li {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: var(--badge-size);
+  height: var(--badge-size);
+  padding: var(--sp-3);
+  border: var(--border-thick) solid var(--m-edge);
+  border-radius: var(--r-md);
+  background: var(--m);
+  color: var(--on-m);
+}
+
+.badge svg {
+  width: 100%;
+  height: 100%;
+}

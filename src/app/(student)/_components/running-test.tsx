@@ -11,13 +11,22 @@ import styles from "./running-test.module.css";
 /**
  * A test left running (ticket 19; story 76; prototype: Home, "a test left running"), on Home
  * and the Tests page: its title, the time left as the server sees it, and the way back to it.
+ * On Home it is the big card, first among today's pieces, lit under the pointer (ticket 33;
+ * stories 35 and 276; decision 137).
  */
 export function RunningTest({
   running,
   now,
-}: Readonly<{ running: InProgress; now: Date }>): ReactNode {
+  big = false,
+}: Readonly<{ running: InProgress; now: Date; big?: boolean }>): ReactNode {
   return (
-    <section className={styles["run"]} data-m={running.module} aria-labelledby="running-title">
+    <section
+      className={big ? `${styles["run"] ?? ""} enter` : styles["run"]}
+      data-m={running.module}
+      data-big={big ? "" : undefined}
+      data-lit={big ? "" : undefined}
+      aria-labelledby="running-title"
+    >
       <span className={styles["eyebrow"]}>
         <ModuleGlyph module={running.module} />
         Left running

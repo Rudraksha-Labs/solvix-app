@@ -61,3 +61,52 @@
   width: var(--icon-md);
   height: var(--icon-md);
 }
+
+/* On Home (ticket 33): the big card, with the Module's edge, the larger clock, and the light
+   that follows the pointer (10.2 `.lit`; decision 137). */
+.run[data-big] {
+  position: relative;
+  overflow: hidden;
+  align-content: center;
+  box-shadow: 0 var(--d-5) 0 var(--m-edge);
+}
+
+.run[data-big] .left b {
+  font-size: var(--fs-8xl);
+}
+
+.run[data-big]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    var(--lit-reach) circle at var(--mx, 50%) var(--my, 50%),
+    var(--lit),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slide);
+}
+
+@media (hover: hover) {
+  .run[data-big]:hover::after {
+    opacity: 1;
+  }
+}
+
+.run[data-big] > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (min-width: 1000px) {
+  .run[data-big] {
+    padding: var(--sp-6);
+  }
+
+  .run[data-big] h2 {
+    font-size: var(--fs-6xl);
+  }
+}

@@ -3,33 +3,25 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CreditLine } from "@/components/ui/credit-line";
-import { getDatabase } from "@/lib/db";
-import { dayMonthWords } from "@/lib/time";
-import { attemptInProgress } from "@/modules/attempts";
-import { monthlyAllowance } from "@/modules/entitlements";
 
 import { currentUser } from "../_server/accounts";
+import { AllowancePanel } from "./_components/allowance-panel";
+import { RunningTest } from "./_components/running-test";
+import { Greeting } from "./_home/greeting";
+import { homeData, type HomeData } from "./_home/home-data";
+import { LaterShelf } from "./_home/later-shelf";
+import { ModuleTiles } from "./_home/module-tiles";
+import { PointerLight } from "./_home/pointer-light";
+import { TierAdds } from "./_home/tier-adds";
+import { FirstMock, PickCard } from "./_home/today";
 import { trialEndSeen } from "./_trial/actions";
-import { homeTrial, type HomeTrial } from "./_trial/home-trial";
+import type { HomeTrial } from "./_trial/home-trial";
 import { LinkLine } from "./_trial/link-line";
 import { TrialCard } from "./_trial/trial-card";
 import { TrialEnded } from "./_trial/trial-ended";
-import { AllowancePanel, type AllowanceShown } from "./_components/allowance-panel";
-import { RunningTest } from "./_components/running-test";
-import styles from "./home.module.css";
+import styles from "./_home/home.module.css";
 
-/** The first word of the name, as Home greets the Student ("Welcome, Sita"). */
-function firstName(name: string): string {
-  return name.split(/\s+/)[0] ?? name;
-}
-
-/** What is left this month, decided by Entitlements on the server (stories 34 and 57). */
-async function allowanceFor(studentId: string): Promise<AllowanceShown> {
-  const allowance = await monthlyAllowance(getDatabase(), studentId);
-  return { restartsOn: dayMonthWords(allowance.restartsAt), kinds: allowance.kinds };
-}
-
-/** The quiet line while a link waits, or the line saying the Trial ended (shown once). */
+/** The line saying the Trial ended (shown once), and the quiet line while a link waits. */
 function TrialLines({ trial }: Readonly<{ trial: HomeTrial }>): ReactNode {
   return (
     <>
@@ -39,46 +31,78 @@ function TrialLines({ trial }: Readonly<{ trial: HomeTrial }>): ReactNode {
   );
 }
 
+function ConfirmLine(): ReactNode {
+  return (
+    <p className={styles["confirm"]}>
+      <MailCheck aria-hidden="true" strokeWidth={2.4} />
+      <span>
+        <span>Confirm your email before your first test.</span>
+        <Link href="/confirm-email">Enter the code</Link>
+      </span>
+    </p>
+  );
+}
+
+/** The Trial, the test left running and the first mock, in that order, when there are some. */
+function firstPieces({ data, now }: Readonly<{ data: HomeData; now: Date }>): ReactNode[] {
+  const { trial, running, board } = data;
+  return [
+    trial.running === null ? null : (
+      <TrialCard key="trial" trial={trial.running.trial} consultancy={trial.running.consultancy} />
+    ),
+    running === null ? null : <RunningTest key="run" running={running} now={now} big />,
+    board.firstMock === null ? null : <FirstMock key="first" test={board.firstMock.test} />,
+  ].filter((piece) => piece !== null);
+}
+
+/** The pieces for today, side by side on a computer: the Trial, the test left running, then
+ *  the first mock or today's pick (prototype: Home `.hrow.today`). */
+function Today({ data, now }: Readonly<{ data: HomeData; now: Date }>): ReactNode {
+  const pieces = firstPieces({ data, now });
+  const { pick } = data.board;
+  const shown =
+    pick === null
+      ? pieces
+      : [...pieces, <PickCard key="pick" pick={pick} paired={pieces.length > 0} index={1} />];
+  if (shown.length === 0) return null;
+  return (
+    <div className={styles["today"]} data-n={shown.length}>
+      {shown}
+    </div>
+  );
+}
+
 /**
- * Home, for now (ticket 06): greets the Student by name and asks an unconfirmed Student to confirm
- * before their first test (story 6), then shows the Monthly Allowance (ticket 14, story 34). It
- * ends with the credit line (story 275). Home itself is built in ticket 33; Log out is in the
- * profile menu (ticket 09). Ticket 15: the line while a Consultancy Link waits, the Trial while
- * it runs, and the line saying it ended, once. Ticket 19: a test left running, with the way back.
+ * Home (ticket 33; stories 32 to 41, 275, 276 and 279; prototype: Home): the greeting with the
+ * Tier and the target band, the once-only banners and the waiting link's line, the pieces for
+ * today, the Module tiles, the Monthly Allowance with what Plus and Max add for a Basic Student,
+ * the "Coming soon" shelf, and the credit line last. Everything is decided on the server.
  */
 export default async function HomePage(): Promise<ReactNode> {
   const user = await currentUser();
   if (user === null) return null;
   const now = new Date();
-  const [allowance, trial, running] = await Promise.all([
-    allowanceFor(user.id),
-    homeTrial(user.id, now),
-    attemptInProgress(getDatabase(), user.id, now),
-  ]);
+  const data = await homeData(user, now);
   return (
     <>
+      <PointerLight />
       <div className={styles["home"]}>
-        <div className={styles["hello"]}>
-          <h1>Welcome, {firstName(user.name)}</h1>
-          <p>Your board is empty for now. One short test will fill it.</p>
-          <TrialLines trial={trial} />
+        <Greeting shown={data.greeting}>
+          {/* Ticket 38: the once-only banner of a decided Premium Request goes here, first. */}
+          <TrialLines trial={data.trial} />
+        </Greeting>
+        {user.confirmed ? null : <ConfirmLine />}
+        <div className={styles["board"]}>
+          <Today data={data} now={now} />
+          <ModuleTiles tiles={data.board.tiles} first={2} />
+          <div className={styles["plan"]}>
+            <AllowancePanel allowance={data.allowance} />
+            {data.board.adds === null ? null : <TierAdds adds={data.board.adds} index={6} />}
+          </div>
+          <LaterShelf />
         </div>
-        {user.confirmed ? null : (
-          <p className={styles["confirm"]}>
-            <MailCheck aria-hidden="true" strokeWidth={2.4} />
-            <span>
-              <span>Confirm your email before your first test.</span>
-              <Link href="/confirm-email">Enter the code</Link>
-            </span>
-          </p>
-        )}
-        {running === null ? null : <RunningTest running={running} now={now} />}
-        {trial.running === null ? null : (
-          <TrialCard trial={trial.running.trial} consultancy={trial.running.consultancy} />
-        )}
-        <AllowancePanel allowance={allowance} />
       </div>
-      <CreditLine year={new Date().getFullYear()} />
+      <CreditLine year={now.getFullYear()} />
     </>
   );
 }

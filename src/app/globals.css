@@ -69,6 +69,8 @@
   --nav-active: #7a1f2e;
   --glow: rgb(0 0 0 / 0.18);
   --glow-strong: rgb(0 0 0 / 0.3);
+  /* the light under the pointer on a lit piece (10.2 `.lit`) */
+  --lit: rgb(255 255 255 / 0.34);
 }
 
 /* The dark values, for a dark choice; the same values follow a dark device until a choice. */
@@ -119,6 +121,7 @@
   --nav-active: #e0808f;
   --glow: rgb(0 0 0 / 0.4);
   --glow-strong: rgb(0 0 0 / 0.5);
+  --lit: rgb(255 255 255 / 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -169,6 +172,7 @@
     --nav-active: #e0808f;
     --glow: rgb(0 0 0 / 0.4);
     --glow-strong: rgb(0 0 0 / 0.5);
+    --lit: rgb(255 255 255 / 0.12);
   }
 }
 
@@ -369,6 +373,18 @@
   --chip-sm: 3rem;
   --fglyph: 1.125rem;
   --tcard-col: 17.5rem;
+  /* Home (10.6 big card, 10.11 target chip, 10.2 lit; ticket 33): a Module tile's least height,
+     the big card's background shape, the target mark, the light's reach, the shelf's day boxes,
+     mission boxes and badges */
+  --tile-min: 9.375rem;
+  --big-shape: 9.375rem;
+  --big-shape-wide: 14.375rem;
+  --target-mark: 1.75rem;
+  --target-mark-small: 1.375rem;
+  --lit-reach: 15rem;
+  --streak-day: 2.125rem;
+  --mission-box: 1.625rem;
+  --badge-size: 3.5rem;
   /* the Listening player (10.10 `.player`; ticket 25): its column, the 16 px progress track, a
      video part's box (YouTube asks for at least 200 px) and the still bars beside "playing" */
   --player-max: 42.5rem;

@@ -13,6 +13,8 @@
  * Ticket 23: the Tier a locked Result feature comes with. Ticket 24: what the Tests page may
  * offer for each Test Kind (open, none left, or locked with what the Tier that has it gives).
  * Ticket 25: giving back the use of an Attempt cancelled before its recording could start.
+ * Ticket 33: what Home shows about the Tiers: does the Tier give a Band Score, and what the Tiers
+ * above add (`tierOutlook`).
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -22,6 +24,8 @@ export { grantExtraMocks } from "./grants";
 export type { ExtraMocksGrant, ExtraMocksResult } from "./grants";
 export { monthlyAllowance } from "./monthly";
 export { mockOffers } from "./offers";
+export { tierOutlook } from "./outlook";
+export type { TierAbove, TierOutlook } from "./outlook";
 export type { KindOffer, MockOffers } from "./offers";
 export type { MonthlyAllowance } from "./monthly";
 export { entitlementCopy, highestTierCopy, mayStart, returnAllowance, useAllowance } from "./start";
