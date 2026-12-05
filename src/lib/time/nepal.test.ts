@@ -1,5 +1,6 @@
 import {
   dateWords,
+  shortDayWords,
   dayMonthWords,
   nepalDate,
   nepalDaysBetween,
@@ -41,6 +42,10 @@ describe("the calendar day in Nepal time (ticket 12)", () => {
   it("says the day, month and year", () => {
     expect(dateWords(new Date("2026-11-12T03:00:00Z"))).toBe("12 Nov 2026");
     expect(dateWords(new Date("2026-11-11T18:20:00Z"))).toBe("12 Nov 2026");
+  });
+
+  it("says the day and the short month for a chart (ticket 36)", () => {
+    expect(shortDayWords(new Date("2026-11-11T18:20:00Z"))).toBe("12 Nov");
   });
 });
 

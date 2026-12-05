@@ -1,0 +1,459 @@
+/* The Progress charts (ticket 36; design system 10.21; prototype: Progress). Each chart is SVG
+   drawn at its box's real width; a narrow phone scrolls the box rather than squashing the chart.
+   Colours are tokens that hold in light and dark: a Module's series in --c-<module>, with its
+   own marker shape so it is never told apart by colour alone. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-5) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.card h2 {
+  font-size: var(--fs-3xl);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.cardHead h2 {
+  flex: 1;
+}
+
+.lead,
+.summary {
+  margin-top: calc(-1 * var(--sp-2));
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.summary {
+  margin-top: 0;
+}
+
+/* the legend, above the chart */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.key {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke: var(--ink);
+  stroke-width: var(--border-thin);
+}
+
+.keyWide {
+  width: var(--chart-key-wide);
+  height: var(--icon-sm);
+}
+
+.swatch {
+  display: inline-block;
+  width: var(--chart-key);
+  height: var(--chart-key);
+  border: var(--border-thin) solid var(--ink);
+  border-radius: var(--r-round);
+}
+
+.swatch[data-look="module"] {
+  border-radius: var(--d-3);
+  background: var(--brand);
+}
+
+.swatch[data-look="express"] {
+  border-radius: var(--d-3);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--brand) 0 var(--d-1),
+    var(--brand-soft) var(--d-1) var(--d-4)
+  );
+}
+
+.swatch[data-look="start"] {
+  border: var(--border-thick) solid var(--ink-2);
+  background: var(--surface);
+}
+
+.swatch[data-look="now"] {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+}
+
+/* the chart's box: scrolls sideways on a narrow phone, with no scrollbar */
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.box {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: var(--r-sm);
+  scrollbar-width: none;
+}
+
+.box:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}
+
+.svg {
+  display: block;
+  font-family: var(--body);
+}
+
+.svg text {
+  fill: var(--ink);
+}
+
+.t1 {
+  font-size: var(--chart-t1);
+  font-weight: 700;
+}
+
+.svg .t2 {
+  fill: var(--ink-2);
+  font-size: var(--chart-t2);
+  font-weight: 500;
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: var(--border-thin);
+}
+
+.grid2 {
+  stroke: var(--line);
+  stroke-width: var(--hair);
+  stroke-dasharray: 2 4;
+}
+
+.axis {
+  stroke: var(--ink-2);
+  stroke-width: var(--border-thin);
+}
+
+.target {
+  stroke: var(--ink);
+  stroke-width: var(--border);
+  stroke-dasharray: 7 5;
+}
+
+.svg .targetBox {
+  fill: var(--ink);
+}
+
+.svg .targetText {
+  fill: var(--paper);
+  font-size: var(--chart-t2);
+  font-weight: 700;
+}
+
+/* a Module's series: its colour on the line, the markers and the range */
+.svg [data-c="reading"],
+.key[data-c="reading"] {
+  --c: var(--c-reading);
+}
+
+.svg [data-c="listening"],
+.key[data-c="listening"] {
+  --c: var(--c-listening);
+}
+
+.svg [data-c="writing"],
+.key[data-c="writing"] {
+  --c: var(--c-writing);
+}
+
+.series,
+.key {
+  fill: var(--c);
+}
+
+.line {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: var(--chart-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.point {
+  cursor: pointer;
+  outline: none;
+  stroke: var(--ink);
+  stroke-width: var(--border-thin);
+}
+
+.point text {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: var(--d-3);
+  stroke-linejoin: round;
+}
+
+.hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.point:focus-visible .hit,
+.point:hover .hit {
+  fill: color-mix(in srgb, var(--brand) 14%, transparent);
+  stroke: var(--brand-ink);
+  stroke-width: var(--border);
+}
+
+.range {
+  stroke: var(--c);
+  stroke-width: var(--chart-range);
+  stroke-linecap: round;
+}
+
+.togo {
+  opacity: 0.9;
+  stroke: var(--c);
+  stroke-width: var(--border-thick);
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.start {
+  fill: var(--surface);
+  stroke: var(--c);
+  stroke-width: var(--border-thick);
+}
+
+/* bars: rounded tops, an ink outline, growing up one after another */
+.bar {
+  stroke: none;
+}
+
+.bar rect {
+  stroke: var(--ink);
+  stroke-width: var(--border-thin);
+}
+
+.bar:focus-visible rect,
+.bar:hover rect {
+  stroke: var(--brand-ink);
+  stroke-width: var(--border-thick);
+}
+
+.moduleBar {
+  fill: var(--brand);
+}
+
+.expressBar {
+  fill: url(#express-hatch);
+}
+
+.hatchGround {
+  fill: var(--brand-soft);
+}
+
+.hatchLine {
+  fill: var(--brand);
+}
+
+.scoreBar {
+  fill: var(--c);
+}
+
+.bar .noScore {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: var(--border);
+  stroke-dasharray: 4 3;
+}
+
+/* a point's words, on hover, press and focus */
+.tip {
+  position: absolute;
+  z-index: 5;
+  max-width: min(var(--tip-max), 90%);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 var(--fs-xs) / 1.35 var(--body);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  box-shadow: 0 var(--d-2) 0 var(--glow);
+}
+
+/* the table view */
+.tableBox {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 18.75rem;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-thin) solid var(--line);
+  text-align: left;
+}
+
+.table thead th {
+  background: var(--sunk);
+}
+
+.tbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: var(--target);
+  min-height: var(--target);
+  margin-bottom: var(--sp-1);
+  padding: 0 var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 var(--fs-sm) / 1 var(--body);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+}
+
+.tbtn svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.tbtn:active {
+  box-shadow: 0 var(--hair) 0 var(--edge);
+  transform: translateY(var(--d-1));
+}
+
+.tbtn[aria-pressed="true"] {
+  border-color: var(--brand-edge);
+  background: var(--brand-soft);
+  box-shadow: 0 var(--hair) 0 var(--brand-edge);
+  transform: translateY(var(--d-1));
+}
+
+.tbtn:focus-visible,
+.link:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}
+
+/* nothing to show for these filters */
+.none {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border: var(--border) dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--brand-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: var(--d-1);
+}
+
+/* Question Types and Criteria as meters */
+.meters {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meterRow,
+.critRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: var(--sp-1);
+  padding: var(--sp-half) var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--m-soft);
+  color: var(--m-ink);
+  font-size: var(--fs-2xs);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.meter,
+.nine {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  height: var(--meter-h);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+}
+
+.nine {
+  height: var(--nine-h);
+}
+
+.meter i,
+.nine i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-right: var(--border) solid var(--m-edge);
+  border-radius: var(--r-xs);
+  background: var(--m);
+}
+
+.critRow b {
+  font: 600 var(--fs-lg) / 1.2 var(--display);
+}
+
+.bandn {
+  font: 700 var(--fs-4xl) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1000px) {
+  .card[data-span] {
+    grid-column: 1 / -1;
+  }
+}

@@ -93,6 +93,11 @@ export function nepalDaysBetween(from: Date, to: Date): number {
   return Math.round((day(to) - day(from)) / DAY_MS);
 }
 
+/** The day and the short month in Nepal time: "29 Nov" (a chart's dates). */
+export function shortDayWords(at: Date): string {
+  return DAY_MONTH.format(at);
+}
+
 /** The day in Nepal time in words: "12 Nov 2026". */
 export function dateWords(at: Date): string {
   return DAY_MONTH_YEAR.format(at);

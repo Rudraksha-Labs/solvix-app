@@ -67,6 +67,10 @@
   --gold-ink: #6a4600;
 
   --nav-active: #7a1f2e;
+  /* a chart's Module colours (2.7): the edge colour in light, the full colour in dark */
+  --c-reading: var(--reading-edge);
+  --c-listening: var(--listening-edge);
+  --c-writing: var(--writing-edge);
   --glow: rgb(0 0 0 / 0.18);
   --glow-strong: rgb(0 0 0 / 0.3);
   /* the light under the pointer on a lit piece (10.2 `.lit`) */
@@ -119,6 +123,9 @@
   --gold-soft: #3b2f15;
   --gold-ink: #f0c968;
   --nav-active: #e0808f;
+  --c-reading: var(--reading);
+  --c-listening: var(--listening);
+  --c-writing: var(--writing);
   --glow: rgb(0 0 0 / 0.4);
   --glow-strong: rgb(0 0 0 / 0.5);
   --lit: rgb(255 255 255 / 0.12);
@@ -170,6 +177,9 @@
     --gold-soft: #3b2f15;
     --gold-ink: #f0c968;
     --nav-active: #e0808f;
+    --c-reading: var(--reading);
+    --c-listening: var(--listening);
+    --c-writing: var(--writing);
     --glow: rgb(0 0 0 / 0.4);
     --glow-strong: rgb(0 0 0 / 0.5);
     --lit: rgb(255 255 255 / 0.12);
@@ -391,6 +401,18 @@
   --track-h: 1rem;
   --video-w: 15rem;
   --bars-h: 1.125rem;
+  /* Progress (10.21 charts, 10.20 `.pfilters`, the Goal's stones; ticket 36): chart text, lines
+     and the range bar, a legend swatch, the tooltip's width, a stone, a filter select */
+  --chart-t1: 0.78125rem;
+  --chart-t2: 0.71875rem;
+  --chart-line: 3.5px;
+  --chart-range: 9px;
+  --chart-key: 0.875rem;
+  --chart-key-wide: 1.375rem;
+  --tip-max: 16.25rem;
+  --stone-max: 2.875rem;
+  --stone-label: 0.6875rem;
+  --pf-select-min: 9.375rem;
   /* room under a page for the phone's bottom bar (12.2, a large clearance) */
   --bottom-room: 6.875rem;
   --toast-max: 35rem;
@@ -428,6 +450,10 @@
   --stagger-meter: 110ms;
   --delay-meter: 0.6s;
   --dur-confetti: 1.6s;
+  /* the Progress charts (10.21): a line draws in, bars grow up one after another */
+  --delay-draw: 0.2s;
+  --stagger-bar: 60ms;
+  --delay-bar: 150ms;
 
   /* shadcn's names, pointed at Solvix's tokens */
   --background: var(--paper);
@@ -836,6 +862,20 @@
   transform-origin: left;
   animation: grow var(--dur-meter) var(--ease) backwards;
   animation-delay: calc(var(--i, 0) * var(--stagger-meter) + var(--delay-meter));
+}
+
+/* The Progress charts (10.21): a line draws in once (its path has pathLength 1); bars grow up
+   one after another. Complete at once with less motion. */
+.draw-in {
+  stroke-dasharray: 1;
+  animation: drawln var(--dur-long) var(--ease) var(--delay-draw) backwards;
+}
+
+.grow-up {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: growy var(--dur-reveal) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger-bar) + var(--delay-bar));
 }
 
 .ring-out {

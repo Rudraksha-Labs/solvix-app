@@ -26,7 +26,8 @@ export function Stamp({
 }: Readonly<{
   value: ReactNode;
   label: string;
-  module: Module;
+  /** A Module's colours, or the brand's for a figure of no one Module (the overall estimate). */
+  module: Module | "brand";
   small?: boolean;
   look?: Look;
 }>): ReactNode {
