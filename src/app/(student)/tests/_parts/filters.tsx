@@ -12,22 +12,23 @@ import { TESTS } from "./words";
 /**
  * The Module filters (design system 10.20; story 60; decision 121): All, then each Module with
  * its glyph. Each is a link, so the chosen filter is part of the page's address: Home's Module
- * tiles open it, and going back keeps it.
+ * tiles open it, and going back keeps it. The Results page uses the same filters (story 139).
  */
 
-export function filterHref(filter: Filter): string {
-  return filter === "all" ? "/tests" : `/tests?module=${filter}`;
+export function filterHref(filter: Filter, base = "/tests"): string {
+  return filter === "all" ? base : `${base}?module=${filter}`;
 }
 
 function FilterLink({
   filter,
+  base,
   chosen,
   children,
-}: Readonly<{ filter: Filter; chosen: boolean; children: ReactNode }>): ReactNode {
+}: Readonly<{ filter: Filter; base: string; chosen: boolean; children: ReactNode }>): ReactNode {
   return (
     <Link
       className={styles["fbtn"]}
-      href={filterHref(filter)}
+      href={filterHref(filter, base)}
       data-m={filter === "all" ? undefined : filter}
       aria-current={chosen ? "page" : undefined}
       scroll={false}
@@ -37,17 +38,21 @@ function FilterLink({
   );
 }
 
-export function ModuleFilters({ filter }: Readonly<{ filter: Filter }>): ReactNode {
+export function ModuleFilters({
+  filter,
+  base = "/tests",
+  label = TESTS.filters,
+}: Readonly<{ filter: Filter; base?: string; label?: string }>): ReactNode {
   return (
-    <nav className={styles["filters"]} aria-label={TESTS.filters}>
-      <FilterLink filter="all" chosen={filter === "all"}>
+    <nav className={styles["filters"]} aria-label={label}>
+      <FilterLink filter="all" base={base} chosen={filter === "all"}>
         <span className={styles["fglyph"]}>
           <MarkShapes />
         </span>
         {TESTS.all}
       </FilterLink>
       {PAGE_MODULES.map((module) => (
-        <FilterLink key={module} filter={module} chosen={filter === module}>
+        <FilterLink key={module} filter={module} base={base} chosen={filter === module}>
           <span className={styles["fglyph"]}>
             <ModuleGlyph module={module} />
           </span>

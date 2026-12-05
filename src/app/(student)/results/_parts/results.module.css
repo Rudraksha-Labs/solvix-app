@@ -1,0 +1,169 @@
+/* The Results page (ticket 34; design system 10.6, 10.11, 10.20 and section 8 "Results list";
+   prototype: Results). The filters and the count line, then the two boxes: stacked on a phone,
+   side by side from 1000 px (decision 131). Each Result is a row (mark, text, figure), a
+   pressable piece. The boxes and filters are the Tests page's own (tests.module.css). */
+.body {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.count {
+  margin-top: calc(-1 * var(--sp-2));
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.list {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 10.6 Row: a piece laid out as mark, text, end. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--target);
+  margin-bottom: var(--d-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-3) 0 var(--edge);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-quick) var(--ease),
+    box-shadow var(--dur-quick) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    box-shadow: 0 var(--d-4) 0 var(--edge);
+    transform: translateY(calc(-1 * var(--hair)));
+  }
+}
+
+.row:active {
+  box-shadow: 0 var(--hair) 0 var(--edge);
+  transform: translateY(var(--d-2));
+  transition-duration: var(--dur-press);
+}
+
+.text {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font: 700 var(--fs-lg) / var(--lh-tight) var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+/* 10.11: the score chip on a Results row. */
+.score {
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  font: 700 var(--fs-lg) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stampWrap {
+  display: inline-grid;
+  padding: var(--sp-1);
+}
+
+/* "Newer", "Page 1 of 2", "Older" under a box. */
+.pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pager a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--target);
+  color: var(--brand-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pager a:last-child {
+  justify-self: end;
+}
+
+.pager a:focus-visible {
+  text-decoration: underline;
+}
+
+.pager svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.pageof {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* No Results at all: an invitation to a first test. */
+.none {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-8) var(--sp-4);
+  border: var(--border) dashed var(--line);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+
+.none p {
+  max-width: 44ch;
+  color: var(--ink-2);
+}
+
+.shapes {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 380px) {
+  .row {
+    padding: var(--sp-3);
+    gap: var(--sp-2);
+  }
+}
+
+@media (min-width: 1000px) {
+  .boxes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

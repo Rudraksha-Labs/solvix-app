@@ -65,16 +65,11 @@ function submittedOf(
   };
 }
 
-/** The Student's submitted Attempts, newest first. */
-export async function finishedAttempts(
+/** Submitted Attempts from their rows, in the rows' order, read in a few queries. */
+export async function submittedFrom(
   db: Executor,
-  studentId: string,
+  rows: readonly AttemptRow[],
 ): Promise<readonly SubmittedAttempt[]> {
-  const rows = await db
-    .select()
-    .from(attempts)
-    .where(and(eq(attempts.studentId, studentId), isNotNull(attempts.submittedAt)))
-    .orderBy(desc(attempts.submittedAt), desc(attempts.startedAt));
   const [answers, versions] = await Promise.all([
     answersByAttempt(
       db,
@@ -86,4 +81,17 @@ export async function finishedAttempts(
     const test = versions.get(row.versionId);
     return test === undefined ? [] : [submittedOf(row, test, answers.get(row.id) ?? {})];
   });
+}
+
+/** The Student's submitted Attempts, newest first. */
+export async function finishedAttempts(
+  db: Executor,
+  studentId: string,
+): Promise<readonly SubmittedAttempt[]> {
+  const rows = await db
+    .select()
+    .from(attempts)
+    .where(and(eq(attempts.studentId, studentId), isNotNull(attempts.submittedAt)))
+    .orderBy(desc(attempts.submittedAt), desc(attempts.startedAt));
+  return submittedFrom(db, rows);
 }

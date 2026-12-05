@@ -11,7 +11,8 @@
  * job; and the submitted Attempt as its Result is built from (ticket 23: the version, the answers,
  * the entitlement copy and the band table copied at the start). Ticket 24: every submitted Attempt
  * of one Student (`finishedAttempts`), and which Modules can be taken (`takeableModule`).
- * Ticket 25: Listening. Its timer starts with "Start the recording" (`startRecording`), the place
+ * Ticket 34: one page of a Student's submitted Attempts of one kind and Module, newest first, with
+ * how many there are (`finishedAttemptsPage`). Ticket 25: Listening. Its timer starts with "Start the recording" (`startRecording`), the place
  * in the recording only moves forward (`reportRecording`), the last part's end brings the
  * checking time, and a recording that never started can cancel the Attempt (`cancelAttempt`).
  * Ticket 27: Writing. Its tasks reach the browser without their Model Answers, each task's
@@ -29,6 +30,8 @@ export { finishedAttempt } from "./finished";
 export type { FinishedAttempt } from "./finished";
 export { finishedAttempts } from "./finished-all";
 export type { SubmittedAttempt } from "./finished-all";
+export { finishedAttemptsPage } from "./finished-page";
+export type { FinishedPage, FinishedPageInput } from "./finished-page";
 export { cancelAttempt, reportRecording, SOUND_CHECK_MS, startRecording } from "./listening";
 export type {
   CancelResult,

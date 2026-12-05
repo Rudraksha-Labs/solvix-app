@@ -10,7 +10,9 @@
  * Listening Attempt, by the spec's table "What a Result shows, by Tier and kind". Ticket 24: for
  * each Test a Student has taken, how often and the last and best figure (`takenTests`), and the
  * Test to offer next (`nextTest`, pure). Ticket 27: the Result of a Writing Attempt, the Student's
- * text beside the Model Answer for each task, the same on every Tier (`WritingResult`).
+ * text beside the Model Answer for each task, the same on every Tier (`WritingResult`). Ticket 34:
+ * the Results page's lists, one Test Kind and optionally one Module at a time, newest first, a
+ * page at a time, each row with the figure its Result shows (`resultsPage`).
  *
  * Its tables, when it has some, live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`). It has none yet: a Result is built from the Attempt.
@@ -26,5 +28,7 @@ export {
   takenTests,
 } from "./taken";
 export type { Figure, LatestBands, ScoredResult, Taken } from "./taken";
+export { RESULTS_PER_PAGE, resultsPage } from "./list";
+export type { ListFigure, ResultRow, ResultsPage, ResultsPageInput } from "./list";
 export { PREVIEW_ATTEMPT, previewResult } from "./preview";
 export type { PreviewInput } from "./preview";
