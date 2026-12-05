@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ModuleGlyph } from "@/components/brand/module-glyph";
 import { ComingSoon } from "@/components/ui/coming-soon";
 import { bandText } from "@/lib/forms/band-tables";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 
 import { MODULE_NAMES } from "../tests/_words/test-words";
 import styles from "./home.module.css";
@@ -76,7 +76,7 @@ function Tile({ tile, index }: Readonly<{ tile: TileView; index: number }>): Rea
     <Link
       href={`/tests?module=${tile.module}`}
       className={`${styles["mod"] ?? ""} enter`}
-      style={staggerStyle(index)}
+      {...stagger(index)}
       data-m={tile.module}
       data-lit=""
       aria-label={`${name}: open its Tests`}
@@ -107,7 +107,7 @@ export function ModuleTiles({
         ))}
         <div
           className={`${styles["mod"] ?? ""} enter`}
-          style={staggerStyle(first + tiles.length)}
+          {...stagger(first + tiles.length)}
           data-m="speaking"
           data-soon=""
         >

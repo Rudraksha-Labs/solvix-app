@@ -103,6 +103,19 @@ describe("Report a problem (story 166)", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("says to wait when the screenshot is one upload too many, sending nothing (ticket 44)", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(Response.json({ error: { code: "rate_limited" } }, { status: 429 })),
+    );
+    const send = report({ subject: "test" });
+    write("The timer jumped ahead by two minutes.");
+    const shot = new File([new Uint8Array(8)], "shot.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText(/Attach a screenshot/), { target: { files: [shot] } });
+    press("Send");
+    expect(await screen.findByText(/several pictures in a short time/)).toBeInTheDocument();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("lists the Result's questions and sends the chosen one with the page, Attempt and device", async () => {
     window.history.replaceState(null, "", "/results/a1");
     const send = report({

@@ -12,7 +12,7 @@ import {
   type WritingResult,
 } from "@/modules/results";
 
-import { currentUser } from "../../../_server/accounts";
+import { requireStudent } from "../../../_server/student";
 import { HelpSpot } from "../../_help/help-context";
 import { RetakeComparison, RetakeOffer } from "./_parts/retake";
 import { ResultView } from "./_parts/result-view";
@@ -21,7 +21,7 @@ import { WritingResultView } from "./_parts/writing-result";
 
 export const metadata: Metadata = { title: "Your Result · Solvix" };
 
-type Student = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
+type Student = Awaited<ReturnType<typeof requireStudent>>;
 
 /** Whether the Student may start this Test now: confirmed, allowed, and no test running. */
 async function mayRetake(student: Student, testId: string, at: Date): Promise<boolean> {
@@ -56,8 +56,7 @@ async function retakeOf(student: Student, result: { attemptId: string; testId: s
 export default async function ResultPage({
   params,
 }: Readonly<{ params: Promise<{ attemptId: string }> }>): Promise<ReactNode> {
-  const user = await currentUser();
-  if (user === null) notFound();
+  const user = await requireStudent();
   const { attemptId } = await params;
   const result = await attemptResult(getDatabase(), { studentId: user.id, attemptId });
   if (result === null) notFound();

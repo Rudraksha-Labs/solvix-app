@@ -55,6 +55,7 @@ export type {
   StartTrialByHandInput,
   StartTrialByHandResult,
 } from "./admin-trials";
+export { PREMIUM_LIMITS } from "./limits";
 export { premiumCover } from "./cover";
 export type { PremiumCover } from "./cover";
 export {

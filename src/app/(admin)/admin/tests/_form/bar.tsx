@@ -8,6 +8,7 @@ import { ModuleChip } from "@/components/brand/module-chip";
 import { Button } from "@/components/form/button";
 import { workCount } from "@/lib/test-form";
 import type { TestState } from "@/modules/question-bank";
+import { Fill } from "@/components/ui/fill";
 
 import { KIND_WORDS, MODULE_WORDS } from "../_parts/words";
 import { useForm } from "./form-context";
@@ -71,7 +72,7 @@ function Count(): ReactNode {
       <b>{count.words}</b>
       {count.share === null ? null : (
         <span className={styles["meter"]} role="img" aria-label={count.words}>
-          <i style={{ "--w": `${String(Math.round(count.share * 100))}%` }} />
+          <Fill share={count.share} />
         </span>
       )}
     </span>

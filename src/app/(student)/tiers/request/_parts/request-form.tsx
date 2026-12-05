@@ -11,7 +11,7 @@ import { REQUEST_NOTE_MAX } from "@/lib/forms/premium";
 
 import type { PaidChoice, TierChoice, UpgradeShown } from "../../_parts/request-view";
 import { Choices, ProofField, Rejected, UpgradeBox } from "./fields";
-import { proofProblem, sendProof } from "./proof";
+import { proofProblem, sendProof, slowDownWords } from "./proof";
 import styles from "./request.module.css";
 import { Ticket } from "./ticket";
 
@@ -27,7 +27,8 @@ export type SendOutcome =
   | {
       readonly ok: false;
       readonly reason: "invalid" | "no-proof" | "not-offered" | "already-waiting";
-    };
+    }
+  | { readonly ok: false; readonly reason: "slow-down"; readonly retryAfterSeconds: number };
 
 export type SendAction = (input: {
   readonly choice: PaidChoice | "upgrade";
@@ -55,7 +56,9 @@ type Problems = { readonly file?: string; readonly form?: string };
 
 function outcomeProblem(result: ActionResult<SendOutcome>): string | null {
   if (!result.ok) return result.error.message;
-  return result.data.ok ? null : REFUSALS[result.data.reason];
+  if (result.data.ok) return null;
+  if (result.data.reason === "slow-down") return slowDownWords(result.data.retryAfterSeconds);
+  return REFUSALS[result.data.reason];
 }
 
 type Entry = {

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { ComingSoon } from "@/components/ui/coming-soon";
 import { MOCK_KIND_WORDS, type MockKind } from "@/lib/forms/settings";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 
 import styles from "./allowance-panel.module.css";
 
@@ -41,7 +41,7 @@ function Coins({ line }: Readonly<{ line: AllowanceLineShown }>): ReactNode {
         key={index}
         data-coin={used ? "used" : "left"}
         className={used ? styles["coin"] : `${styles["coin"] ?? ""} coin-in`}
-        style={staggerStyle(index)}
+        {...stagger(index)}
       />
     );
   });

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ComingSoon } from "@/components/ui/coming-soon";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 
 import styles from "./later-page.module.css";
 
@@ -16,7 +16,7 @@ export function LaterPage({ title, line }: Readonly<{ title: string; line: strin
         <h1 id="page-title">{title}</h1>
         <ComingSoon />
       </div>
-      <p className={`${styles["line"] ?? ""} enter`} style={staggerStyle(1)}>
+      <p className={`${styles["line"] ?? ""} enter`} {...stagger(1)}>
         {line}
       </p>
     </section>

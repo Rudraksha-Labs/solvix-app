@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { isUniqueViolation, type Database, type Executor } from "@/lib/db";
+import { checkTries, type RateLimiter } from "@/lib/rate-limit";
 import {
   cancelRequestEntry,
   premiumRequestEntry,
@@ -24,6 +25,7 @@ import {
 } from "@/modules/files";
 import { notify } from "@/modules/notifications";
 
+import { PREMIUM_LIMITS } from "./limits";
 import type { PaidRank } from "./standing";
 import { premiumRequests } from "./tables";
 
@@ -57,6 +59,8 @@ export type PremiumRequestMail = {
 
 export type SendRequestDeps = {
   readonly db: Database;
+  /** Counts the tries, so a Student cannot flood the Admins with requests (PREMIUM_LIMITS). */
+  readonly limiter: RateLimiter;
   /** Entitlements' terms for this choice now, or null when it is not offered. */
   readonly terms: (
     studentId: string,
@@ -74,7 +78,8 @@ export type SendRequestResult =
   | {
       readonly ok: false;
       readonly reason: "invalid" | "no-proof" | "not-offered" | "already-waiting";
-    };
+    }
+  | { readonly ok: false; readonly reason: "slow-down"; readonly retryAfterSeconds: number };
 
 export type StudentRequest = {
   readonly id: string;
@@ -166,18 +171,36 @@ async function tellAdmins(deps: SendRequestDeps, terms: RequestTerms, correlatio
     await deps.sendMail({ to, message: { template: "premium-request", data } }, correlationId);
 }
 
-/** Send a Premium Request (stories 155 to 157): at most one waits; the Admins are emailed. */
+type SlowDown = Extract<SendRequestResult, { reason: "slow-down" }>;
+
+/** Count this try (PREMIUM_LIMITS): a refusal when it is one too many, otherwise null. */
+async function slowedDown(
+  limiter: RateLimiter,
+  input: { readonly studentId: string; readonly address: string },
+): Promise<SlowDown | null> {
+  const trier = { address: input.address, account: input.studentId };
+  const tries = await checkTries(limiter, PREMIUM_LIMITS.sendRequest, trier);
+  return tries.allowed ? null : { ok: false, reason: "slow-down", ...tries };
+}
+
+/**
+ * Send a Premium Request (stories 155 to 157): at most one waits; the Admins are emailed. Every
+ * try counts towards PREMIUM_LIMITS, by the Student and by their network address.
+ */
 export async function sendPremiumRequest(
   deps: SendRequestDeps,
   input: {
     readonly studentId: string;
     readonly entry: unknown;
+    readonly address: string;
     readonly at: Date;
     readonly correlationId: string;
   },
 ): Promise<SendRequestResult> {
   const entry = premiumRequestEntry.safeParse(input.entry);
   if (!entry.success || !idSchema.safeParse(input.studentId).success) return INVALID;
+  const slowDown = await slowedDown(deps.limiter, input);
+  if (slowDown !== null) return slowDown;
   const asked = { ...entry.data, studentId: input.studentId, at: input.at };
   if (!(await usableProof(deps.db, asked.studentId, asked.proofId)))
     return { ok: false, reason: "no-proof" };

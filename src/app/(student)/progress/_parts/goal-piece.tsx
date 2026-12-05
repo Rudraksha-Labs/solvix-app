@@ -5,6 +5,7 @@ import { Stamp } from "@/components/brand/stamp";
 import { LockNote } from "@/components/ui/wrapped-piece";
 import { bandText } from "@/lib/forms/band-tables";
 import { goalShown } from "@/lib/forms/student-settings";
+import { stagger } from "@/lib/motion";
 import type { GoalShown, Overall } from "@/modules/progress";
 
 import { GoalChange } from "./goal-change";
@@ -37,7 +38,7 @@ function Stones({
           key={band}
           data-look={stoneLook(band, now, target)}
           data-goal={band === target ? "" : undefined}
-          style={{ "--i": String(index) }}
+          {...stagger(index)}
         >
           {band === now ? <span className={styles["pin"]}>You</span> : null}
           {band === target ? (

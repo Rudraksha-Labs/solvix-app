@@ -12,7 +12,14 @@ export const PROOF_WORDS = {
   tooLarge: "This file is over 5 MB. Attach a smaller picture or PDF.",
   wrongType: "Attach a picture (PNG, JPG or WebP) or a PDF of your payment.",
   failed: "The file could not be sent. Check your connection and try again.",
+  slowDown: "You have sent several files in a short time. Wait a while, then try again.",
 } as const;
+
+/** A request sent one time too many in a short time (ticket 44; PREMIUM_LIMITS). */
+export function slowDownWords(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return `You have sent several requests in a short time. Try again in ${String(minutes)} minute${minutes === 1 ? "" : "s"}.`;
+}
 
 const TYPES = new Set(FILE_RULES.proof.formats.map((format) => format.contentType));
 
@@ -46,6 +53,7 @@ export async function sendProof(file: File): Promise<Sent> {
       body: file,
     });
     if (response.status === 413) return { ok: false, problem: PROOF_WORDS.tooLarge };
+    if (response.status === 429) return { ok: false, problem: PROOF_WORDS.slowDown };
     return answerOf(await response.json());
   } catch {
     return { ok: false, problem: PROOF_WORDS.failed };

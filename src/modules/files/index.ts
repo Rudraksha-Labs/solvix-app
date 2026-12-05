@@ -19,6 +19,7 @@
  * (`solvix/module-boundaries`).
  */
 export { finishUpload, requestUpload, storeStream } from "./files";
+export { UPLOAD_LIMITS } from "./limits";
 export type { RequestUploadResult, StoreRefusal, StoreResult, UploadAddress } from "./files";
 export {
   attachFile,

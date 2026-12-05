@@ -1,3 +1,4 @@
+import { createRateLimiter, memoryRateLimitStore } from "@/lib/rate-limit";
 import { randomUUID } from "node:crypto";
 
 import { sql } from "drizzle-orm";
@@ -53,6 +54,7 @@ beforeEach(() => {
 function deps(): SendRequestDeps {
   return {
     db: database().db,
+    limiter: createRateLimiter(memoryRateLimitStore()),
     terms: () => Promise.resolve(offered),
     adminEmails: () => Promise.resolve(["a1@solvix.test", "a2@solvix.test"]),
     sendMail: (request, correlationId) => {
@@ -77,6 +79,7 @@ async function send(studentId: string, entry: Record<string, unknown> = {}) {
   return sendPremiumRequest(deps(), {
     studentId,
     entry: { choice: "2", proofId, note: "", ...entry },
+    address: "203.0.113.9",
     at: NOW,
     correlationId: "corr-1",
   });
@@ -138,6 +141,7 @@ describe("sending a Premium Request (stories 155 to 157)", () => {
     await sendPremiumRequest(deps(), {
       studentId,
       entry: { choice: "2", proofId, note: "" },
+      address: "203.0.113.9",
       at: NOW,
       correlationId: "corr-1",
     });
@@ -156,7 +160,13 @@ describe("sending a Premium Request (stories 155 to 157)", () => {
           return Promise.resolve(offered);
         },
       },
-      { studentId, entry: { choice: "upgrade", proofId, note: "" }, at: NOW, correlationId: "c" },
+      {
+        studentId,
+        entry: { choice: "upgrade", proofId, note: "" },
+        address: "203.0.113.9",
+        at: NOW,
+        correlationId: "c",
+      },
     );
     expect(asked).toEqual([{ who: studentId, choice: "upgrade", at: NOW }]);
   });
@@ -219,16 +229,36 @@ describe("sending a Premium Request (stories 155 to 157)", () => {
     const refused = await sendPremiumRequest(deps(), {
       studentId: randomUUID(),
       entry: { choice: "2", proofId: othersProof, note: "" },
+      address: "203.0.113.9",
       at: NOW,
       correlationId: "c",
     });
     expect(refused).toEqual({ ok: false, reason: "no-proof" });
   });
 
+  it("slows a Student down after five requests in an hour, so the Admins are not flooded (ticket 44)", async () => {
+    const studentId = randomUUID();
+    const limiter = createRateLimiter(memoryRateLimitStore(), () => NOW);
+    const sendOnce = async () => {
+      const entry = { choice: "2", proofId: await proofOf(studentId), note: "" };
+      const sent = await sendPremiumRequest(
+        { ...deps(), limiter },
+        { studentId, entry, address: "203.0.113.9", at: NOW, correlationId: "c" },
+      );
+      const requestId = sent.ok ? sent.requestId : "";
+      await cancelPremiumRequest(database().db, studentId, { requestId }, NOW);
+      return sent;
+    };
+    for (let sent = 0; sent < 5; sent += 1) expect(await sendOnce()).toMatchObject({ ok: true });
+    const mailsBefore = mails.length;
+    expect(await sendOnce()).toMatchObject({ ok: false, reason: "slow-down" });
+    expect(mails).toHaveLength(mailsBefore);
+  });
+
   it("refuses a proof already used by an earlier request", async () => {
     const studentId = randomUUID();
     const entry = { choice: "2", proofId: await proofOf(studentId), note: "" };
-    const first = { studentId, entry, at: NOW, correlationId: "c" };
+    const first = { studentId, entry, address: "203.0.113.9", at: NOW, correlationId: "c" };
     await sendPremiumRequest(deps(), first);
     const [request] = await studentRequests(database().db, studentId);
     await cancelPremiumRequest(database().db, studentId, { requestId: request?.id }, NOW);
@@ -239,6 +269,7 @@ describe("sending a Premium Request (stories 155 to 157)", () => {
     const sent = await sendPremiumRequest(deps(), {
       studentId: randomUUID(),
       entry: { choice: "1", proofId: randomUUID(), note: "" },
+      address: "203.0.113.9",
       at: NOW,
       correlationId: "c",
     });
@@ -272,6 +303,7 @@ describe("sending a Premium Request (stories 155 to 157)", () => {
     const sent = await sendPremiumRequest(deps(), {
       studentId: "nobody",
       entry: { choice: "1", proofId: randomUUID(), note: "" },
+      address: "203.0.113.9",
       at: NOW,
       correlationId: "c",
     });
@@ -338,6 +370,7 @@ describe("a Student's requests (story 157)", () => {
     const later = await sendPremiumRequest(deps(), {
       studentId,
       entry: { choice: "1", proofId: await proofOf(studentId), note: "" },
+      address: "203.0.113.9",
       at: days(1),
       correlationId: "c",
     });

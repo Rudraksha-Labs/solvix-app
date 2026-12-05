@@ -11,6 +11,11 @@ import { useLayoutEffect, useState, type CSSProperties } from "react";
 type Marker = readonly [attach: (list: HTMLElement | null) => void, style: CSSProperties];
 
 const HIDDEN: CSSProperties = { opacity: 0, transition: "none" };
+/**
+ * Before the page runs the marker has no style of its own (hidden by its CSS): the Content
+ * Security Policy refuses a `style` attribute written by the server.
+ */
+const UNPLACED: CSSProperties = {};
 
 function placeOf(list: HTMLElement | null, still: boolean): CSSProperties {
   const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -26,13 +31,13 @@ function placeOf(list: HTMLElement | null, still: boolean): CSSProperties {
 
 export function useMarker(currentId: string | undefined): Marker {
   const [list, setList] = useState<HTMLElement | null>(null);
-  const [style, setStyle] = useState<CSSProperties>(HIDDEN);
+  const [style, setStyle] = useState<CSSProperties>(UNPLACED);
   useLayoutEffect(() => {
     const placeStill = (): void => {
       setStyle(placeOf(list, true));
     };
     const place = (): void => {
-      setStyle((before) => placeOf(list, before.opacity === 0));
+      setStyle((before) => placeOf(list, before.opacity !== 1));
     };
     place();
     window.addEventListener("resize", placeStill);

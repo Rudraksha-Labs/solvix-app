@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { currentUser } from "../../_server/accounts";
+import { requireStudent } from "../../_server/student";
 import { trialEndSeen } from "../_trial/actions";
 import { TrialEnded } from "../_trial/trial-ended";
 import { tiersFor } from "./_parts/load";
@@ -17,8 +16,7 @@ export const metadata: Metadata = { title: "Tiers · Solvix" };
  * request as one line; and once, the line saying a Trial ended. All decided on the server.
  */
 export default async function TiersPage(): Promise<ReactNode> {
-  const user = await currentUser();
-  if (user === null) notFound();
+  const user = await requireStudent();
   const { shown, trialEnded } = await tiersFor(user.id, new Date());
   const ended =
     trialEnded === null ? null : <TrialEnded line={trialEnded} seen={trialEndSeen} onTiers />;

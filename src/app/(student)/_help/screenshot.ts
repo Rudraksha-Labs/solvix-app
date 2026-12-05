@@ -11,6 +11,8 @@ export const SCREENSHOT_WORDS = {
   tooLarge: "This picture is over 5 MB. Attach a smaller one.",
   wrongType: "Attach a picture: PNG, JPG or WebP.",
   failed: "The picture could not be sent. Check your connection and try again.",
+  slowDown:
+    "You have sent several pictures in a short time. Send the report without one, or try again later.",
 } as const;
 
 const TYPES = new Set(FILE_RULES.screenshot.formats.map((format) => format.contentType));
@@ -46,6 +48,7 @@ export async function sendScreenshot(file: File): Promise<SentScreenshot> {
       body: file,
     });
     if (response.status === 413) return { ok: false, problem: SCREENSHOT_WORDS.tooLarge };
+    if (response.status === 429) return { ok: false, problem: SCREENSHOT_WORDS.slowDown };
     return answerOf(await response.json());
   } catch {
     return { ok: false, problem: SCREENSHOT_WORDS.failed };

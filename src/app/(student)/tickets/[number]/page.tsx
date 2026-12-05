@@ -6,7 +6,7 @@ import { getDatabase } from "@/lib/db";
 import { ticketNumberParam } from "@/lib/forms/support";
 import { readTicket } from "@/modules/support";
 
-import { currentUser } from "../../../_server/accounts";
+import { requireStudent } from "../../../_server/student";
 import { markMyTicketFixed, reopenMyTicket, replyToMyTicket } from "../actions";
 import { TicketView } from "../_parts/ticket-view";
 import { ticketShown } from "../_parts/words";
@@ -23,9 +23,9 @@ const ACTS = { reply: replyToMyTicket, fixed: markMyTicketFixed, reopen: reopenM
 export default async function TicketPage({
   params,
 }: Readonly<{ params: Promise<{ number: string }> }>): Promise<ReactNode> {
-  const user = await currentUser();
+  const user = await requireStudent();
   const number = ticketNumberParam.safeParse((await params).number);
-  if (user === null || !number.success) notFound();
+  if (!number.success) notFound();
   const now = new Date();
   const ticket = await readTicket(getDatabase(), user.id, number.data, now);
   if (ticket === null) notFound();

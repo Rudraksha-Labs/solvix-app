@@ -227,6 +227,28 @@ describe("the Premium Request form (stories 155 and 156)", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
+  it("says how long to wait after too many requests, and after too many files (ticket 44)", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(Response.json({ kept: true, proofId: PROOF_ID })));
+    showForm(form, () =>
+      Promise.resolve(ok({ ok: false, reason: "slow-down", retryAfterSeconds: 1500 })),
+    );
+    attach(pdf());
+    fireEvent.click(screen.getByRole("button", { name: "Send the request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You have sent several requests in a short time. Try again in 25 minutes.",
+    );
+  });
+
+  it("says to wait when the file is one upload too many", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(Response.json({ error: { code: "rate_limited" } }, { status: 429 })),
+    );
+    showForm(form, () => Promise.resolve(ok({ ok: true, requestId: "r" })));
+    attach(pdf());
+    fireEvent.click(screen.getByRole("button", { name: "Send the request" }));
+    expect(await screen.findByText(/several files in a short time/)).toBeVisible();
+  });
+
   it("says the upload's own problem under the file", async () => {
     vi.stubGlobal("fetch", () =>
       Promise.resolve(

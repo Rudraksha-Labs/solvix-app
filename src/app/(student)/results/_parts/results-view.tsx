@@ -6,7 +6,7 @@ import { ModuleGlyph } from "@/components/brand/module-glyph";
 import { Stamp } from "@/components/brand/stamp";
 import { ButtonLink } from "@/components/form/button";
 import { bandText } from "@/lib/forms/band-tables";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 import type { TestKind } from "@/lib/test-format";
 import type { ListFigure, ResultRow, ResultsPage } from "@/modules/results";
 
@@ -52,7 +52,7 @@ function Row({
   index,
 }: Readonly<{ row: ResultRow; now: Date; index: number }>): ReactNode {
   return (
-    <li className="enter" style={staggerStyle(index)}>
+    <li className="enter" {...stagger(index)}>
       <Link className={styles["row"]} data-m={row.module} href={`/results/${row.attemptId}`}>
         <span className={tests["chip"]} data-m={row.module}>
           <ModuleGlyph module={row.module} />

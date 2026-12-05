@@ -42,7 +42,19 @@ export function rippleAllowed(from: HTMLElement | null): boolean {
 /** At most about eight items are staggered; the rest come with the last (11.1). */
 const MOST_STAGGERED = 8;
 
-/** The style that places an item in a staggered entrance: `--i` times `--stagger`. */
+/**
+ * The style that places an item in a staggered entrance: `--i` times `--stagger`. Only for
+ * setting on an element from the browser (`element.style.setProperty`); the Content Security
+ * Policy refuses a `style` attribute written by the server, so pages use `stagger`.
+ */
 export function staggerStyle(index: number): { readonly "--i": string } {
   return { "--i": String(Math.min(index, MOST_STAGGERED)) };
+}
+
+/**
+ * The attribute that places an item in a staggered entrance. globals.css turns `data-i` into
+ * `--i`, so no `style` attribute is needed (the Content Security Policy refuses one).
+ */
+export function stagger(index: number): { readonly "data-i": string } {
+  return { "data-i": staggerStyle(index)["--i"] };
 }

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 import { PROGRESS_MODULES } from "@/lib/forms/progress";
 import type { ScorePoint } from "@/modules/progress";
 
@@ -70,7 +70,7 @@ function Score({ place, point }: Readonly<{ place: Place; point: ScorePoint }>):
     <>
       <rect
         className={`grow-up ${styles["scoreBar"] ?? ""}`}
-        style={staggerStyle(place.index)}
+        {...stagger(place.index)}
         x={px(x)}
         y={px(y(right))}
         width={px(frame.bar)}

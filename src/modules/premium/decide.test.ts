@@ -1,3 +1,4 @@
+import { createRateLimiter, memoryRateLimitStore } from "@/lib/rate-limit";
 import { randomUUID } from "node:crypto";
 
 import { adminActionsAbout } from "@/lib/admin-actions";
@@ -88,6 +89,7 @@ async function asked(
   const sent = await sendPremiumRequest(
     {
       db: database().db,
+      limiter: createRateLimiter(memoryRateLimitStore()),
       terms: () => Promise.resolve({ ...terms, tierName: "Plus" }),
       adminEmails: () => Promise.resolve([]),
       sendMail: () => Promise.resolve(),
@@ -95,6 +97,7 @@ async function asked(
     {
       studentId,
       entry: { choice: "1", proofId: kept.fileId, note: "" },
+      address: "203.0.113.9",
       at: sentAt,
       correlationId: "c",
     },

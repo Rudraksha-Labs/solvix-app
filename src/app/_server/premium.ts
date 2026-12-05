@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getDatabase, type Database } from "@/lib/db";
+import { createRateLimiter, postgresRateLimitStore } from "@/lib/rate-limit";
 import { activeAdminEmails, emailChoicesFrom, studentsByIds } from "@/modules/accounts";
 import { requestTerms, tierNames } from "@/modules/entitlements";
 import type { Uploader } from "@/modules/files";
@@ -30,6 +31,7 @@ export function sendRequestDeps(): SendRequestDeps {
   const db = getDatabase();
   return {
     db,
+    limiter: createRateLimiter(postgresRateLimitStore(db)),
     terms: (studentId, choice, at) => requestTerms(db, studentId, choice, at),
     adminEmails: () => activeAdminEmails(db),
     sendMail: queueMail(db),

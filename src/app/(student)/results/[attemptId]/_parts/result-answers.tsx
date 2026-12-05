@@ -88,7 +88,7 @@ function Row({
     <li
       className={`${styles["row"] ?? ""} tick-in`}
       data-right={question.right}
-      style={{ "--i": staggered(index) }}
+      data-i={staggered(index)}
     >
       <span className={styles["num"]}>
         <span className={styles["hidden"]}>Question </span>

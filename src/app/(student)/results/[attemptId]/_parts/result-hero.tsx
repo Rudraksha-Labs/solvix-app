@@ -53,7 +53,7 @@ function Pips({ result }: Readonly<{ result: ResultShown["result"] }>): ReactNod
             key={question.number}
             className="pip-in"
             data-right={question.right}
-            style={{ "--i": String(index) }}
+            data-i={String(index)}
           >
             <Mark aria-hidden="true" strokeWidth={3.4} />
             <span

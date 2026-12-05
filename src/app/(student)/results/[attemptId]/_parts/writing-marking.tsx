@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, type ReactNode } from "react";
 
 import { Stamp } from "@/components/brand/stamp";
+import { Fill } from "@/components/ui/fill";
 import { WrappedPiece } from "@/components/ui/wrapped-piece";
 import { bandText } from "@/lib/forms/band-tables";
 import type { CommentPoint, CriterionMarking, TaskMarking } from "@/modules/marking";
@@ -81,7 +82,7 @@ function CriterionBox({ criterion }: Readonly<{ criterion: CriterionMarking }>):
           role="img"
           aria-label={`Band ${band} of 9`}
         >
-          <i style={{ "--w": `${String((criterion.band / BANDS) * 100)}%` }} />
+          <Fill share={criterion.band / BANDS} />
         </span>
       </div>
       <ul className={marking["facts"]} aria-label={MARKING.counted}>

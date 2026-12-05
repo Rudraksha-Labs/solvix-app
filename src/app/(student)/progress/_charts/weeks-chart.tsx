@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import type { ProgressKind } from "@/lib/forms/progress";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 import type { WeekCount } from "@/modules/progress";
 
 import { weeksSummary, weekTip, weekTotal } from "../_parts/summaries";
@@ -73,7 +73,7 @@ function Bar({ frame, week, index, kind, pointProps }: Readonly<BarInput>): Reac
         <rect
           key={block.look}
           className={`grow-up ${block.look}`}
-          style={staggerStyle(index)}
+          {...stagger(index)}
           x={px(x)}
           y={px(y(block.to))}
           width={px(frame.bar)}

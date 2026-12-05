@@ -280,7 +280,7 @@
 
 .meter i {
   display: block;
-  width: var(--w);
+  width: 0;
   height: 100%;
   border-right: var(--border) solid var(--m-edge);
   border-radius: var(--r-xs);

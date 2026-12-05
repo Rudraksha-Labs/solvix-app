@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 
 import { ReportAgain } from "./report-again";
 import { StatusBadge } from "./status-badge";
@@ -18,7 +18,7 @@ import { introWords, TICKET_WORDS, type ShownRow } from "./words";
 
 function Row({ row, index }: Readonly<{ row: ShownRow; index: number }>): ReactNode {
   return (
-    <li className="enter" style={staggerStyle(index + 1)}>
+    <li className="enter" {...stagger(index + 1)}>
       <Link
         href={row.href}
         className={styles["row"]}
@@ -44,7 +44,7 @@ function Row({ row, index }: Readonly<{ row: ShownRow; index: number }>): ReactN
 
 function Empty(): ReactNode {
   return (
-    <section className={`${styles["empty"] ?? ""} enter`} style={staggerStyle(1)}>
+    <section className={`${styles["empty"] ?? ""} enter`} {...stagger(1)}>
       <h2>{TICKET_WORDS.emptyTitle}</h2>
       <p>{TICKET_WORDS.emptyText}</p>
     </section>

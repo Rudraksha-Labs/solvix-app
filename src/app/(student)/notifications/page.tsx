@@ -7,10 +7,10 @@ import type { ReactNode } from "react";
 import { parseSearchParams, type RawParams } from "@/lib/entry";
 import { getDatabase } from "@/lib/db";
 import { notificationsSearch, type NotificationFilter } from "@/lib/forms/notifications";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 import { listNotifications, unreadCount } from "@/modules/notifications";
 
-import { currentUser } from "../../_server/accounts";
+import { requireStudent } from "../../_server/student";
 import { MarkAllButton } from "../_components/mark-all-button";
 import { NotificationRow } from "../_components/notification-row";
 import styles from "../_components/notifications.module.css";
@@ -120,7 +120,7 @@ function List({ items }: Readonly<{ items: readonly ShownNotification[] }>): Rea
   return (
     <ol className={styles["list"]} aria-label="Notifications, newest first">
       {items.map((item, index) => (
-        <li key={item.id} className="enter" style={staggerStyle(Math.min(index, STAGGERED))}>
+        <li key={item.id} className="enter" {...stagger(Math.min(index, STAGGERED))}>
           <NotificationRow item={item} />
         </li>
       ))}
@@ -168,8 +168,7 @@ export default async function NotificationsPage({
 }: Readonly<{ searchParams: Promise<RawParams> }>): Promise<ReactNode> {
   const search = parseSearchParams(notificationsSearch, await searchParams);
   if (!search.ok) notFound();
-  const user = await currentUser();
-  if (user?.role !== "student") return null;
+  const user = await requireStudent();
   const data = await pageData(user.id, search.data.show ?? "all");
   return (
     <section className={styles["page"]} aria-labelledby="page-title">

@@ -1,7 +1,8 @@
 import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { BrowserImage } from "@/components/ui/browser-image";
 
 import { StatusBadge } from "../../../../(student)/tickets/_parts/status-badge";
 import type { MessageShown, TicketShown } from "./load";
@@ -83,7 +84,7 @@ function Screenshot({ href, student }: Readonly<{ href: string; student: string 
         </a>
       </figcaption>
       <a href={href} target="_blank" rel="noopener noreferrer" className={styles["shotLink"]}>
-        <Image
+        <BrowserImage
           src={href}
           alt={`Screenshot from ${student}`}
           unoptimized

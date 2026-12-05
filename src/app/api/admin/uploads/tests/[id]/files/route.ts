@@ -5,10 +5,11 @@ import { errorResponse } from "@/lib/entry";
 import { defineUploadRoute } from "@/lib/entry/server";
 import { IMPORT_LIMITS } from "@/lib/forms/test-import";
 import { SAFE_FILE_NAME } from "@/lib/test-format";
-import { fileStorage } from "@/modules/files";
+import { fileStorage, UPLOAD_LIMITS } from "@/modules/files";
 import { addMissingFile } from "@/modules/question-bank";
 
 import { adminForRoute } from "../../../../../../_server/admin";
+import { uploadTries } from "../../../../../../_server/uploads";
 
 const NOT_MISSING = "The Test does not miss a file of this name.";
 
@@ -36,6 +37,7 @@ export const POST = defineUploadRoute(
       "application/octet-stream",
     ],
     allowed: adminForRoute,
+    tooMany: uploadTries(UPLOAD_LIMITS.test),
   },
   async ({ params, query, body, actor }, { logger }) => {
     const added = await addMissingFile(getDatabase(), fileStorage(), {

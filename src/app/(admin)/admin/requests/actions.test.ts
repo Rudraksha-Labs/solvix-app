@@ -1,3 +1,4 @@
+import { createRateLimiter, memoryRateLimitStore } from "@/lib/rate-limit";
 import { randomUUID } from "node:crypto";
 
 import { sql } from "drizzle-orm";
@@ -85,6 +86,7 @@ async function waiting(): Promise<{ student: AccountUser; requestId: string }> {
   const sent = await sendPremiumRequest(
     {
       db,
+      limiter: createRateLimiter(memoryRateLimitStore()),
       terms: () => Promise.resolve({ kind: "new", tierRank: 2, amount: 2500, tierName: "Max" }),
       adminEmails: () => Promise.resolve([]),
       sendMail: () => Promise.resolve(),
@@ -92,6 +94,7 @@ async function waiting(): Promise<{ student: AccountUser; requestId: string }> {
     {
       studentId: student.id,
       entry: { choice: "2", proofId: kept.fileId, note: "" },
+      address: "203.0.113.9",
       at: new Date(),
       correlationId: "c",
     },

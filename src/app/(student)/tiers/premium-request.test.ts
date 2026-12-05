@@ -125,6 +125,14 @@ describe("uploading a proof of payment (story 155)", () => {
     });
   });
 
+  it("slows a Student down after ten proofs in an hour, before reading the file (ticket 44)", async () => {
+    const from = { "cf-connecting-ip": "198.51.100.44" };
+    for (let sent = 0; sent < 10; sent += 1) expect((await upload(PDF, from)).status).toBe(200);
+    const refused = await upload(PDF, from);
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ error: { code: "rate_limited" } });
+  });
+
   it("refuses a file over 5 MB and a type it does not take", async () => {
     expect((await upload(new Uint8Array(5 * 1024 * 1024 + 1))).status).toBe(413);
     expect((await upload(PDF, { "content-type": "text/html" })).status).toBe(400);

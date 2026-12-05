@@ -110,6 +110,32 @@ describe("defineUploadRoute", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("answers one upload too many with 429 before reading the body", async () => {
+    const counted: string[] = [];
+    const limited = defineUploadRoute(
+      {
+        params: noInput,
+        query: z.strictObject({ name: z.string().max(5) }),
+        maxBodyBytes: 10,
+        contentTypes: ["application/zip"],
+        allowed: () => Promise.resolve("admin"),
+        tooMany: (actor) => {
+          counted.push(actor);
+          return Promise.resolve(counted.length > 1);
+        },
+      },
+      handler,
+    );
+    const send = (request: Request) => limited(request, { params: Promise.resolve(undefined) });
+    expect((await send(post(new Uint8Array(1)))).status).toBe(200);
+    const body = streamOf([new Uint8Array(1)]);
+    const refused = await send(post(body.stream));
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ error: { code: "rate_limited" } });
+    expect(body.pulled()).toBe(0);
+    expect(counted).toEqual(["admin", "admin"]);
+  });
+
   it("refuses another origin, a wrong content type, a bad query and a large body", async () => {
     expect((await call(post(new Uint8Array(1), { origin: "https://evil.example" }))).status).toBe(
       403,

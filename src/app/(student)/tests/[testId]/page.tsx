@@ -22,7 +22,7 @@ import { startFacts, type StartFacts } from "@/modules/attempts";
 import { monthlyAllowance } from "@/modules/entitlements";
 import { testHistory } from "@/modules/results";
 
-import { currentUser } from "../../../_server/accounts";
+import { requireStudent } from "../../../_server/student";
 import { KIND_NAMES, MODULE_NAMES, plural } from "../_words/test-words";
 import { filterHref } from "../_parts/filters";
 import { filterOf } from "../_parts/view";
@@ -172,8 +172,7 @@ type StartProps = {
 };
 
 export default async function StartPage({ params, searchParams }: StartProps): Promise<ReactNode> {
-  const user = await currentUser();
-  if (user === null) notFound();
+  const user = await requireStudent();
   const back = filterHref(filterOf((await searchParams)["from"]));
   const shown = await pageFacts(user.id, (await params).testId);
   if (shown === null) notFound();

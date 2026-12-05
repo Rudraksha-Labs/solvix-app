@@ -382,6 +382,19 @@ describe("import safety (story 214; README section 3)", () => {
     ]);
   });
 
+  it("keeps text shaped like HTML, CSS or SQL as plain text, exactly as written (ticket 44)", async () => {
+    const shaped = "<img src=x onerror=alert(1)> '; DROP TABLE tests; -- </style>";
+    const json = { ...testJsonOf(READING), title: shaped.slice(0, 60) };
+    const bytes = new TextEncoder().encode(JSON.stringify(json));
+    const report = await importZip(
+      zipFiles(folderZip("t", { ...example(READING), "test.json": bytes })),
+    );
+    const testId = report.tests[0]?.testId ?? "";
+    expect(report.tests.map((test) => test.outcome)).toEqual(["accepted"]);
+    expect((await testForAdmin(database().db, testId))?.title).toBe(shaped.slice(0, 60));
+    expect((await bankCounts(database().db)).all).toBe(1);
+  });
+
   it("re-encodes a picture, dropping what is hidden in it", async () => {
     const hidden = new Uint8Array(
       await sharp(await picture())

@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/form/button";
 import { clockWords } from "@/components/test/clock";
 import { useTimeLeft } from "@/components/test/timer";
 import type { ListeningSheet } from "@/modules/attempts";
+import { Fill } from "@/components/ui/fill";
 
 import { ReportButton } from "../../../../(student)/_help/report-button";
 
@@ -120,7 +121,7 @@ function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engin
         aria-valuenow={Math.round(share * 100)}
         aria-valuetext={placeWords(flow.seconds, flow.duration)}
       >
-        <i style={{ "--w": `${(share * 100).toFixed(1)}%` }} />
+        <Fill share={share} />
       </div>
       <div className={styles["place"]}>
         <span>{placeWords(flow.seconds, flow.duration)}</span>

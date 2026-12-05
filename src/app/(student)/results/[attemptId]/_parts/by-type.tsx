@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Fill } from "@/components/ui/fill";
 import { WrappedPiece } from "@/components/ui/wrapped-piece";
 import { QUESTION_TYPE_NAMES } from "@/lib/test-format";
 import type { ReadingResult } from "@/modules/results";
@@ -7,8 +8,7 @@ import type { ReadingResult } from "@/modules/results";
 import { RESULT, scoreWords, weakestType } from "../words";
 import styles from "./result.module.css";
 
-const percent = (right: number, total: number): string =>
-  `${String(total === 0 ? 0 : (right / total) * 100)}%`;
+const share = (right: number, total: number): number => (total === 0 ? 0 : right / total);
 
 /**
  * A Module Mock's breakdown by Question Type (story 122): each type's score with a meter that
@@ -40,10 +40,7 @@ export function ByType({
             <span>{QUESTION_TYPE_NAMES[score.type]}</span>
             <span className={styles["typeScore"]}>{scoreWords(score)}</span>
             <span className={styles["meter"]} role="img" aria-label={scoreWords(score)}>
-              <i
-                className="meter-in"
-                style={{ "--w": percent(score.right, score.total), "--i": String(index) }}
-              />
+              <Fill share={share(score.right, score.total)} index={index} />
             </span>
           </li>
         ))}

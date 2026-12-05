@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import type { z } from "zod";
 
 import type { EntrySchema, Form } from "@/lib/entry";
-import { defineFormAction, type ActionContext, type FormState } from "@/lib/entry/server";
+import {
+  defineGatedFormAction,
+  type ActionContext,
+  type FormState,
+  type Gate,
+} from "@/lib/entry/server";
 import type { AccountUser } from "@/modules/accounts";
 import type { Uploader } from "@/modules/files";
 
@@ -29,22 +34,30 @@ type AdminHandler<S extends EntrySchema, R> = (
   context: ActionContext & { readonly admin: AccountUser },
 ) => Promise<R>;
 
+const NOT_FOUND: AdminRefusal = { problem: "not-found" };
+
+/** Who may call an admin action: an Admin; anyone else gets "not found" before any input is read. */
+const adminGate: Gate<AccountUser, AdminRefusal> = async (context) => {
+  const admin = await currentUser();
+  if (admin?.role === "admin") return { who: admin };
+  context.logger.warn("refused an admin action", { reason: "not an admin" });
+  return { refused: NOT_FOUND };
+};
+
 /**
- * An admin form's server action: defineFormAction's checks (same origin, strict schema, safe
- * errors), then the guard; the handler runs only for an Admin and is told who it is.
+ * An admin form's server action: the guard first (anyone who is not an Admin gets "not found",
+ * whatever they send), then defineFormAction's checks (same origin, strict schema, safe errors);
+ * the handler runs only for an Admin and is told who it is.
  */
 export function defineAdminAction<S extends EntrySchema, R>(
   form: Form<S>,
   handler: AdminHandler<S, R>,
 ): (previous: FormState<R | AdminRefusal>, data: FormData) => Promise<FormState<R | AdminRefusal>> {
-  return defineFormAction(form, async (input, context): Promise<R | AdminRefusal> => {
-    const admin = await currentUser();
-    if (admin?.role !== "admin") {
-      context.logger.warn("refused an admin action", { reason: "not an admin" });
-      return { problem: "not-found" };
-    }
-    return handler(input, { ...context, admin });
-  });
+  return defineGatedFormAction<S, AccountUser, R | AdminRefusal>(
+    form,
+    adminGate,
+    (input, context, admin) => handler(input, { ...context, admin }),
+  );
 }
 
 /**

@@ -6,7 +6,7 @@ import { getDatabase } from "@/lib/db";
 import { openAttempt } from "@/modules/attempts";
 import { fileStorage } from "@/modules/files";
 
-import { currentUser } from "../../../_server/accounts";
+import { requireStudent } from "../../../_server/student";
 import { chooseTheme } from "../../../theme-actions";
 import { TestFrame } from "./_parts/test-frame";
 import {
@@ -30,8 +30,7 @@ export const metadata: Metadata = { title: "Test in progress · Solvix" };
 export default async function AttemptPage({
   params,
 }: Readonly<{ params: Promise<{ attemptId: string }> }>): Promise<ReactNode> {
-  const user = await currentUser();
-  if (user === null) notFound();
+  const user = await requireStudent();
   const { attemptId } = await params;
   const opened = await openAttempt(
     getDatabase(),

@@ -1,3 +1,4 @@
+import { createRateLimiter, memoryRateLimitStore } from "@/lib/rate-limit";
 import { randomUUID } from "node:crypto";
 
 import type { AccountUser } from "@/modules/accounts";
@@ -50,6 +51,7 @@ async function approved(): Promise<{ student: AccountUser; requestId: string }> 
   const sent = await sendPremiumRequest(
     {
       db,
+      limiter: createRateLimiter(memoryRateLimitStore()),
       terms: () => Promise.resolve({ kind: "new", tierRank: 1, amount: 1500, tierName: "Plus" }),
       adminEmails: () => Promise.resolve([]),
       sendMail: () => Promise.resolve(),
@@ -57,6 +59,7 @@ async function approved(): Promise<{ student: AccountUser; requestId: string }> 
     {
       studentId: student.id,
       entry: { choice: "1", proofId: kept.fileId, note: "" },
+      address: "203.0.113.9",
       at: new Date(),
       correlationId: "c",
     },

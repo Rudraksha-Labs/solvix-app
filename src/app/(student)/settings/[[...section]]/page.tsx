@@ -6,7 +6,7 @@ import { z } from "zod";
 import { parseParams } from "@/lib/entry";
 import { sectionOf, SETTINGS_SECTIONS } from "@/lib/forms/student-settings";
 
-import { currentUser } from "../../../_server/accounts";
+import { requireStudent } from "../../../_server/student";
 import { SECTION_PAGES } from "../_components/sections";
 
 /** The address: `/settings`, or `/settings/<section>` (decision 139). */
@@ -31,8 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** One section of Settings, read on the server for the logged-in Student only. */
 export default async function SettingsSectionPage({ params }: Props): Promise<ReactNode> {
-  const [id, student] = await Promise.all([chosenSection(params), currentUser()]);
-  if (student === null) notFound();
+  const [id, student] = await Promise.all([chosenSection(params), requireStudent()]);
   const Section = SECTION_PAGES[id];
   return <Section student={student} />;
 }

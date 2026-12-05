@@ -10,7 +10,7 @@ import { CRITERIA_NAMES, moduleName, typeName } from "../_parts/words";
 import { TableSwitch } from "./chart-card";
 import styles from "./charts.module.css";
 import { DataTable } from "./data-table";
-import { Fill } from "./fill";
+import { Fill } from "@/components/ui/fill";
 
 /**
  * Question Types, weakest first, with their counts ("12 of 21"), and the four Writing Criteria

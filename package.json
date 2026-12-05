@@ -24,6 +24,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "logs:sweep": "docker compose logs --no-log-prefix app worker | node scripts/sweep-logs.mjs",
     "prepare": "husky"
   },
   "dependencies": {

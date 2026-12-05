@@ -5,10 +5,11 @@ import { errorResponse } from "@/lib/entry";
 import { defineUploadRoute } from "@/lib/entry/server";
 import { IMPORT_LIMITS } from "@/lib/forms/test-import";
 import { SAFE_FILE_NAME } from "@/lib/test-format";
-import { fileStorage } from "@/modules/files";
+import { fileStorage, UPLOAD_LIMITS } from "@/modules/files";
 import { addWorkFile, workAddresses } from "@/modules/question-bank";
 
 import { adminForRoute } from "../../../../../../_server/admin";
+import { uploadTries } from "../../../../../../_server/uploads";
 
 async function* once(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
   await Promise.resolve();
@@ -36,6 +37,7 @@ export const POST = defineUploadRoute(
       "application/octet-stream",
     ],
     allowed: adminForRoute,
+    tooMany: uploadTries(UPLOAD_LIMITS.test),
   },
   async ({ params, query, body, actor }, { logger }) => {
     const db = getDatabase();

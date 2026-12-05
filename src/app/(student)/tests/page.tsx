@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { getDatabase } from "@/lib/db";
@@ -8,7 +7,7 @@ import { mockOffers } from "@/modules/entitlements";
 import { publishedTests } from "@/modules/question-bank";
 import { takenTests } from "@/modules/results";
 
-import { currentUser } from "../../_server/accounts";
+import { requireStudent } from "../../_server/student";
 import { RunningTest } from "../_components/running-test";
 import { TestsView } from "./_parts/tests-view";
 import { filterOf, testsView, type Filter } from "./_parts/view";
@@ -42,7 +41,6 @@ async function pageOf(studentId: string, filter: Filter, now: Date): Promise<Rea
 export default async function TestsPage({
   searchParams,
 }: Readonly<{ searchParams: SearchParams }>): Promise<ReactNode> {
-  const user = await currentUser();
-  if (user === null) notFound();
+  const user = await requireStudent();
   return pageOf(user.id, filterOf((await searchParams)["module"]), new Date());
 }

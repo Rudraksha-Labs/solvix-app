@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ModuleGlyph } from "@/components/brand/module-glyph";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 import type { ListedTest } from "@/modules/question-bank";
 
 import { KIND_NAMES, MODULE_NAMES } from "../tests/_words/test-words";
@@ -46,7 +46,7 @@ export function PickCard({
     <Link
       href={`/tests/${test.id}`}
       className={`${styles["pick"] ?? ""} enter`}
-      style={staggerStyle(index)}
+      {...stagger(index)}
       data-m={test.module}
       data-paired={paired ? "" : undefined}
       data-lit=""

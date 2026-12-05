@@ -3,10 +3,11 @@ import { z } from "zod";
 import { getDatabase } from "@/lib/db";
 import { defineUploadRoute, noInput } from "@/lib/entry/server";
 import { IMPORT_LIMITS } from "@/lib/forms/test-import";
-import { fileStorage } from "@/modules/files";
+import { fileStorage, UPLOAD_LIMITS } from "@/modules/files";
 import { importTests, videoCheck } from "@/modules/question-bank";
 
 import { adminForRoute } from "../../../../_server/admin";
+import { uploadTries } from "../../../../_server/uploads";
 
 /**
  * Import a Test (stories 211 to 214): the browser sends a zip of one Test folder or many (the
@@ -22,6 +23,7 @@ export const POST = defineUploadRoute(
     maxBodyBytes: IMPORT_LIMITS.zipBytes,
     contentTypes: ["application/zip", "application/x-zip-compressed", "application/octet-stream"],
     allowed: adminForRoute,
+    tooMany: uploadTries(UPLOAD_LIMITS.test),
   },
   async ({ query, body, actor }, { logger }) => {
     const report = await importTests(getDatabase(), fileStorage(), {

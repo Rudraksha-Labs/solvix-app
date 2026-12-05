@@ -32,6 +32,11 @@ export type UploadSchemas<P extends EntrySchema, Q extends EntrySchema, A> = {
   readonly contentTypes: readonly string[];
   /** Who may upload here, asked before the body is read; null answers "not found". */
   readonly allowed: () => Promise<A | null>;
+  /**
+   * Counts this upload against its limit (ticket 44), asked before the body is read: true when it
+   * is one too many, answered with "too many attempts" (429).
+   */
+  readonly tooMany?: (actor: A, request: Request) => Promise<boolean>;
 };
 
 export type UploadInput<P extends EntrySchema, Q extends EntrySchema, A> = {
@@ -79,6 +84,8 @@ async function parseUpload<P extends EntrySchema, Q extends EntrySchema, A>(
 ): Promise<Parsed<UploadInput<P, Q, A>>> {
   const actor = await schemas.allowed();
   if (actor === null) return { ok: false, error: safeError("not_found") };
+  if ((await schemas.tooMany?.(actor, request)) === true)
+    return { ok: false, error: safeError("rate_limited") };
   const params = parseStrict(schemas.params, rawParams ?? {});
   if (!params.ok) return params;
   const query = parseStrict(

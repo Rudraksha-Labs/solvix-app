@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { ComingSoon } from "@/components/ui/coming-soon";
 import { Bow } from "@/components/ui/wrapped-piece";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 
 import { KIND_NAMES } from "../_words/test-words";
 import styles from "../tests.module.css";
@@ -97,7 +97,7 @@ function Locked({ card, index }: Readonly<{ card: TestCardView; index: number }>
       className={`${styles["tcard"] ?? ""} enter`}
       data-locked="true"
       href="/tiers"
-      style={staggerStyle(index)}
+      {...stagger(index)}
       aria-label={lockedLabel(card.title, comesWith)}
     >
       <Head card={card} />
@@ -140,12 +140,12 @@ export function TestCard({
   const className = `${styles["tcard"] ?? ""} enter`;
   if (card.href === null)
     return (
-      <div className={className} data-later="true" style={staggerStyle(index)}>
+      <div className={className} data-later="true" {...stagger(index)}>
         <Body card={card} />
       </div>
     );
   return (
-    <Link className={className} href={card.href} style={staggerStyle(index)}>
+    <Link className={className} href={card.href} {...stagger(index)}>
       <Body card={card} />
     </Link>
   );

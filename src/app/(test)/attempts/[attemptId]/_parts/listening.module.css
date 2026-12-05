@@ -100,7 +100,7 @@
 
 .track i {
   display: block;
-  width: var(--w, 0%);
+  width: 0;
   height: 100%;
   background: var(--m);
 }

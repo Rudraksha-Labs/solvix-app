@@ -10,6 +10,7 @@ import {
   type SendRequestResult,
 } from "@/modules/premium";
 
+import { requestAddress } from "../../_server/consultancies";
 import { sendRequestDeps } from "../../_server/premium";
 import { defineStudentAction } from "../../_server/student";
 
@@ -30,6 +31,7 @@ export const sendMyPremiumRequest = defineStudentAction(
     const sent = await sendPremiumRequest(sendRequestDeps(), {
       studentId: student.id,
       entry: input,
+      address: await requestAddress(),
       at: new Date(),
       correlationId,
     });

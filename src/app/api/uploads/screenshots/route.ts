@@ -2,10 +2,11 @@ import { getDatabase } from "@/lib/db";
 import { errorResponse } from "@/lib/entry";
 import { defineUploadRoute, noInput } from "@/lib/entry/server";
 import { FILE_RULES } from "@/lib/forms/files";
-import { fileStorage, type StoreRefusal } from "@/modules/files";
+import { fileStorage, type StoreRefusal, UPLOAD_LIMITS } from "@/modules/files";
 import { keepScreenshot } from "@/modules/support";
 
 import { studentForRoute } from "../../../_server/premium";
+import { uploadTries } from "../../../_server/uploads";
 
 async function* once(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
   await Promise.resolve();
@@ -33,6 +34,7 @@ export const POST = defineUploadRoute(
     maxBodyBytes: FILE_RULES.screenshot.maxBytes,
     contentTypes: ["image/png", "image/jpeg", "image/webp", "application/octet-stream"],
     allowed: studentForRoute,
+    tooMany: uploadTries(UPLOAD_LIMITS.screenshot),
   },
   async ({ body, actor }, { logger }) => {
     const kept = await keepScreenshot(getDatabase(), fileStorage(), {

@@ -145,6 +145,10 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Journeys
         run: pnpm test:e2e
+      # Ticket 44 (story 268): nothing private in what the application and worker logged during
+      # the journeys (emails, passwords, codes, keys, proofs, screenshots, what was typed).
+      - name: Sweep the logs
+        run: pnpm logs:sweep
       - name: Logs on failure
         if: failure()
         run: docker compose logs

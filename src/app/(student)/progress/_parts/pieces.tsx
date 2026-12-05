@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/form/button";
 import { TIERS_PAGE } from "@/components/ui/tier-badge";
 import { WrappedPiece } from "@/components/ui/wrapped-piece";
 import { bandText } from "@/lib/forms/band-tables";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 import type { ListedTest } from "@/modules/question-bank";
 import type { ProgressReport, Totals } from "@/modules/progress";
 
@@ -90,7 +90,7 @@ export function NextCard({
       ) : (
         <ul className={styles["nexts"]}>
           {offers.map(({ step, test }, index) => (
-            <li key={step.module} className="enter" style={staggerStyle(index)}>
+            <li key={step.module} className="enter" {...stagger(index)}>
               <Link className={styles["next"]} data-m={step.module} href={`/tests/${test.id}`}>
                 <span className={tests["chip"]} data-m={step.module}>
                   <ModuleGlyph module={step.module} />

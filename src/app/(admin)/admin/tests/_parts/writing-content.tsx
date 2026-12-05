@@ -1,7 +1,7 @@
 import { CircleCheck, ImageOff, Lock, TriangleAlert } from "lucide-react";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
+import { BrowserImage } from "@/components/ui/browser-image";
 import type { TestFile } from "@/lib/test-format";
 import type { PictureAddress } from "@/modules/question-bank";
 
@@ -32,7 +32,7 @@ function Picture({
     );
   return (
     <figure className={styles["figure"]}>
-      <Image
+      <BrowserImage
         src={url}
         alt={`The picture for ${task.heading}: ${task.image}`}
         unoptimized

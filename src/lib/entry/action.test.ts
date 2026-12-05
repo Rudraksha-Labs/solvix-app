@@ -4,7 +4,8 @@ import { z } from "zod";
 import { captured } from "@tests/support/captured-logger";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
-import { defineAction, defineFormAction } from "./action";
+import { defineAction, defineFormAction, defineGatedAction, defineGatedFormAction } from "./action";
+import { SAFE_MESSAGES } from "./errors";
 import { defineForm } from "./form";
 
 vi.mock("@/lib/logger/shared", () => import("@tests/support/captured-logger"));
@@ -91,5 +92,52 @@ describe("defineFormAction", () => {
       ok: false,
       error: { code: "unknown_fields" },
     });
+  });
+});
+
+describe("an action with a gate (ticket 44)", () => {
+  type Who = { readonly name: string };
+  const asking: { who: Who | null } = { who: null };
+  const gate = () =>
+    Promise.resolve(asking.who === null ? { refused: "not-found" } : { who: asking.who });
+  const action = defineGatedAction(goalSchema, gate, (input, _context, who: Who) =>
+    Promise.resolve(`${who.name}:${String(input.band)}`),
+  );
+
+  beforeEach(() => {
+    asking.who = null;
+  });
+
+  it("runs the handler for whoever the gate lets in, told who", async () => {
+    asking.who = { name: "Asha" };
+    expect(await action({ band: 7 })).toEqual({ ok: true, data: "Asha:7" });
+  });
+
+  it.each([
+    ["good input", { band: 7 }],
+    ["no input", {}],
+    ["a wrong type", { band: "high" }],
+    ["an unknown field", { band: 7, role: "admin" }],
+  ])("gives a refused caller the same answer for %s, before reading it", async (_case, input) => {
+    expect(await action(input)).toEqual({ ok: true, data: "not-found" });
+  });
+
+  it("checks the origin before the gate", async () => {
+    request.headers = new Headers({ origin: "https://evil.example" });
+    asking.who = { name: "Asha" };
+    expect(await action({ band: 7 })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+
+  it("answers a gate that fails with a short safe message", async () => {
+    const broken = defineGatedFormAction(
+      defineForm(goalSchema),
+      () => Promise.reject(new Error("database password=hunter2")),
+      () => Promise.resolve("never"),
+    );
+    expect(await broken(null, new FormData())).toEqual({
+      ok: false,
+      error: { code: "server_error", message: SAFE_MESSAGES.server_error },
+    });
+    expect(captured.text()).not.toContain("hunter2");
   });
 });

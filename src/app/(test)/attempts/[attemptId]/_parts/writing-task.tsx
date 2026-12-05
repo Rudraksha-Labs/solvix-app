@@ -1,12 +1,12 @@
 "use client";
 
 import { Maximize2 } from "lucide-react";
-import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Dialog } from "@/components/dialog/dialog";
 import { useMoreBelow } from "@/components/test/pane-fade";
 import { WritingBox } from "@/components/test/writing-box";
+import { BrowserImage } from "@/components/ui/browser-image";
 import type { SheetTask } from "@/modules/attempts";
 
 import { WRITING } from "./words";
@@ -30,7 +30,7 @@ function Picture({ src, task }: Readonly<{ src: string; task: string }>): ReactN
   const alt = WRITING.picture(task);
   return (
     <figure className={styles["picture"]}>
-      <Image src={src} alt={alt} unoptimized {...PICTURE_SIZE} />
+      <BrowserImage src={src} alt={alt} unoptimized {...PICTURE_SIZE} />
       <button
         type="button"
         className={styles["tool"]}
@@ -49,7 +49,7 @@ function Picture({ src, task }: Readonly<{ src: string; task: string }>): ReactN
         still
       >
         <div className={styles["large"]}>
-          <Image src={src} alt={alt} unoptimized {...PICTURE_SIZE} />
+          <BrowserImage src={src} alt={alt} unoptimized {...PICTURE_SIZE} />
         </div>
       </Dialog>
     </figure>

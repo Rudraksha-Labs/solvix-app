@@ -248,6 +248,8 @@ test.describe("as an Admin", () => {
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "sets every width itself");
+    // Ten looks of a list that grows with every run of the journeys on the local stack.
+    test.setTimeout(90_000);
     const name = await addConsultancy(page, newCode());
     await page.getByRole("link", { name }).click();
     const detail = page.url();

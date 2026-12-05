@@ -1,8 +1,8 @@
 import { ArrowLeft, Clock, ExternalLink, FileText, Lock } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { BrowserImage } from "@/components/ui/browser-image";
 import { TierBadge } from "@/components/ui/tier-badge";
 import { dateWords, whenWords } from "@/lib/time";
 
@@ -137,7 +137,7 @@ function Proof({ request }: Readonly<{ request: OpenRequest }>): ReactNode {
         </a>
       </figcaption>
       {proof.picture ? (
-        <Image
+        <BrowserImage
           src={proof.href}
           alt={`Proof of payment from ${request.name}`}
           unoptimized

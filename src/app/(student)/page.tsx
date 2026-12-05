@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { CreditLine } from "@/components/ui/credit-line";
 
-import { currentUser } from "../_server/accounts";
+import { requireStudent } from "../_server/student";
 import { AllowancePanel } from "./_components/allowance-panel";
 import { RunningTest } from "./_components/running-test";
 import { Greeting } from "./_home/greeting";
@@ -79,8 +79,7 @@ function Today({ data, now }: Readonly<{ data: HomeData; now: Date }>): ReactNod
  * the "Coming soon" shelf, and the credit line last. Everything is decided on the server.
  */
 export default async function HomePage(): Promise<ReactNode> {
-  const user = await currentUser();
-  if (user === null) return null;
+  const user = await requireStudent();
   const now = new Date();
   const data = await homeData(user, now);
   return (

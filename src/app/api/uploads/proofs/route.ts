@@ -2,10 +2,11 @@ import { getDatabase } from "@/lib/db";
 import { errorResponse } from "@/lib/entry";
 import { defineUploadRoute, noInput } from "@/lib/entry/server";
 import { FILE_RULES } from "@/lib/forms/files";
-import { fileStorage, type StoreRefusal } from "@/modules/files";
+import { fileStorage, type StoreRefusal, UPLOAD_LIMITS } from "@/modules/files";
 import { keepProof } from "@/modules/premium";
 
 import { studentForRoute } from "../../../_server/premium";
+import { uploadTries } from "../../../_server/uploads";
 
 async function* once(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
   await Promise.resolve();
@@ -39,6 +40,7 @@ export const POST = defineUploadRoute(
       "application/octet-stream",
     ],
     allowed: studentForRoute,
+    tooMany: uploadTries(UPLOAD_LIMITS.proof),
   },
   async ({ body, actor }, { logger }) => {
     const kept = await keepProof(getDatabase(), fileStorage(), {

@@ -7,7 +7,7 @@ import { parseSearchParams, type RawParams } from "@/lib/entry";
 import { resultsSearch, type ResultsSearch } from "@/lib/forms/results";
 import { resultsPage } from "@/modules/results";
 
-import { currentUser } from "../../_server/accounts";
+import { requireStudent } from "../../_server/student";
 import { ResultsView } from "./_parts/results-view";
 import type { ResultsView as View } from "./_parts/view";
 
@@ -43,7 +43,6 @@ export default async function ResultsPage({
 }: Readonly<{ searchParams: Promise<RawParams> }>): Promise<ReactNode> {
   const search = parseSearchParams(resultsSearch, await searchParams);
   if (!search.ok) notFound();
-  const user = await currentUser();
-  if (user === null) notFound();
+  const user = await requireStudent();
   return <ResultsView view={await viewOf(user.id, search.data, new Date())} />;
 }

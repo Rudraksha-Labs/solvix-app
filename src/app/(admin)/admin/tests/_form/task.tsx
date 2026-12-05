@@ -1,10 +1,10 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/form/button";
+import { BrowserImage } from "@/components/ui/browser-image";
 import { changeTask, type WorkTask } from "@/lib/test-form";
 import { countWords, WRITING_CRITERIA } from "@/lib/writing";
 
@@ -93,7 +93,7 @@ function Picture({
   return (
     <figure className={styles["figure"]}>
       {url === null ? null : (
-        <Image
+        <BrowserImage
           src={url}
           alt={`The picture for Task ${String(task.task)}`}
           unoptimized

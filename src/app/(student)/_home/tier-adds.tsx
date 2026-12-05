@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/form/button";
 import { TIERS_PAGE } from "@/components/ui/tier-badge";
-import { staggerStyle } from "@/lib/motion";
+import { stagger } from "@/lib/motion";
 
 import styles from "./home.module.css";
 import type { AddsView } from "./view";
@@ -35,7 +35,7 @@ export function TierAdds({ adds, index }: Readonly<{ adds: AddsView; index: numb
   return (
     <section
       className={`${styles["adds"] ?? ""} enter`}
-      style={staggerStyle(index)}
+      {...stagger(index)}
       data-m="brand"
       aria-labelledby="h-adds"
     >
