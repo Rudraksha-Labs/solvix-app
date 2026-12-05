@@ -18,6 +18,8 @@
  * Activation (approving a new request, a renewal or an upgrade, which ends a running Trial),
  * rejecting with a reason, the waiting and decided requests for the Admin's page, the once-only
  * banner of a decision, and an Admin turning Premium on, ending it or moving its end directly.
+ * Ticket 40: an Admin ending a Trial early or starting one by hand, and every Student's cover at
+ * once for the Students list.
  * Ticket 39: the hourly job that emails and notifies a Student three days before their Premium
  * Period ends and emails them once it has ended, once per period, never for a period a renewal or
  * an upgrade carries on.
@@ -42,6 +44,13 @@ export {
 export type { ApprovalPreview, DecidedRequest, WaitingRequest } from "./admin-reads";
 export { recordBannerSeen, requestBanner } from "./banner";
 export type { RequestBanner } from "./banner";
+export { coversOf, endTrialEarly, startTrialByHand } from "./admin-trials";
+export type {
+  Cover,
+  EndTrialResult,
+  StartTrialByHandInput,
+  StartTrialByHandResult,
+} from "./admin-trials";
 export { premiumCover } from "./cover";
 export type { PremiumCover } from "./cover";
 export {

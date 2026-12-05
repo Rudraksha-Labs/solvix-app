@@ -15,7 +15,8 @@
  * and animations, the new Tests email (and the choices Mail asks for), changing the password,
  * the devices logged in and logging out of the others. Ticket 13: whether the Partner Code
  * pop-up is due and recording that it was shown, and Students' names and emails by id. Ticket 15:
- * Admins' names by id.
+ * Admins' names by id. Ticket 40: finding Students for the Admin, one Student's account, and
+ * deactivating or reactivating it.
  *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
@@ -45,6 +46,15 @@ export type {
   SettingSaved,
   StudentProfile,
 } from "./student-settings";
+export { findStudents, setStudentActive, studentAccount } from "./students-admin";
+export type {
+  FindStudentsInput,
+  FoundStudents,
+  SetActiveInput,
+  SetActiveResult,
+  StudentAccount,
+  StudentListRow,
+} from "./students-admin";
 export { deviceWords } from "./devices";
 export type { ChangePasswordResult, Device, LogOutOthersResult } from "./devices";
 export type { FirstAdminDeps, FirstAdminOutcome } from "./admin-user";

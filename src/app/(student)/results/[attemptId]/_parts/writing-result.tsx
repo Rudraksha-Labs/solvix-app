@@ -48,7 +48,9 @@ function TextCards({ result }: Readonly<{ result: WritingResult }>): ReactNode {
   ));
 }
 
-function Marked({ result, shown }: Readonly<{ result: WritingResult; shown: WritingShown }>) {
+type MarkedProps = { result: WritingResult; shown: WritingShown; preview: boolean };
+
+function Marked({ result, shown, preview }: Readonly<MarkedProps>) {
   const { marking } = result;
   if (marking?.state !== "ready") return null;
   const detailsWith = result.locked.detailed ? shown.comesWith.details : null;
@@ -60,7 +62,7 @@ function Marked({ result, shown }: Readonly<{ result: WritingResult; shown: Writ
           <MarkedTask key={task.number} task={task} marked={marked} detailsWith={detailsWith} />
         );
       })}
-      {detailsWith === null ? null : (
+      {detailsWith === null || preview ? null : (
         <div className={markingStyles["after"]}>
           <ButtonLink href={TIERS_PAGE}>{seeTierWords(detailsWith)}</ButtonLink>
         </div>
@@ -69,9 +71,9 @@ function Marked({ result, shown }: Readonly<{ result: WritingResult; shown: Writ
   );
 }
 
-function Cards({ result, shown }: Readonly<{ result: WritingResult; shown: WritingShown }>) {
+function Cards({ result, shown, preview }: Readonly<MarkedProps>) {
   const stage = stageOf(result, shown);
-  if (stage === "ready") return <Marked result={result} shown={shown} />;
+  if (stage === "ready") return <Marked result={result} shown={shown} preview={preview} />;
   const names = result.tasks.map((task) => task.name ?? WRITING_RESULT.yours);
   return (
     <>
@@ -119,7 +121,7 @@ export function WritingResultView({
       <div className={styles["result"]} data-m="writing">
         {retake?.lead}
         <WritingHero result={result} shown={shown} preview={top !== undefined} />
-        <Cards result={result} shown={shown} />
+        <Cards result={result} shown={shown} preview={top !== undefined} />
         {retake?.end}
       </div>
     </div>

@@ -3,7 +3,12 @@ import { randomUUID } from "node:crypto";
 import { freshTestDatabase } from "@tests/support/database";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
-import { adminActionEntry, adminActionsAbout, recordAdminAction } from "./index";
+import {
+  adminActionEntry,
+  adminActionsAbout,
+  adminActionsAboutAny,
+  recordAdminAction,
+} from "./index";
 
 const database = freshTestDatabase();
 
@@ -58,5 +63,27 @@ describe("the Admin action record (spec, Data: Admin action)", () => {
       ...change,
     };
     expect(adminActionEntry.safeParse(entry).success).toBe(false);
+  });
+
+  it("reads every action about several records at once, newest first (ticket 40)", async () => {
+    const id = { student: randomUUID(), link: randomUUID(), request: randomUUID() };
+    const line = (subject: "student" | "link" | "request", subjectId: string, hour: number) =>
+      recordAdminAction(database().db, {
+        ...{ adminId: randomUUID(), subject, subjectId, what: `${subject} ${String(hour)}` },
+        at: new Date(`2026-12-05T0${String(hour)}:00:00Z`),
+      });
+    await line("student", id.student, 1);
+    await line("link", id.link, 3);
+    await line("request", id.request, 2);
+    await line("student", randomUUID(), 4);
+    await line("link", id.student, 5);
+    const kept = await adminActionsAboutAny(database().db, {
+      student: [id.student],
+      link: [id.link, "not an id"],
+      request: [id.request],
+    });
+    expect(kept.map((entry) => entry.what)).toEqual(["link 3", "request 2", "student 1"]);
+    expect(await adminActionsAboutAny(database().db, { student: [] })).toEqual([]);
+    expect(await adminActionsAboutAny(database().db, { student: [id.student] }, 0)).toEqual([]);
   });
 });

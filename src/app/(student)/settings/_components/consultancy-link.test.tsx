@@ -18,6 +18,7 @@ const LINK: StudentLink = {
   partnerCode: "HIMAL26",
   askedAt: new Date("2026-12-01T06:00:00Z"),
   decidedAt: new Date("2026-12-02T06:00:00Z"),
+  decidedBy: null,
   reason: null,
 };
 const RUNNING: LinkedTrial = {

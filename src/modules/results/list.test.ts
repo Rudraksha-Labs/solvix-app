@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { sealSecret } from "@/lib/security";
 import { zipFiles } from "@/lib/zip";
-import { saveAnswers, startAttempt, submitAttempt } from "@/modules/attempts";
+import { saveAnswers, startAttempt, submitAttempt, submittedCounts } from "@/modules/attempts";
 import type { Uploader } from "@/modules/files";
 import { askForMarking, MARK_WRITING, markWritingJob, type MarkingDeps } from "@/modules/marking";
 import { recordPremiumPeriod } from "@/modules/premium";
@@ -318,6 +318,30 @@ describe("the Results lists (ticket 34)", () => {
     expect((await list(student, "express", { page: 99 })).page).toBe(2);
     expect((await list(student, "express", { page: Number.NaN })).page).toBe(1);
     expect((await list(student, "express", { page: -3 })).page).toBe(1);
+  });
+
+  it("list both kinds together for an Admin's view of a Student (ticket 40, story 184)", async () => {
+    const student = await addStudent(1);
+    await take(student, ids.express, 0, []);
+    await take(student, ids.module, 10, []);
+    const both = await list(student, null);
+    expect(both.total).toBe(2);
+    expect(both.rows.map((row) => row.kind)).toEqual(["module", "express"]);
+  });
+
+  it("count each Student's submitted Attempts, for the Students list (ticket 40)", async () => {
+    const one = await addStudent(1);
+    const other = await addStudent(null);
+    const none = await addStudent(null);
+    await take(one, ids.express, 0, []);
+    await take(one, ids.module, 10, []);
+    await take(other, ids.express, 0, []);
+    await startAttempt(database().db, { studentId: none, testId: ids.express, at: at(500) });
+    const counts = await submittedCounts(database().db, [one, other, none, "x"]);
+    expect(counts.get(one)).toBe(2);
+    expect(counts.get(other)).toBe(1);
+    expect(counts.has(none)).toBe(false);
+    expect(await submittedCounts(database().db, [])).toEqual(new Map());
   });
 
   it("never read another Student's Results", async () => {

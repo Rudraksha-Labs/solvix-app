@@ -26,6 +26,8 @@ export type { ConsultancyDetail, ConsultancyLinkItem, ConsultancyListItem } from
 export { askForLink, studentLink } from "./links";
 export type { AskForLinkDeps, AskForLinkResult, StudentLink } from "./links";
 export { CONSULTANCY_LIMITS } from "./limits";
+export { openLinksOf, studentLinkIds } from "./students";
+export type { OpenLink } from "./students";
 export {
   approveLink,
   decidedLinks,

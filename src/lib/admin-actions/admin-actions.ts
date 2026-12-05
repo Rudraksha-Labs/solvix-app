@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Database, Executor } from "@/lib/db";
@@ -60,6 +60,17 @@ export async function recordAdminAction(db: Executor, entry: AdminActionEntry): 
 
 const subjectSchema = z.enum(ADMIN_ACTION_SUBJECTS);
 
+function fromRow(row: typeof adminActions.$inferSelect): AdminAction {
+  return {
+    adminId: row.adminId,
+    subject: subjectSchema.parse(row.subject),
+    subjectId: row.subjectId,
+    what: row.what,
+    reason: row.reason,
+    at: row.at,
+  };
+}
+
 /** Every action done to one record, oldest first. */
 export async function adminActionsAbout(
   db: Database,
@@ -68,12 +79,39 @@ export async function adminActionsAbout(
 ): Promise<readonly AdminAction[]> {
   const where = and(eq(adminActions.subject, subject), eq(adminActions.subjectId, subjectId));
   const rows = await db.select().from(adminActions).where(where).orderBy(asc(adminActions.at));
-  return rows.map((row) => ({
-    adminId: row.adminId,
-    subject: subjectSchema.parse(row.subject),
-    subjectId: row.subjectId,
-    what: row.what,
-    reason: row.reason,
-    at: row.at,
-  }));
+  return rows.map(fromRow);
+}
+
+/** Records of one kind, by id: a Student, their links, their requests (ticket 40). */
+export type ActionSubjects = Partial<Record<AdminActionSubject, readonly string[]>>;
+
+const idSchema = z.uuid();
+
+function aboutAny(subjects: ActionSubjects): SQL | undefined {
+  const parts = Object.entries(subjects).flatMap(([subject, ids]) => {
+    const valid = ids.filter((id) => idSchema.safeParse(id).success);
+    if (valid.length === 0) return [];
+    return [and(eq(adminActions.subject, subject), inArray(adminActions.subjectId, valid))];
+  });
+  return parts.length === 0 ? undefined : or(...parts);
+}
+
+/**
+ * Every action done to any of these records, newest first, at most `limit` (a Student's history
+ * of actions, ticket 40: the Student, their Consultancy Links and their Premium Requests).
+ */
+export async function adminActionsAboutAny(
+  db: Database,
+  subjects: ActionSubjects,
+  limit = 100,
+): Promise<readonly AdminAction[]> {
+  const where = aboutAny(subjects);
+  if (where === undefined) return [];
+  const rows = await db
+    .select()
+    .from(adminActions)
+    .where(where)
+    .orderBy(desc(adminActions.at), desc(adminActions.id))
+    .limit(limit);
+  return rows.map(fromRow);
 }

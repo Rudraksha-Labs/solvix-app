@@ -35,7 +35,12 @@ import { changedSaid, endedSaid, turnedOnSaid } from "./words";
 type DialogProps = { readonly premium: StudentPremium; readonly onClose: () => void };
 
 /** Check a form with the server's schema; field messages, or none when it may be sent. */
-function useChecked(schema: EntrySchema, send: (data: FormData) => void) {
+export type Checked = {
+  readonly errors: Readonly<Record<string, string | undefined>>;
+  readonly submit: (event: SubmitEvent<HTMLFormElement>) => void;
+};
+
+export function useChecked(schema: EntrySchema, send: (data: FormData) => void): Checked {
   const [errors, setErrors] = useState<Readonly<Record<string, string | undefined>>>({});
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -47,7 +52,7 @@ function useChecked(schema: EntrySchema, send: (data: FormData) => void) {
   return { errors, submit };
 }
 
-function Footer({
+export function Footer({
   form,
   label,
   pending,
@@ -78,11 +83,13 @@ function Footer({
   );
 }
 
-const closeWhen = (onClose: () => void) => (_answer: unknown, ok: boolean) => {
-  if (ok) onClose();
-};
+export const closeWhen =
+  (onClose: () => void) =>
+  (_answer: unknown, ok: boolean): void => {
+    if (ok) onClose();
+  };
 
-function openChange(onClose: () => void) {
+export function openChange(onClose: () => void) {
   return (open: boolean): void => {
     if (!open) onClose();
   };

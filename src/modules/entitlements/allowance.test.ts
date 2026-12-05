@@ -15,13 +15,16 @@ describe("what is left of a Monthly Allowance (story 52 to 57; decision 114)", (
     { what: "the higher paid Tier", rank: 2, extra: 0, used: 1, total: 60, left: 59 },
   ] as const)("$what", ({ rank, extra, used, total, left }) => {
     const line = allowanceLine({ tiers: TIERS, rank, kind: "express", extra, used });
-    expect(line).toEqual({ kind: "express", total, used, left, comesWith: null });
+    expect(line).toEqual({ kind: "express", total, used, left, extra, comesWith: null });
     expect(Number.isInteger(line.left)).toBe(true);
   });
 
   it("names the first Tier that includes a kind its own Tier has none of", () => {
     const line = allowanceLine({ tiers: TIERS, rank: 0, kind: "module", extra: 0, used: 0 });
-    expect(line).toEqual({ kind: "module", total: 0, used: 0, left: 0, comesWith: "Plus" });
+    expect(line).toEqual({
+      ...{ kind: "module", total: 0, used: 0, left: 0, extra: 0 },
+      comesWith: "Plus",
+    });
   });
 
   it("names no Tier when no Tier includes the kind", () => {
@@ -36,6 +39,9 @@ describe("what is left of a Monthly Allowance (story 52 to 57; decision 114)", (
 
   it("names no Tier once an Admin has given extra mocks of that kind", () => {
     const line = allowanceLine({ tiers: TIERS, rank: 0, kind: "module", extra: 1, used: 0 });
-    expect(line).toEqual({ kind: "module", total: 1, used: 0, left: 1, comesWith: null });
+    expect(line).toEqual({
+      ...{ kind: "module", total: 1, used: 0, left: 1, extra: 1 },
+      comesWith: null,
+    });
   });
 });

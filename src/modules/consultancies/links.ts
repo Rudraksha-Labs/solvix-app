@@ -31,6 +31,8 @@ export type StudentLink = {
   readonly partnerCode: string;
   readonly askedAt: Date;
   readonly decidedAt: Date | null;
+  /** The Admin who decided it (ticket 40), or null while it waits. */
+  readonly decidedBy: string | null;
   readonly reason: string | null;
 };
 
@@ -139,6 +141,7 @@ export async function studentLink(db: Executor, studentId: string): Promise<Stud
     partnerCode: link.codeEntered,
     askedAt: link.askedAt,
     decidedAt: link.decidedAt,
+    decidedBy: link.decidedBy,
     reason: link.reason,
   };
 }

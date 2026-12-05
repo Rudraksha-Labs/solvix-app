@@ -3,9 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { getDatabase } from "@/lib/db";
-import { mayStartTests, studentGoal } from "@/modules/accounts";
+import { mayStartTests } from "@/modules/accounts";
 import { startFacts } from "@/modules/attempts";
-import { resultFeatureComesWith } from "@/modules/entitlements";
 import {
   attemptResult,
   resultHistory,
@@ -16,32 +15,10 @@ import {
 import { currentUser } from "../../../_server/accounts";
 import { RetakeComparison, RetakeOffer } from "./_parts/retake";
 import { ResultView } from "./_parts/result-view";
+import { readingShown, writingShown } from "./_parts/shown-load";
 import { WritingResultView } from "./_parts/writing-result";
-import type { ResultShown } from "./_parts/shown";
-import type { WritingShown } from "./_parts/writing-shown";
 
 export const metadata: Metadata = { title: "Your Result · Solvix" };
-
-/** The Tier each locked feature comes with, named from the Settings; asked only when locked. */
-async function comesWith(result: ReadingResult): Promise<ResultShown["comesWith"]> {
-  const db = getDatabase();
-  const [band, explanations] = await Promise.all([
-    result.locked.band ? resultFeatureComesWith(db, "bandScore") : null,
-    result.locked.explanations ? resultFeatureComesWith(db, "explanations") : null,
-  ]);
-  return { band, explanations };
-}
-
-/** A Writing Result's target and the Tiers its locked Marking parts come with (ticket 31). */
-async function writingShown(result: WritingResult, studentId: string): Promise<WritingShown> {
-  const db = getDatabase();
-  const [goal, marking, details] = await Promise.all([
-    studentGoal(db, studentId),
-    result.locked.marking ? resultFeatureComesWith(db, "writingMarking") : null,
-    result.locked.detailed ? resultFeatureComesWith(db, "writingDetails") : null,
-  ]);
-  return { target: goal?.targetBand ?? null, comesWith: { marking, details } };
-}
 
 type Student = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
 
@@ -103,15 +80,9 @@ async function ReadingPage({
   student,
   result,
 }: Readonly<{ student: Student; result: ReadingResult }>) {
-  const [goal, locked, retake] = await Promise.all([
-    studentGoal(getDatabase(), student.id),
-    comesWith(result),
+  const [shown, retake] = await Promise.all([
+    readingShown(result, student.id),
     retakeOf(student, result),
   ]);
-  return (
-    <ResultView
-      shown={{ result, target: goal?.targetBand ?? null, comesWith: locked }}
-      retake={retake}
-    />
-  );
+  return <ResultView shown={shown} retake={retake} />;
 }

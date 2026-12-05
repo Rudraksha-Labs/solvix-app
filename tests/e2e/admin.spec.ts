@@ -49,7 +49,7 @@ test.describe(() => {
 });
 
 /** Every admin address, a record's [id] filled with an id that could be anyone's. */
-const ADDRESSES = ADMIN_ROUTES.map((route) => route.replace("[id]", randomUUID()));
+const ADDRESSES = ADMIN_ROUTES.map((route) => route.replace(/\[[A-Za-z]+\]/g, () => randomUUID()));
 
 test("every admin address answers not found to a visitor and to a Student", async ({
   page,

@@ -100,9 +100,9 @@ describe("what is left this month (stories 34, 52 to 57)", () => {
     const allowance = await monthlyAllowance(database().db, randomUUID(), NOW);
     expect(allowance.restartsAt).toEqual(JANUARY);
     expect(allowance.kinds).toEqual([
-      { kind: "express", total: 8, used: 0, left: 8, comesWith: null },
-      { kind: "module", total: 0, used: 0, left: 0, comesWith: "Plus" },
-      { kind: "full", total: 0, used: 0, left: 0, comesWith: "Plus" },
+      { kind: "express", total: 8, used: 0, left: 8, extra: 0, comesWith: null },
+      { kind: "module", total: 0, used: 0, left: 0, extra: 0, comesWith: "Plus" },
+      { kind: "full", total: 0, used: 0, left: 0, extra: 0, comesWith: "Plus" },
     ]);
   });
 
@@ -268,6 +268,7 @@ describe("extra mocks an Admin gives for a month (spec, Data: Allowance grant)",
       total: 2,
       used: 0,
       left: 2,
+      extra: 2,
       comesWith: null,
     });
     expect((await mayStart(db, { studentId, kind: "module", at: NOW })).ok).toBe(true);

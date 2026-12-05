@@ -159,7 +159,7 @@ function After({ shown, preview }: Readonly<HeroProps>): ReactNode {
         )}
       </p>
     );
-  if (!result.locked.band || comesWith.band === null) return null;
+  if (!result.locked.band || comesWith.band === null || preview === true) return null;
   return <ButtonLink href={TIERS_PAGE}>{RESULT.seeTiers}</ButtonLink>;
 }
 
@@ -172,7 +172,7 @@ function After({ shown, preview }: Readonly<HeroProps>): ReactNode {
  */
 type HeroProps = {
   readonly shown: ResultShown;
-  /** An Admin's preview (ticket 29): no way to the Student's Tests. */
+  /** An Admin's preview (ticket 29) or view of a Student's Result (ticket 40): no ways on. */
   readonly preview?: boolean | undefined;
 };
 

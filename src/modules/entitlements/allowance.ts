@@ -11,6 +11,8 @@ export type AllowanceLine = {
   readonly total: number;
   readonly used: number;
   readonly left: number;
+  /** Extra mocks an Admin gave for this month, included in the total (ticket 40). */
+  readonly extra: number;
   readonly comesWith: string | null;
 };
 
@@ -31,6 +33,7 @@ export function allowanceLine({ tiers, rank, kind, extra, used }: AllowanceInput
     total,
     used,
     left: Math.max(0, total - used),
+    extra,
     comesWith: total === 0 && includes !== undefined ? includes.name : null,
   };
 }

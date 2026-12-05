@@ -129,19 +129,26 @@ function WordStats({ result, saved }: Readonly<{ result: WritingResult; saved: b
   );
 }
 
-function Locked({ result, tier }: Readonly<{ result: WritingResult; tier: string }>): ReactNode {
+type LockedProps = { result: WritingResult; tier: string; preview: boolean };
+
+/** Without Marking on the Tier: the wrapped band and the way to the Tiers (not in a view-only). */
+function Locked({ result, tier, preview }: Readonly<LockedProps>): ReactNode {
   return (
     <>
       <Stamp look="wrapped" module="writing" label={MARKING.bandLabel} value="?.?" />
       <LockNote>{markingComesWith(tier)}</LockNote>
       <p className={styles["kindLine"]}>{MARKING.lockedLine}</p>
       <WordStats result={result} saved={false} />
-      <ButtonLink href={TIERS_PAGE}>{RESULT.seeTiers}</ButtonLink>
+      {preview ? null : <ButtonLink href={TIERS_PAGE}>{RESULT.seeTiers}</ButtonLink>}
     </>
   );
 }
 
-function Preparing({ result, late }: Readonly<{ result: WritingResult; late: boolean }>) {
+function Preparing({
+  result,
+  late,
+  preview,
+}: Readonly<{ result: WritingResult; late: boolean; preview: boolean }>) {
   return (
     <>
       <div className={marking["prep"]}>
@@ -162,7 +169,7 @@ function Preparing({ result, late }: Readonly<{ result: WritingResult; late: boo
         {late ? MARKING.delayedText : preparingText(result.tasks.length)}
       </p>
       <WordStats result={result} saved />
-      {late ? (
+      {late && !preview ? (
         <ButtonLink href="/results" variant="ghost">
           {MARKING.goResults}
         </ButtonLink>
@@ -223,8 +230,9 @@ function Centre({ result, shown, preview }: HeroProps): ReactNode {
   const { marking: view } = result;
   if (view?.state === "ready") return <Band result={result} ready={view} target={shown.target} />;
   if (stage === "preparing" || stage === "delayed")
-    return <Preparing result={result} late={stage === "delayed"} />;
-  if (stage === "locked") return <Locked result={result} tier={shown.comesWith.marking ?? ""} />;
+    return <Preparing result={result} late={stage === "delayed"} preview={preview} />;
+  if (stage === "locked")
+    return <Locked result={result} tier={shown.comesWith.marking ?? ""} preview={preview} />;
   return <Words result={result} preview={preview} />;
 }
 

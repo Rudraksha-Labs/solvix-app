@@ -46,7 +46,8 @@ export type ResultsPage = {
 
 export type ResultsPageInput = {
   readonly studentId: string;
-  readonly kind: TestKind;
+  /** One Test Kind, or null for both (an Admin's view of a Student, ticket 40). */
+  readonly kind: TestKind | null;
   readonly module: TestModule | null;
   readonly page: number;
 };

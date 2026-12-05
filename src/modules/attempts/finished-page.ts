@@ -1,4 +1,5 @@
-import { and, count, desc, eq, isNotNull, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, sql, type SQL } from "drizzle-orm";
+import { z } from "zod";
 
 import type { Executor } from "@/lib/db";
 import type { TestKind, TestModule } from "@/lib/test-format";
@@ -14,7 +15,8 @@ import { attempts } from "./tables";
 
 export type FinishedPageInput = {
   readonly studentId: string;
-  readonly kind: TestKind;
+  /** One Test Kind, or null for both (an Admin's view of a Student, ticket 40). */
+  readonly kind: TestKind | null;
   /** One Module, or null for every Module. */
   readonly module: TestModule | null;
   readonly offset: number;
@@ -31,7 +33,7 @@ function matching(input: FinishedPageInput): SQL | undefined {
   return and(
     eq(attempts.studentId, input.studentId),
     isNotNull(attempts.submittedAt),
-    eq(attempts.kind, input.kind),
+    input.kind === null ? undefined : eq(attempts.kind, input.kind),
     input.module === null ? undefined : eq(attempts.module, input.module),
   );
 }
@@ -52,4 +54,26 @@ export async function finishedAttemptsPage(
       .limit(Math.max(0, input.limit)),
   ]);
   return { total: counted[0]?.total ?? 0, attempts: await submittedFrom(db, rows) };
+}
+
+const idSchema = z.uuid();
+
+/** How many submitted Attempts each of these Students has (the Students list, ticket 40). */
+export async function submittedCounts(
+  db: Executor,
+  studentIds: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  const ids = studentIds.filter((id) => idSchema.safeParse(id).success);
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ studentId: attempts.studentId, total: count() })
+    .from(attempts)
+    .where(
+      and(
+        sql`${attempts.studentId} = any(${sql.param(ids)}::uuid[])`,
+        isNotNull(attempts.submittedAt),
+      ),
+    )
+    .groupBy(attempts.studentId);
+  return new Map(rows.map((row) => [row.studentId, row.total]));
 }

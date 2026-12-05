@@ -32,7 +32,7 @@ export { finishedAttempt } from "./finished";
 export type { FinishedAttempt } from "./finished";
 export { finishedAttempts } from "./finished-all";
 export type { SubmittedAttempt } from "./finished-all";
-export { finishedAttemptsPage } from "./finished-page";
+export { finishedAttemptsPage, submittedCounts } from "./finished-page";
 export type { FinishedPage, FinishedPageInput } from "./finished-page";
 export { finishedAttemptsOfTest, submittedOrder } from "./finished-test";
 export type { FinishedOfTestInput, SubmittedOrder } from "./finished-test";
