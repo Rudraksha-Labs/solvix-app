@@ -1,0 +1,17 @@
+{
+  "format": 2,
+  "module": "writing",
+  "kind": "express",
+  "title": "A year of work",
+  "minutes": 15,
+  "writing": {
+    "tasks": [
+      {
+        "task": 2,
+        "text": "Some people think young people should work for a year before they start university. Do you agree or disagree? Give reasons for your answer.",
+        "minWords": 80,
+        "modelAnswer": "I largely agree that a year of work before university can help young people. Firstly, a job teaches skills that a classroom cannot, such as managing time, dealing with customers and working in a team. Students who have done this often study more seriously because they understand the value of money and effort. Secondly, a year of work can help a young person choose the right subject. Many students change their course after the first year, which wastes time and fees. However, a gap year is not right for everyone. Some students lose the habit of studying and never return to education. In conclusion, a year of work is useful for most young people, as long as they have a clear plan to begin their studies afterwards."
+      }
+    ]
+  }
+}

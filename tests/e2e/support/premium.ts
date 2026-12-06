@@ -6,7 +6,13 @@ import { z } from "zod";
 import { connectDatabase, type Database } from "@/lib/db";
 import { sendJob, startQueue } from "@/lib/jobs";
 import { createLogger, newCorrelationId } from "@/lib/logger";
-import { recordPremiumPeriod, recordTrial, TRIALS_ENDED, type PaidRank } from "@/modules/premium";
+import {
+  PREMIUM_ENDINGS,
+  recordPremiumPeriod,
+  recordTrial,
+  TRIALS_ENDED,
+  type PaidRank,
+} from "@/modules/premium";
 import { changeSetting, readSetting } from "@/modules/settings";
 
 const DATABASE_URL =
@@ -134,5 +140,30 @@ export async function retireOldTestAdmins(): Promise<void> {
         and created_at < now() - interval '1 hour'`);
   } finally {
     await connection.close();
+  }
+}
+
+/**
+ * Move one Student's Premium Periods into the past, as if the clock had moved past their end
+ * (ticket 39): each keeps its length and ended a minute ago. The Tier is read from the dates, so
+ * the Student is on the free Tier at once; the hourly job then tells them.
+ */
+export async function movePremiumPastItsEnd(email: string): Promise<void> {
+  await withStudent(email, (db, studentId) =>
+    db.execute(sql`update premium_periods
+      set starts_at = now() - (ends_at - starts_at) - interval '1 minute',
+          ends_at = now() - interval '1 minute'
+      where student_id = ${studentId}`),
+  );
+}
+
+/** Queue one run of the hourly job that tells Students their Premium Period ends or ended. */
+export async function runPremiumEndings(): Promise<void> {
+  const logger = createLogger({ source: "app", level: "error" });
+  const queue = await startQueue({ databaseUrl: DATABASE_URL, logger });
+  try {
+    await sendJob(queue, PREMIUM_ENDINGS, {}, newCorrelationId());
+  } finally {
+    await queue.stop({ graceful: false, wait: true });
   }
 }

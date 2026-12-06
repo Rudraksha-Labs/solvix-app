@@ -88,6 +88,8 @@
 .link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: var(--target);
   min-height: var(--target);
   color: var(--brand-ink);
   font-weight: 600;

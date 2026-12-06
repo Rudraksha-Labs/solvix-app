@@ -1,0 +1,312 @@
+{
+  "format": 2,
+  "module": "listening",
+  "kind": "module",
+  "title": "Around town",
+  "minutes": 40,
+  "listening": {
+    "checkMinutes": 2,
+    "parts": [
+      {
+        "recording": {
+          "audio": "part-1.mp3"
+        },
+        "groups": [
+          {
+            "type": "summary_completion",
+            "instruction": "Part 1: a call to a sports centre. Complete the notes. Write ONE WORD AND/OR A NUMBER for each answer.",
+            "wordLimit": 1,
+            "text": "Caller's name: Mira {1}. Wants to join the {2} class. Classes on {3} evenings. Start time: {4} pm. Cost per month: {5} rupees. Must bring a {6}. First lesson is {7}. Lockers need a {8}. Car park is behind the {9}. Contact by {10}.",
+            "questions": [
+              {
+                "number": 1,
+                "answers": ["Thapa"],
+                "explanation": "The speaker says \"Thapa\".",
+                "source": "0:05"
+              },
+              {
+                "number": 2,
+                "answers": ["swimming"],
+                "explanation": "The speaker says \"swimming\".",
+                "source": "0:10"
+              },
+              {
+                "number": 3,
+                "answers": ["Tuesday"],
+                "explanation": "The speaker says \"Tuesday\".",
+                "source": "0:15"
+              },
+              {
+                "number": 4,
+                "answers": ["6"],
+                "explanation": "The speaker says \"6\".",
+                "source": "0:20"
+              },
+              {
+                "number": 5,
+                "answers": ["2000"],
+                "explanation": "The speaker says \"2000\".",
+                "source": "0:25"
+              },
+              {
+                "number": 6,
+                "answers": ["towel"],
+                "explanation": "The speaker says \"towel\".",
+                "source": "0:30"
+              },
+              {
+                "number": 7,
+                "answers": ["free"],
+                "explanation": "The speaker says \"free\".",
+                "source": "0:35"
+              },
+              {
+                "number": 8,
+                "answers": ["coin"],
+                "explanation": "The speaker says \"coin\".",
+                "source": "0:40"
+              },
+              {
+                "number": 9,
+                "answers": ["library"],
+                "explanation": "The speaker says \"library\".",
+                "source": "0:45"
+              },
+              {
+                "number": 10,
+                "answers": ["email"],
+                "explanation": "The speaker says \"email\".",
+                "source": "0:50"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-2.mp3"
+        },
+        "groups": [
+          {
+            "type": "summary_completion",
+            "instruction": "Part 2: a tour of a city museum. Complete the notes. Write ONE WORD AND/OR A NUMBER for each answer.",
+            "wordLimit": 1,
+            "text": "Museum opened in {11}. Ground floor shows old {12}. The café is next to the {13}. Children's room is on floor {14}. Guided tours leave every {15} minutes. Photographs allowed without a {16}. Shop sells copies of {17}. Lifts are by the main {18}. Closed on {19}. Tickets cheaper {20}.",
+            "questions": [
+              {
+                "number": 11,
+                "answers": ["1952"],
+                "explanation": "The speaker says \"1952\".",
+                "source": "0:05"
+              },
+              {
+                "number": 12,
+                "answers": ["coins"],
+                "explanation": "The speaker says \"coins\".",
+                "source": "0:10"
+              },
+              {
+                "number": 13,
+                "answers": ["garden"],
+                "explanation": "The speaker says \"garden\".",
+                "source": "0:15"
+              },
+              {
+                "number": 14,
+                "answers": ["2"],
+                "explanation": "The speaker says \"2\".",
+                "source": "0:20"
+              },
+              {
+                "number": 15,
+                "answers": ["30"],
+                "explanation": "The speaker says \"30\".",
+                "source": "0:25"
+              },
+              {
+                "number": 16,
+                "answers": ["flash"],
+                "explanation": "The speaker says \"flash\".",
+                "source": "0:30"
+              },
+              {
+                "number": 17,
+                "answers": ["maps"],
+                "explanation": "The speaker says \"maps\".",
+                "source": "0:35"
+              },
+              {
+                "number": 18,
+                "answers": ["stairs"],
+                "explanation": "The speaker says \"stairs\".",
+                "source": "0:40"
+              },
+              {
+                "number": 19,
+                "answers": ["Mondays"],
+                "explanation": "The speaker says \"Mondays\".",
+                "source": "0:45"
+              },
+              {
+                "number": 20,
+                "answers": ["online"],
+                "explanation": "The speaker says \"online\".",
+                "source": "0:50"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-3.mp3"
+        },
+        "groups": [
+          {
+            "type": "summary_completion",
+            "instruction": "Part 3: two students plan a project. Complete the notes. Write ONE WORD AND/OR A NUMBER for each answer.",
+            "wordLimit": 1,
+            "text": "Topic: water use in {21}. Survey {22} farmers. Questions sent by {23}. Tutor wants a short {24}. Charts made with a {25}. Ravi writes the {26}. Anita checks the {27}. Meet in the {28}. Draft due on {29}. Final length: {30} words.",
+            "questions": [
+              {
+                "number": 21,
+                "answers": ["farming"],
+                "explanation": "The speaker says \"farming\".",
+                "source": "0:05"
+              },
+              {
+                "number": 22,
+                "answers": ["twenty"],
+                "explanation": "The speaker says \"twenty\".",
+                "source": "0:10"
+              },
+              {
+                "number": 23,
+                "answers": ["post"],
+                "explanation": "The speaker says \"post\".",
+                "source": "0:15"
+              },
+              {
+                "number": 24,
+                "answers": ["summary"],
+                "explanation": "The speaker says \"summary\".",
+                "source": "0:20"
+              },
+              {
+                "number": 25,
+                "answers": ["spreadsheet"],
+                "explanation": "The speaker says \"spreadsheet\".",
+                "source": "0:25"
+              },
+              {
+                "number": 26,
+                "answers": ["introduction"],
+                "explanation": "The speaker says \"introduction\".",
+                "source": "0:30"
+              },
+              {
+                "number": 27,
+                "answers": ["references"],
+                "explanation": "The speaker says \"references\".",
+                "source": "0:35"
+              },
+              {
+                "number": 28,
+                "answers": ["library"],
+                "explanation": "The speaker says \"library\".",
+                "source": "0:40"
+              },
+              {
+                "number": 29,
+                "answers": ["Friday"],
+                "explanation": "The speaker says \"Friday\".",
+                "source": "0:45"
+              },
+              {
+                "number": 30,
+                "answers": ["3000"],
+                "explanation": "The speaker says \"3000\".",
+                "source": "0:50"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "recording": {
+          "audio": "part-4.mp3"
+        },
+        "groups": [
+          {
+            "type": "summary_completion",
+            "instruction": "Part 4: a lecture on city trees. Complete the notes. Write ONE WORD AND/OR A NUMBER for each answer.",
+            "wordLimit": 1,
+            "text": "Trees cool streets by up to {31} degrees. Roots can damage {32}. Best planted in {33}. Young trees need water {34} a week. Leaves trap {35} from traffic. Birds nest in {36} trees. Cities keep a tree {37}. Residents may {38} a tree. Main cost is {39}. Trees raise house {40}.",
+            "questions": [
+              {
+                "number": 31,
+                "answers": ["four"],
+                "explanation": "The speaker says \"four\".",
+                "source": "0:05"
+              },
+              {
+                "number": 32,
+                "answers": ["pavements"],
+                "explanation": "The speaker says \"pavements\".",
+                "source": "0:10"
+              },
+              {
+                "number": 33,
+                "answers": ["autumn"],
+                "explanation": "The speaker says \"autumn\".",
+                "source": "0:15"
+              },
+              {
+                "number": 34,
+                "answers": ["twice"],
+                "explanation": "The speaker says \"twice\".",
+                "source": "0:20"
+              },
+              {
+                "number": 35,
+                "answers": ["dust"],
+                "explanation": "The speaker says \"dust\".",
+                "source": "0:25"
+              },
+              {
+                "number": 36,
+                "answers": ["older"],
+                "explanation": "The speaker says \"older\".",
+                "source": "0:30"
+              },
+              {
+                "number": 37,
+                "answers": ["map"],
+                "explanation": "The speaker says \"map\".",
+                "source": "0:35"
+              },
+              {
+                "number": 38,
+                "answers": ["adopt"],
+                "explanation": "The speaker says \"adopt\".",
+                "source": "0:40"
+              },
+              {
+                "number": 39,
+                "answers": ["maintenance"],
+                "explanation": "The speaker says \"maintenance\".",
+                "source": "0:45"
+              },
+              {
+                "number": 40,
+                "answers": ["prices"],
+                "explanation": "The speaker says \"prices\".",
+                "source": "0:50"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

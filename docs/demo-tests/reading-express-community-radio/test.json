@@ -1,0 +1,82 @@
+{
+  "format": 2,
+  "module": "reading",
+  "kind": "express",
+  "title": "Community radio",
+  "minutes": 5,
+  "reading": {
+    "passages": [
+      {
+        "title": "Voices from the valley",
+        "paragraphs": [
+          {
+            "letter": "A",
+            "text": "In hill towns far from the nearest city, a small radio station is often the quickest way to share news. Many of these stations began with a single borrowed transmitter and a group of volunteers who met in a spare room above a shop."
+          },
+          {
+            "letter": "B",
+            "text": "Today a typical community station broadcasts for around twelve hours a day. Its programmes are a mix of local news, farming advice, music and phone-in shows, and most of them are presented in the languages spoken in the area rather than in a national language."
+          },
+          {
+            "letter": "C",
+            "text": "The stations depend heavily on unpaid help. Students read the morning news before school, and retired teachers run evening programmes on health and saving money. Advertising from local businesses pays for electricity and repairs, but rarely for wages."
+          },
+          {
+            "letter": "D",
+            "text": "Their value is clearest in an emergency. When heavy rain closed the roads in one district last year, the local station stayed on air through the night, telling listeners which bridges were safe and where food was being handed out."
+          }
+        ],
+        "groups": [
+          {
+            "type": "true_false_not_given",
+            "instruction": "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "Many community stations started with very little equipment.",
+                "answers": ["TRUE"],
+                "explanation": "Paragraph A says many began \"with a single borrowed transmitter\".",
+                "source": "A"
+              },
+              {
+                "number": 2,
+                "prompt": "Most programmes are presented in the national language.",
+                "answers": ["FALSE"],
+                "explanation": "Paragraph B says most are in the local languages \"rather than in a national language\".",
+                "source": "B"
+              },
+              {
+                "number": 3,
+                "prompt": "Volunteers are given free training by the government.",
+                "answers": ["NOT GIVEN"],
+                "explanation": "The passage describes volunteers but never mentions any training.",
+                "source": "C"
+              }
+            ]
+          },
+          {
+            "type": "sentence_completion",
+            "instruction": "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+            "wordLimit": 2,
+            "questions": [
+              {
+                "number": 4,
+                "prompt": "Money from ____ pays for electricity and repairs.",
+                "answers": ["advertising"],
+                "explanation": "Paragraph C: \"Advertising from local businesses pays for electricity and repairs\".",
+                "source": "C"
+              },
+              {
+                "number": 5,
+                "prompt": "During the floods, the station told listeners which ____ were safe.",
+                "answers": ["bridges"],
+                "explanation": "Paragraph D: \"telling listeners which bridges were safe\".",
+                "source": "D"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

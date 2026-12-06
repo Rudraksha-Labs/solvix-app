@@ -74,6 +74,11 @@ export const envSchema = z
     FIRST_ADMIN_NAME: z.string().optional(),
     FIRST_ADMIN_EMAIL: z.string().optional(),
     FIRST_ADMIN_PASSWORD: z.string().optional(),
+    /**
+     * The password every demo Student shares (ticket 45), read only by `pnpm seed` on this
+     * machine. Unchecked here on purpose: the seed reports a missing or short one.
+     */
+    SEED_STUDENT_PASSWORD: z.string().optional(),
   })
   .superRefine((env, context) => {
     if (env.AI_STAND_IN === "on" && !LOCAL_HOSTS.has(new URL(env.APP_URL).hostname))

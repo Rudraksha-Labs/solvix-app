@@ -238,6 +238,7 @@
 
 .shotLink {
   display: block;
+  min-width: var(--target);
   min-height: var(--target);
   max-width: min(100%, 22rem);
 }

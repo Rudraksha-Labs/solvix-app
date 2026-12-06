@@ -46,7 +46,18 @@ pnpm db:migrate
 pnpm dev                              # http://localhost:3000
 pnpm worker                           # the job worker, in another terminal
 pnpm mail:test you@example.com        # queue the test email; see it at http://localhost:8026
+pnpm seed                             # once: a believable demo (below)
 ```
+
+`pnpm seed` fills the local database with a demo, through the same modules the pages use: the
+first Admin from `.env.local`; five Students who log in with `SEED_STUDENT_PASSWORD`
+(`aarati.shrestha@solvix.local` on Basic with a Test taken twice and three support tickets,
+`bibek.karki@` on Plus, `pratiksha.gurung@` on Max with a Writing Marking the worker flags,
+`suman.tamang@` on the Trial and `nabin.rai@` waiting for a Consultancy Link); a Consultancy;
+and Express and Module Tests of Reading, Listening and Writing written for Solvix
+(`docs/demo-tests`, packed by `pnpm demo-tests` after a change). It refuses a site that is not
+on this machine, and a second run keeps the demo as it is. For a clean demo, start from an empty
+database (`docker compose down -v`).
 
 After changing a `tables.ts`, run `pnpm db:generate` to write the migration into `drizzle/`.
 

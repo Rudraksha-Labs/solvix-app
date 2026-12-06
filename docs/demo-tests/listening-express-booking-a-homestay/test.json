@@ -1,0 +1,75 @@
+{
+  "format": 2,
+  "module": "listening",
+  "kind": "express",
+  "title": "Booking a homestay",
+  "minutes": 5,
+  "listening": {
+    "checkMinutes": 1,
+    "parts": [
+      {
+        "recording": {
+          "audio": "homestay.mp3"
+        },
+        "groups": [
+          {
+            "type": "multiple_choice",
+            "instruction": "Choose the correct letter, A, B or C.",
+            "questions": [
+              {
+                "number": 1,
+                "prompt": "The caller wants to stay for",
+                "options": [
+                  { "id": "A", "text": "three nights." },
+                  { "id": "B", "text": "five nights." },
+                  { "id": "C", "text": "a week." }
+                ],
+                "answers": ["B"],
+                "explanation": "The caller asks for a room \"for five nights, from the twelfth\".",
+                "source": "0:09"
+              },
+              {
+                "number": 2,
+                "prompt": "The price includes",
+                "options": [
+                  { "id": "A", "text": "breakfast only." },
+                  { "id": "B", "text": "breakfast and dinner." },
+                  { "id": "C", "text": "all meals." }
+                ],
+                "answers": ["B"],
+                "explanation": "The host says breakfast and dinner are included, but not lunch.",
+                "source": "0:21"
+              }
+            ]
+          },
+          {
+            "type": "summary_completion",
+            "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+            "wordLimit": 2,
+            "text": "Host's family name: {3}. The bus stops near the {4}. Guests should arrive before {5} in the evening.",
+            "questions": [
+              {
+                "number": 3,
+                "answers": ["Bhandari"],
+                "explanation": "The host spells the name: B-H-A-N-D-A-R-I.",
+                "source": "0:30"
+              },
+              {
+                "number": 4,
+                "answers": ["post office"],
+                "explanation": "\"The bus stops just outside the post office.\"",
+                "source": "0:41"
+              },
+              {
+                "number": 5,
+                "answers": ["8", "eight", "8 pm"],
+                "explanation": "\"Please try to arrive before eight in the evening.\"",
+                "source": "0:52"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
