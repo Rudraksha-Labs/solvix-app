@@ -4,7 +4,7 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 
 import { zipFiles } from "@/lib/zip";
 
-import { asVisitor, codeFor, expect, newEmail, signUp, test } from "./support/accounts";
+import { asVisitor, codeFor, expect, newEmail, sentTo, signUp, test } from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 
 // Ticket 34 (stories 137, 139 and 270; decision 131; prototype: Results): a new Student is
@@ -152,7 +152,7 @@ async function listed(page: Page, title: string, addresses: readonly string[]): 
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toHaveAttribute("href", addresses[1] ?? "");
   await expect(rows.nth(0)).toContainText("3 of 3");
-  await expect(rows.nth(0)).toContainText(/Express Mock · Today, \d\d:\d\d · /);
+  await expect(rows.nth(0)).toContainText(/(Reading|Listening|Writing) · Today, \d\d:\d\d · /);
   await expect(rows.nth(1)).toHaveAttribute("href", addresses[0] ?? "");
   await expect(rows.nth(1)).toContainText("1 of 3");
   await expect(main.getByRole("region", { name: /Module Mocks/ })).toContainText(
@@ -190,7 +190,7 @@ async function hiddenFromOthers(
   await other.goto("/results");
   await expect(other.getByText(title)).toHaveCount(0);
   await other.goto(address);
-  await expect(other.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
+  await sentTo(other, "/");
   await context.close();
 }
 
@@ -213,7 +213,7 @@ test("every Attempt is listed newest first, opens its own Result, and the filter
   await expect(page.getByRole("main").getByLabel("1 of 3 correct")).toBeVisible();
 
   await page.goto("/results?unknown=1");
-  await expect(page.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
+  await sentTo(page, "/");
   await hiddenFromOthers({ browser, baseURL, request }, title, addresses[0] ?? "");
 });
 

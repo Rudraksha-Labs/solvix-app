@@ -9,7 +9,9 @@ export const HOME = {
   hello: "Hello",
   welcome: "Welcome",
   empty: "Your board is empty for now. One short test will fill it.",
-  targetBand: "Target band",
+  yourGoal: "Your goal",
+  yourExam: "Your exam",
+  setGoal: "Set your goal",
   pick: "Today's pick",
   open: "Open",
   onTheTimer: "on the timer",
@@ -25,7 +27,7 @@ export const HOME = {
   speakingLine: "Record your answers and get them marked.",
   seeTiers: "See the Tiers",
   shelf: "Missions, streak and badges",
-  shelfLine: "A preview of what will live here. Nothing on this shelf counts yet.",
+  shelfLine: "Daily missions, a streak and badges for practising come in a later release.",
 } as const;
 
 export function greetingWords(name: string, hasResults: boolean): string {

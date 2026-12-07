@@ -11,7 +11,7 @@ import { requireStudent } from "../../_server/student";
 import { ResultsView } from "./_parts/results-view";
 import type { ResultsView as View } from "./_parts/view";
 
-export const metadata: Metadata = { title: "Results · Solvix" };
+export const metadata: Metadata = { title: "Results | Solvix" };
 
 /** Both boxes, each a page of this Student's own Results, read on the server. */
 async function viewOf(studentId: string, search: ResultsSearch, now: Date): Promise<View> {

@@ -212,14 +212,17 @@ export type RequestsPage = {
   readonly detail: OpenRequest | null;
 };
 
-/** Everything the page shows, read at one moment; the request asked for, else the oldest. */
+/**
+ * Everything the page shows, read at one moment; the request asked for opened, else none (it
+ * opens in a pop-up only when chosen; owner, 6 December 2026).
+ */
 export async function requestsPage(
   db: Executor,
   open: string | undefined,
   now: Date,
 ): Promise<RequestsPage> {
   const base = { requests: await waitingRequests(db), names: await tierNames(db) };
-  const chosen = base.requests.find((request) => request.id === open) ?? base.requests[0];
+  const chosen = base.requests.find((request) => request.id === open);
   const [waiting, decided, detail] = await Promise.all([
     waitingRows(db, base.requests, base.names),
     decidedRows(db, base.names),

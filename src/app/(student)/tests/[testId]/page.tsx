@@ -39,7 +39,7 @@ import {
 } from "./_parts/words";
 import { HelpSpot } from "../../_help/help-context";
 
-export const metadata: Metadata = { title: "Start a test · Solvix" };
+export const metadata: Metadata = { title: "Start a test | Solvix" };
 
 type Line = readonly [icon: ReactNode, text: ReactNode];
 

@@ -27,6 +27,8 @@ type DialogProps = {
   readonly onCloseAutoFocus?: ((event: Event) => void) | undefined;
   /** The Help panel (10.19): a sheet on a phone, a panel above the Help button from 700 px. */
   readonly help?: boolean;
+  /** A whole record to read and decide on (a Premium Request, a Marking, a task and its answer). */
+  readonly wide?: boolean;
 };
 
 /** The title, its close button and the line under it. */
@@ -62,6 +64,7 @@ function looksOf(props: Readonly<DialogProps>) {
     "data-look": props.student === true ? "student" : undefined,
     "data-still": props.still === true ? "true" : undefined,
     "data-place": props.help === true ? "help" : undefined,
+    "data-wide": props.wide === true ? "true" : undefined,
   };
 }
 

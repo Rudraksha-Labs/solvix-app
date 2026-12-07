@@ -13,13 +13,14 @@ test("the health address reports the application, the database and the worker", 
     .toMatchObject({ status: "ok", app: "ok", database: "ok", worker: { state: "ok" } });
 });
 
-test("the sign-up pages have their frame; the admin area is not found without an Admin", async ({
+test("the sign-up pages have their frame; the admin area sends a visitor to log in", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.locator("[data-frame=auth]")).toBeVisible();
-  expect((await page.goto("/admin"))?.status()).toBe(404);
+  await page.goto("/admin");
+  await expect(page).toHaveURL((url) => url.pathname === "/login");
   await expect(page.locator("[data-frame=admin]")).toHaveCount(0);
 });
 

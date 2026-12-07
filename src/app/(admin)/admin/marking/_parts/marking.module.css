@@ -232,15 +232,47 @@
   color: var(--ok);
 }
 
-.text summary {
-  min-height: var(--target);
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-  cursor: pointer;
+/* "Read the task and the answer", opening their own pop-up (owner, 6 December 2026). */
+.readText {
+  justify-self: start;
+}
+
+.readText svg {
+  width: var(--admin-icon);
+  height: var(--admin-icon);
+}
+
+/* The task and the answer: one under the other, side by side from 760 px. */
+.texts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+@media (min-width: 760px) {
+  .texts {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.text {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.text h3 {
+  margin: 0;
+  font-size: var(--fs-md);
 }
 
 .text p {
+  margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--read);

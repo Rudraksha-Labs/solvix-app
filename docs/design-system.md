@@ -1,6 +1,6 @@
 # Solvix design system
 
-How Solvix looks, moves and behaves on screen, on the Student side and the admin side. It is written from the approved prototype, `docs/prototype/v1.0.0/` (approved by the owner on 2 December 2026), and every value below is taken from it unless the section "Where this differs from the prototype" says otherwise.
+How Solvix looks, moves and behaves on screen, on the Student side and the admin side. It is written from the approved prototype, `docs/design/prototype/v1.0.0/` (approved by the owner on 2 December 2026), and every value below is taken from it unless the section "Where this differs from the prototype" says otherwise.
 
 - **Who reads it.** Anyone building a screen. A screen ticket names a prototype screen; this document says which tokens, components and movement to build it with.
 - **Order of authority.** Ticket > ADRs > spec > this document > the prototype. Where the prototype and this document disagree, this document is right; where this document and the spec or a decision disagree, they are right and this document is corrected.
@@ -32,7 +32,7 @@ Numbered so that a ticket or a review can cite them ("breaks DS-4"). Each holds 
 17. **DS-17 Labels.** Every field has a visible label; every icon-only button has an accessible name (`aria-label`); decorative SVGs are `aria-hidden`.
 18. **DS-18 Dialogs.** A dialog is a native modal `<dialog>`: focus moves in, Escape closes it, focus returns to what opened it. Its buttons sit in one row, the safe choice first (section 10.7).
 19. **DS-19 No visible scrollbars.** Pages and panes scroll as usual but show no scrollbar; a pane that has more shows it by fading at its edge (decision 67, story 47).
-20. **DS-20 Loading shapes, not blank screens.** A page or part still loading shows a loading shape the size of what is coming (section 10.17).
+20. **DS-20 Loading shapes, not blank screens.** A page still loading shows the Solvix loader, the mark's corner chase over the word "Loading"; a part of a page still loading shows a loading shape the size of what is coming (section 10.17).
 21. **DS-21 "Coming soon".** Every planned feature not built yet carries the same "Coming soon" tag (section 10.12; decision 130).
 22. **DS-22 Contrast.** Text passes WCAG AA (4.5 : 1, or 3 : 1 for text of 24 px and over, or 18.7 px bold); the token pairs in section 2.8 are checked.
 23. **DS-23 Student text is text.** Anything a person or an import typed is shown as plain text, never as HTML.
@@ -232,7 +232,7 @@ Fluid display sizes, for the few places that scale with the screen:
 
 ## 4. Spacing
 
-Exactly the prototype's scale (decision 126, story 266). The tokens sit at the top of `docs/prototype/v1.0.0/style.css`.
+Exactly the prototype's scale (decision 126, story 266). The tokens sit at the top of `docs/design/prototype/v1.0.0/style.css`.
 
 | Token       | rem   | px                    |
 | ----------- | ----- | --------------------- |
@@ -367,7 +367,7 @@ Beside it, the word **Solvix** in `--display` 700, letter-spacing −0.01em, in 
 ## 9. Icons and drawn shapes
 
 - **Interface icons** (`.ico`): 24 × 24 viewBox, stroke only, `stroke: currentColor`, stroke-width 2.4, round caps and joins, no fill. Drawn at 22 px by default; 18 px in rows, tools and the admin side; 14–16 px inside tags and badges; 26 px in the phone navigation. The set: home, tests, results, progress, premium, check, chevron, gear, cross, dash, lock, clock, list, arrow, back, flag, pause, token, ear, pen, info, up, warn, spark, mark (highlighter), volume, doc, bell. In the application use `lucide-react` icons that match these shapes and weight (stroke-width 2.4, rounded); a missing one is drawn to the same rules.
-- **Module glyphs** (`.glyph`): 48 × 48 viewBox, one solid colour (`fill: currentColor`): the open book (Reading), the dot and arcs (Listening), the nib stroke (Writing), the speech bubble (Speaking), the four quarter-rounds (Full Mock and Solvix's own). Copy the paths from `docs/prototype/v1.0.0/app.js` (`GLYPHS`).
+- **Module glyphs** (`.glyph`): 48 × 48 viewBox, one solid colour (`fill: currentColor`): the open book (Reading), the dot and arcs (Listening), the nib stroke (Writing), the speech bubble (Speaking), the four quarter-rounds (Full Mock and Solvix's own). Copy the paths from `docs/design/prototype/v1.0.0/app.js` (`GLYPHS`).
 - **Tier marks**, same box: a gem (a square on its point) for rank 1, a crown for rank 2. Rank 0 has none on screen (2.6).
 - **The Module chip** (`.chipm`): the glyph on its Module colour, ink glyph, 2 px `--m-edge` border and a 3 px edge. 48 px (radius 15), small 36 px (11), large 72 px (22). A "Coming soon" Module's chip is dashed and flat on its soft tint.
 - **The big background shape**: a Module's glyph at 110–230 px, 14–28 % opacity, in a corner of a hero card, `pointer-events: none`. Decoration only.
@@ -530,7 +530,8 @@ A thing the Student's Tier does not include is shown **wrapped like a present**,
 
 ### 10.17 Loading shapes and empty states
 
-- **Loading shape** (`.skel`): a bar 16 px high, radius 10 px, 2 px `--line` border, a gradient from `--sunk` through the Module's soft tint and back, shimmering across in 1.6 s, linear, repeating. Shaped like the content coming (lines of the width of text, a box the size of a card). With less motion: still, no shimmer. A page's loading shape is shown at once (in Next.js, the route's `loading.tsx`), never a blank screen or a lone spinner.
+- **The Solvix loader** (a page's `loading.tsx`; owner, 7 December 2026): the mark at 64 px in the middle of the screen over the word "Loading" (`--ink-2`, bold), a `status` named "Loading". A page opened from inside Solvix first shows its loading shapes; only if it is still coming after 1 s does the loader replace them. A whole load or reload shows the loader over the page on `--paper` for 2 s (hidden from screen readers, letting presses through). Its four shapes follow each other round the corners clockwise (the corner chase): each slides to the next corner and rests, one round in 4 s on `cubic-bezier(0.65, 0, 0.35, 1)`, each starting from its own corner; on the way each shape turns smoothly into the shape and colour of the corner it reaches (rounded square top left and bottom right, circle at the others, in the Reading, Listening, Speaking and Writing colours), so at every rest the mark is whole. The logo in the top bar does the same while the pointer is on it. With less motion: still.
+- **Loading shape** (`.skel`), for a part of a page: a bar 16 px high, radius 10 px, 2 px `--line` border, a gradient from `--sunk` through the Module's soft tint and back, shimmering across in 1.6 s, linear, repeating. Shaped like the content coming (lines of the width of text, a box the size of a card). With less motion: still, no shimmer. A page's loading shape is shown at once (in Next.js, the route's `loading.tsx`), never a blank screen or a lone spinner.
 - **Being prepared** (`.prep`, a Writing Result's Marking): a dashed stamp outline (150 × 118, rotated −6°) with three dots that bob one after another, the words "Marking in progress" and a list of steps, the current one pulsing. Delayed: the warn tag "Taking longer than usual" with a clock. The Result never waits on it to show the rest.
 - **Empty state** (`.pg-none`, `.nnone`, `.ax-empty`): a sunk or dashed box, a short heading, one line that says why it is empty and what to do, and the action as a button where there is one ("Start an Express Mock").
 - **Not found** (`.nf`): centred in at least 70 dvh, the four Module chips (as on the sign-up panel), "This piece is missing", one kind line ("There is no page at this address. …") and a primary button home (story 264).
@@ -538,7 +539,7 @@ A thing the Student's Tier does not include is shown **wrapped like a present**,
 
 ### 10.18 The light and dark switch (`.themesw`)
 
-A 64 × 36 track (58 px wide at 480 px and below) on `--sunk` with an inset, a drawn sun at the left and a moon at the right (17 px, `--ink-2`), and a 28 px knob. **Light**: the knob is sun-coloured (`--writing` with its edge) over the sun, which turns ink. **Dark**: the knob slides 28 px right (24 px on a small phone) and turns violet over the moon. It is a `button` with `aria-pressed` (true in dark) and the label "Switch to dark theme" / "Switch to light theme", inside a 44 px target. Pressing it slides the knob and spreads the new theme as a ripple from it (11.5).
+A 64 × 36 track (58 px wide at 480 px and below) on `--sunk` with an inset, a drawn sun at the left and a moon at the right (17 px, `--ink-2`), and a 28 px knob. **Light**: the knob is sun-coloured (`--writing` with its edge) over the sun, which turns ink. **Dark**: the knob slides 28 px right, as slowly as the ripple (0.9 s on its curve), the track with no outline, (24 px on a small phone) and turns violet over the moon. It is a `button` with `aria-pressed` (true in dark) and the label "Switch to dark theme" / "Switch to light theme", inside a 44 px target. Pressing it slides the knob and spreads the new theme as a ripple from it (11.5).
 
 Where it sits: the Student top bar; the admin top bar; inside a test only from 760 px (in the test bar); in Settings › Appearance with the Animations switch (story 22). Never on the sign-up and log-in pages (decision 117). Until the person chooses, the theme follows the device (`prefers-color-scheme`); the choice is remembered (for a Student on their account; before login in the browser).
 
@@ -598,19 +599,19 @@ Small helpers built from them: **hop** (an icon jumps once, 0.55 s spring: the s
 
 ### 11.2 Tokens
 
-| Token          | Value                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| `--spring`     | `cubic-bezier(.34, 1.56, .64, 1)` (overshoots, then settles: presses, pops, coins)               |
-| `--ease`       | `cubic-bezier(.2, .8, .2, 1)` (fast out, gentle end: stamps, fills, rows, the ripple, the toast) |
-| `--ease-slide` | `cubic-bezier(.3, .9, .3, 1)` (the navigation and Settings markers)                              |
-| `--dur-press`  | 0.06 s (down)                                                                                    |
-| `--dur-quick`  | 0.2 s (colour changes, borders)                                                                  |
-| `--dur-slide`  | 0.3 s (markers, switches)                                                                        |
-| `--dur-spring` | 0.34 s (press back, hover, theme knob)                                                           |
-| `--dur-pop`    | 0.55 s (entrances, hop)                                                                          |
-| `--dur-reveal` | 0.7 s (stamp, fills)                                                                             |
-| `--dur-long`   | 1.1 s (count-up, line drawing)                                                                   |
-| `--stagger`    | 55 ms (entrances)                                                                                |
+| Token          | Value                                                                                |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `--spring`     | `cubic-bezier(.34, 1.56, .64, 1)` (overshoots, then settles: presses, pops, coins)   |
+| `--ease`       | `cubic-bezier(.2, .8, .2, 1)` (fast out, gentle end: stamps, fills, rows, the toast) |
+| `--ease-slide` | `cubic-bezier(.3, .9, .3, 1)` (the navigation and Settings markers)                  |
+| `--dur-press`  | 0.06 s (down)                                                                        |
+| `--dur-quick`  | 0.2 s (colour changes, borders)                                                      |
+| `--dur-slide`  | 0.3 s (markers, switches)                                                            |
+| `--dur-spring` | 0.34 s (press back, hover, theme knob)                                               |
+| `--dur-pop`    | 0.55 s (entrances, hop)                                                              |
+| `--dur-reveal` | 0.7 s (stamp, fills)                                                                 |
+| `--dur-long`   | 1.1 s (count-up, line drawing)                                                       |
+| `--stagger`    | 55 ms (entrances)                                                                    |
 
 Rules: nothing a person waits for lasts more than 0.7 s before it can be used; a button works the moment it is visible (entrances never block input); the Result's content is in the page from the start and the reveal only decorates it (with motion off it is simply there); confetti is drawn on a canvas that takes no input and removes itself.
 
@@ -629,7 +630,7 @@ Rules: nothing a person waits for lasts more than 0.7 s before it can be used; a
 Pressing the switch (decisions 80 and 140, story 46):
 
 1. The knob slides to the other side (`--dur-spring`, `--spring`) and changes colour (0.2 s).
-2. The new theme spreads as a **ripple**: a circle growing from the knob's centre until it covers the screen (0.52 s, `--ease`), using a view transition (the old page stays underneath, the new one is revealed inside the circle). The switch itself is drawn above the ripple so its knob is seen travelling.
+2. The new theme spreads as a **ripple**: a circle growing from the knob's centre to the screen's farthest corner, no further, so its edge is seen moving throughout (0.9 s, `--dur-theme`, easing in and out with `--ease-theme`, `cubic-bezier(.45, 0, .25, 1)`; owner, 6 December 2026), using a view transition (the old page stays underneath, the new one is revealed inside the circle). The switch itself is drawn above the ripple so its knob is seen travelling.
 3. **No flicker**: for the moment of the switch every colour transition on the page is paused (only the knob moves), and turned back on two frames after the theme has settled; the page is not redrawn, only its theme attribute changes. A second press during a ripple waits for the first.
 4. **No ripple** inside a running test, with less motion, with Animations off, or where view transitions are not supported: the theme simply changes at once.
 
@@ -700,7 +701,7 @@ Before a screen ticket is done, check against this document:
 - Less motion: everything visible and complete with `prefers-reduced-motion: reduce` and with Animations off.
 - Inside a test: no animation other than the timer, the saving sign and the press; no green or red.
 - Status never by colour alone; every Band Score called an estimate; glossary words; sentence case.
-- Compare with the named prototype screen in a browser (`docs/prototype/v1.0.0/index.html#/<screen>`) at the same widths and states.
+- Compare with the named prototype screen in a browser (`docs/design/prototype/v1.0.0/index.html#/<screen>`) at the same widths and states.
 
 ---
 

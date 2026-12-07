@@ -24,3 +24,28 @@
     text-align: center;
   }
 }
+
+/* At the very bottom of the screen when the page is short (owner, 6 December 2026). The page
+   keeps room under its content for the Help button (10.19); the line moves down into that room,
+   and keeps its right end clear of the button where they would meet. On a phone: just above
+   the navigation bar, beside the Help button. */
+@media (max-width: 1079px) {
+  .credit {
+    margin-bottom: calc(-1 * (var(--help-size) + var(--sp-4)));
+    padding-right: calc(var(--help-size) + var(--sp-2));
+  }
+}
+
+/* On a computer: level with the Help button in the corner. */
+@media (min-width: 1080px) {
+  .credit {
+    margin-bottom: calc(-1 * (var(--help-size-wide) + var(--sp-4)));
+  }
+}
+
+/* Where the page column comes close to the corner, the line's right end keeps clear of it. */
+@media (min-width: 1080px) and (max-width: 1319px) {
+  .credit {
+    padding-right: calc(var(--help-size-wide) + var(--sp-2));
+  }
+}

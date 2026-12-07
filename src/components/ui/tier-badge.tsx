@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Hourglass } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -41,23 +41,44 @@ export function TierMark({ rank }: Readonly<{ rank: TierShown["rank"] }>): React
   );
 }
 
-/** The word that marks a Trial beside the Tier's name, so a Trial is never told by colour. */
-function TrialMark({ trial }: Readonly<{ trial: boolean | undefined }>): ReactNode {
-  if (trial !== true) return null;
+/**
+ * What a badge shows (owner, 6 December 2026): on a Trial only the word "Trial" with its own
+ * white hourglass, the same everywhere; otherwise the Tier's mark and name. The Tier on Trial
+ * is still said to screen readers by the chip's label.
+ */
+function BadgeInside({
+  tier,
+  nameClass,
+}: Readonly<{ tier: TierShown; nameClass?: string | undefined }>): ReactNode {
+  if (tier.trial === true)
+    return (
+      <>
+        <Hourglass
+          aria-hidden="true"
+          strokeWidth={2.6}
+          className={styles["hourglass"]}
+          data-tier-mark="hourglass"
+        />
+        <span className={nameClass}>Trial</span>
+      </>
+    );
   return (
-    <span className={styles["trial"]} data-trial-mark="">
-      Trial
-    </span>
+    <>
+      <TierMark rank={tier.rank} />
+      <span className={nameClass}>{tier.name}</span>
+    </>
   );
 }
 
-/** The Tier as a small badge inside a page: its name, the mark of a paid Tier, and "Trial". */
+/** The Tier as a small badge inside a page: its mark and name, or "Trial" on a Trial. */
 export function TierBadge({ tier }: Readonly<{ tier: TierShown }>): ReactNode {
   return (
-    <span className={styles["badge"]} data-rank={tier.rank}>
-      <TierMark rank={tier.rank} />
-      <span>{tier.name}</span>
-      <TrialMark trial={tier.trial} />
+    <span
+      className={styles["badge"]}
+      data-rank={tier.rank}
+      data-trial={tier.trial === true ? "on" : undefined}
+    >
+      <BadgeInside tier={tier} />
     </span>
   );
 }
@@ -72,9 +93,7 @@ export function TierChip({ tier }: Readonly<{ tier: TierShown }>): ReactNode {
       data-trial={tier.trial === true ? "on" : undefined}
       aria-label={`Your Tier: ${tier.name}${tier.trial === true ? ", on a Trial" : ""}. See Tiers`}
     >
-      <TierMark rank={tier.rank} />
-      <span className={styles["name"]}>{tier.name}</span>
-      <TrialMark trial={tier.trial} />
+      <BadgeInside tier={tier} nameClass={styles["name"]} />
       <ChevronRight aria-hidden="true" strokeWidth={3} className={styles["chevron"]} />
     </Link>
   );

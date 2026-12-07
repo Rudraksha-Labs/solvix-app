@@ -33,7 +33,7 @@
   color: var(--ink-2);
 }
 
-/* 13.2 Tables: a table in a bordered box from 1100 px; below, each row a plain block. */
+/* 13.2 Tables: a table in a bordered box from 1280 px; below, each row a plain block. */
 .box {
   border: var(--border-thin) solid var(--line);
   border-radius: var(--r-sm);
@@ -74,11 +74,48 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A Consultancy's Students now: three figures with their words, one per line. */
+/* Its Students now, as one line of words: "1 waiting · 3 on a Trial · 9 paying". */
 .figures {
-  display: grid;
-  gap: var(--sp-half);
   font-size: var(--fs-sm);
+}
+
+.figures > span {
+  white-space: nowrap;
+}
+
+.phone {
+  color: var(--ink-2);
+}
+
+/* In the table (from 1280 px) nothing takes two lines (owner, 6 December 2026): headings and
+   cells keep to one line; a long name or contact is cut with "…", the whole text on hover. */
+@media (min-width: 1280px) {
+  .table thead th,
+  .figures {
+    white-space: nowrap;
+  }
+
+  /* A cell that takes its share of the width instead of its text's (max-width 0 in a table). */
+  .shrink {
+    width: 20%;
+    max-width: 0;
+  }
+
+  .cut {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name.cut {
+    display: block;
+    line-height: var(--target);
+  }
+
+  .oneLine {
+    white-space: nowrap;
+  }
 }
 
 .hidden {
@@ -90,13 +127,14 @@
   white-space: nowrap;
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1280px) {
   .table .number {
     text-align: right;
   }
 }
 
-@media (max-width: 1099px) {
+/* Below 1280 px each row is a block of labelled lines (13.2). */
+@media (max-width: 1279px) {
   .table thead {
     position: absolute;
     width: 1px;
@@ -155,11 +193,67 @@
   overflow-wrap: anywhere;
 }
 
+/* An email in a table: it breaks only when it cannot fit ("anywhere" would let the table squeeze
+   the column to one letter and break every email mid-word). */
+.email {
+  overflow-wrap: break-word;
+}
+
 .codeRow {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
+  white-space: nowrap;
+}
+
+/* The small copy sign beside a Partner Code (owner, 6 December 2026): an icon, no word. Its
+   pressable area is the full 44 px target, drawn in by a negative margin so the row stays as
+   tight as the 28 px sign it shows. */
+.copy {
+  --pull: calc((var(--target-mark) - var(--target)) / 2);
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin: var(--pull);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.copy::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--pull));
+  border-radius: var(--r-xs);
+}
+
+.copy svg {
+  position: relative;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+@media (hover: hover) {
+  .copy:hover {
+    color: var(--ink);
+  }
+
+  .copy:hover::before {
+    background: var(--sunk);
+  }
+}
+
+.copy:focus-visible {
+  outline: none;
+}
+
+.copy:focus-visible::before {
+  outline: var(--border) solid var(--ring);
 }
 
 /* A Partner Code: capitals in the numbers' font, on a quiet chip. */

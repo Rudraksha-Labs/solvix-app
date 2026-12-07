@@ -238,3 +238,12 @@
   height: var(--admin-icon);
   color: var(--ink-2);
 }
+
+/* A long email in the Details card: one line cut with "…", the whole address on hover (its
+   title), so the card keeps its size (owner, 6 December 2026). */
+.cut {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

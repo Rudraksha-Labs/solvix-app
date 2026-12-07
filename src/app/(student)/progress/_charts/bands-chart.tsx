@@ -24,6 +24,8 @@ import { Axes, ChartSvg, Label } from "./svg-parts";
 const H = 310;
 const PAD = { left: 40, right: 18, top: 18, bottom: 44 } as const;
 const LABEL_ROOM = 48;
+/** The widest scale, in bands, whose half bands are labelled too. */
+const HALF_LABELS_UP_TO = 4;
 
 type Frame = {
   readonly width: number;
@@ -53,16 +55,18 @@ function Grid({ frame }: Readonly<{ frame: Frame }>): ReactNode {
         y1={px(frame.y(band))}
         y2={px(frame.y(band))}
       />
-      <text
-        className={band % 1 === 0 ? styles["t1"] : styles["t2"]}
-        x={PAD.left - 7}
-        y={px(frame.y(band) + 4)}
-        textAnchor="end"
-      >
-        {bandText(band)}
-      </text>
+      {labelled(frame, band) ? (
+        <text className={styles["t2"]} x={PAD.left - 7} y={px(frame.y(band) + 4)} textAnchor="end">
+          {bandText(band)}
+        </text>
+      ) : null}
     </g>
   ));
+}
+
+/** Half bands get a label only on a short scale; a long one names whole bands, so it stays readable. */
+function labelled(frame: Frame, band: number): boolean {
+  return band % 1 === 0 || 9 - frame.bottom <= HALF_LABELS_UP_TO;
 }
 
 function Dates({
@@ -70,9 +74,11 @@ function Dates({
   points,
 }: Readonly<{ frame: Frame; points: readonly BandPoint[] }>): ReactNode {
   const base = H - PAD.bottom;
-  const labelled = points.reduce<number[]>((kept, point) => {
-    const x = frame.x(point.at.getTime());
-    return kept.length === 0 || x - (kept.at(-1) ?? 0) > LABEL_ROOM ? [...kept, x] : kept;
+  const shown = points.reduce<{ x: number; day: string }[]>((kept, point) => {
+    const last = kept.at(-1);
+    const one = { x: frame.x(point.at.getTime()), day: chartDay(point.at) };
+    const apart = last === undefined || (one.x - last.x > LABEL_ROOM && one.day !== last.day);
+    return apart ? [...kept, one] : kept;
   }, []);
   return (
     <g>
@@ -86,19 +92,17 @@ function Dates({
           y2={base + 4}
         />
       ))}
-      {points
-        .filter((point) => labelled.includes(frame.x(point.at.getTime())))
-        .map((point) => (
-          <text
-            key={point.attemptId}
-            className={styles["t2"]}
-            x={px(frame.x(point.at.getTime()))}
-            y={base + 18}
-            textAnchor="middle"
-          >
-            {chartDay(point.at)}
-          </text>
-        ))}
+      {shown.map((one) => (
+        <text
+          key={`${one.day}-${String(one.x)}`}
+          className={styles["t2"]}
+          x={px(one.x)}
+          y={base + 18}
+          textAnchor="middle"
+        >
+          {one.day}
+        </text>
+      ))}
     </g>
   );
 }

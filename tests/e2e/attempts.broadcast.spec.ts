@@ -4,7 +4,16 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 
 import { zipFiles } from "@/lib/zip";
 
-import { asVisitor, codeFor, expect, logIn, newEmail, signUp, test } from "./support/accounts";
+import {
+  asVisitor,
+  codeFor,
+  expect,
+  logIn,
+  newEmail,
+  sentTo,
+  signUp,
+  test,
+} from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 
 // Ticket 19 (stories 70 to 82 and 85): a Student opens a published Reading Test's start page,
@@ -245,9 +254,8 @@ test("another Student's Attempt and an unknown Test are not found", async ({
     `/results/${attemptId}`,
     `/tests/${randomUUID()}`,
   ]) {
-    // The page streams behind its loading shape, so "not found" is the page, not the status.
     await other.goto(address);
-    await expect(other.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
+    await sentTo(other, "/");
     await expect(other.getByText("Night markets")).toHaveCount(0);
   }
   await other.context().close();

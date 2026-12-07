@@ -77,7 +77,6 @@ export default async function StudentsPage({ searchParams }: Props): Promise<Rea
       <CountLine query={query} total={list.total} page={list.page} />
       <StudentsTable
         rows={list.rows}
-        now={now}
         empty={
           list.everyone === 0
             ? "No Students yet. They appear here once they create an account."

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ADMIN_SESSION } from "./support/admin";
-import { expect, logIn, newEmail, signUp, test } from "./support/accounts";
+import { expect, logIn, newEmail, sentTo, signUp, test } from "./support/accounts";
 import { openNotificationsPage } from "./support/notifications";
 
 // Ticket 09: the Student app shell, at 1440 and 390 px (the two projects), against the running
@@ -139,13 +139,19 @@ test("the credit line is only on Home and Settings, last and at the bottom", asy
   }
 });
 
-test("an address with no page is a friendly not found with a way home", async ({ page }) => {
+test("an address with no page sends a Student home, and a visitor to log in", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   await asNewStudent(page);
-  const response = await page.goto("/no-such-page");
-  expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
-  await page.getByRole("link", { name: "Back to Home" }).click();
+  await page.goto("/no-such-page");
+  await sentTo(page, "/");
   await expect(page.getByRole("heading", { name: "Welcome, Sita" })).toBeVisible();
+  const visitor = await browser.newPage(baseURL === undefined ? {} : { baseURL });
+  await visitor.goto("/no-such-page");
+  await sentTo(visitor, "/login");
+  await visitor.close();
 });
 
 test("every Student page asks a visitor to log in first", async ({ page }) => {

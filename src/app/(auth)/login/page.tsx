@@ -9,7 +9,7 @@ import { safeNext } from "@/lib/forms/accounts";
 import { currentUser } from "../../_server/accounts";
 import { LogInForm } from "../_components/log-in-form";
 
-export const metadata: Metadata = { title: "Log in · Solvix" };
+export const metadata: Metadata = { title: "Log in | Solvix" };
 
 const searchSchema = z.strictObject({ next: z.string().max(512).optional() });
 

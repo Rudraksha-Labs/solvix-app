@@ -45,9 +45,11 @@ describe("the Results page (ticket 34)", () => {
       "/results/a1",
       "/results/a2",
     ]);
-    expect(express.getByRole("link", { name: /Rooftop gardens/ })).toHaveTextContent(
-      "Express Mock · Today, 11:45 · 4 min",
-    );
+    // The box names the Test Kind; each row names its Module, in the Module's colour (owner,
+    // 6 December 2026).
+    const rooftop = express.getByRole("link", { name: /Rooftop gardens/ });
+    expect(rooftop).toHaveTextContent("Reading · Today, 11:45 · 4 min");
+    expect(within(rooftop).getByText("Reading")).toHaveAttribute("data-m", "reading");
     expect(express.getAllByText("3 of 5")).toHaveLength(2);
     const modules = within(box(/Module Mocks/));
     expect(modules.getByRole("link", { name: /Test m1/ })).toHaveAttribute("href", "/results/m1");

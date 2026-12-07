@@ -10,7 +10,7 @@ import { progressReport } from "@/modules/progress";
 import { requireStudent } from "../../_server/student";
 import { ProgressView } from "./_parts/progress-view";
 
-export const metadata: Metadata = { title: "Progress · Solvix" };
+export const metadata: Metadata = { title: "Progress | Solvix" };
 
 /**
  * Progress (ticket 36; stories 141 to 149; prototype: Progress): the Student's overall report,

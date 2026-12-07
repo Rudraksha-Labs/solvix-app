@@ -80,18 +80,26 @@ type RowProps = { readonly row: WaitingRow; readonly onOpen: (open: Open) => voi
 function Row({ row, onOpen }: Readonly<RowProps>): ReactNode {
   return (
     <tr>
-      <th scope="row">{row.name}</th>
-      <td data-label="Email" className={table["wrap"]}>
-        {row.email}
+      <th scope="row" className={table["oneLine"]}>
+        {row.name}
+      </th>
+      <td data-label="Email" className={`${table["email"] ?? ""} ${table["shrink"] ?? ""}`}>
+        <span className={table["cut"]} title={row.email}>
+          {row.email}
+        </span>
       </td>
-      <td data-label="Consultancy">
+      <td data-label="Consultancy" className={table["shrink"]}>
         <ConsultancyCell row={row} />
       </td>
       <td data-label="Partner Code entered">
         <span className={table["code"]}>{row.partnerCode}</span>
       </td>
-      <td data-label="Sent">{dateWords(row.askedAt)}</td>
-      <td data-label="Joined Solvix">{row.joinedAt === null ? "" : dateWords(row.joinedAt)}</td>
+      <td data-label="Sent" className={table["oneLine"]}>
+        {dateWords(row.askedAt)}
+      </td>
+      <td data-label="Joined Solvix" className={table["oneLine"]}>
+        {row.joinedAt === null ? "" : dateWords(row.joinedAt)}
+      </td>
       <td className={styles["acts"]}>
         <Decision row={row} onOpen={onOpen} />
       </td>
@@ -103,7 +111,9 @@ function Row({ row, onOpen }: Readonly<RowProps>): ReactNode {
 function ConsultancyCell({ row }: Readonly<{ row: WaitingRow }>): ReactNode {
   return (
     <>
-      <span>{row.consultancy}</span>
+      <span className={table["cut"]} title={row.consultancy}>
+        {row.consultancy}
+      </span>
       {row.codeActive ? null : (
         <span className={table["sub"]}>
           <span className={table["state"]} data-kind="wait">

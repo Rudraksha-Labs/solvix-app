@@ -1,4 +1,5 @@
-/* 10.18 The light and dark switch, inside a 44 px target; 11.5 the knob slides. */
+/* 10.18 The light and dark switch, inside a 44 px target, no outline round its track (owner,
+   7 December 2026); 11.5 the knob slides with the ripple. */
 .switch {
   display: inline-grid;
   place-items: center;
@@ -22,7 +23,6 @@
   padding: 0 var(--sp-2);
   border-radius: var(--r-pill);
   background: var(--sunk);
-  box-shadow: var(--shadow-inset-track);
 }
 
 .sun,
@@ -48,8 +48,18 @@
   border-radius: var(--r-round);
   background: var(--writing);
   transition:
-    transform var(--dur-spring) var(--spring),
-    background var(--dur-quick) var(--ease);
+    transform var(--dur-theme) var(--ease-theme),
+    background-color var(--dur-theme) var(--ease-theme),
+    border-color var(--dur-theme) var(--ease-theme);
+}
+
+/* The knob travels with the ripple, as slowly and on the same curve (owner, 7 December 2026),
+   even while every other colour change is held still for the switch (11.5, no flicker). */
+:global(.theme-switching) .knob {
+  transition:
+    transform var(--dur-theme) var(--ease-theme),
+    background-color var(--dur-theme) var(--ease-theme),
+    border-color var(--dur-theme) var(--ease-theme) !important;
 }
 
 .switch[aria-pressed="false"] .sun {

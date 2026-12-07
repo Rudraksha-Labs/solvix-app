@@ -84,6 +84,17 @@
   font-size: var(--fs-sm);
 }
 
+/* What the filters show is said to screen readers only; on screen the chosen filters already
+   show it, so only "Clear filters" is seen (owner, 6 December 2026). */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .link {
   display: inline-flex;
   align-items: center;
@@ -388,16 +399,21 @@
   .filterRow {
     display: flex;
     flex: 1;
-    gap: var(--sp-3);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
   }
 
   .select {
     min-width: var(--pf-select-min);
   }
 
+  /* "Showing: …" and "Clear filters" stay one line (owner, 6 December 2026): when the selects
+     leave too little room, the whole line moves under them instead of breaking. */
   .set {
-    flex: 1;
+    flex: 1 0 auto;
     text-align: right;
+    white-space: nowrap;
   }
 
   .totals {

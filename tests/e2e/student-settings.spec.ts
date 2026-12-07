@@ -1,7 +1,16 @@
 import type { Browser, Page } from "@playwright/test";
 
 import { ADMIN_SESSION } from "./support/admin";
-import { asVisitor, expect, logIn, newEmail, PASSWORD, signUp, test } from "./support/accounts";
+import {
+  asVisitor,
+  expect,
+  logIn,
+  newEmail,
+  PASSWORD,
+  sentTo,
+  signUp,
+  test,
+} from "./support/accounts";
 
 // Ticket 12: the Student's Settings page (stories 15 to 18, 21 to 24 and 277) at 1440 and 390 px
 // (the two projects), against the running local stack.
@@ -92,7 +101,7 @@ test("one section at a time: the menu on a computer, the list then a section on 
       .toBe(true);
   }
   await page.goto("/settings/nothing-here");
-  await expect(page.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
+  await sentTo(page, "/");
 });
 
 test("Profile: the name changes; the email is shown, not changeable, and the day of joining", async ({

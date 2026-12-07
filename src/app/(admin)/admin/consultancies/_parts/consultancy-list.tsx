@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import type { ConsultancyListItem } from "@/modules/consultancies";
 
@@ -39,7 +39,7 @@ export function ConsultancyList({
             <th scope="col">Contact</th>
             <th scope="col">Partner Code</th>
             <th scope="col" className={styles["number"]}>
-              Students joined
+              Joined
             </th>
             <th scope="col">Its Students now</th>
             <th scope="col">Code</th>
@@ -58,14 +58,20 @@ export function ConsultancyList({
 function Row({ item }: Readonly<{ item: ConsultancyRow }>): ReactNode {
   return (
     <tr>
-      <th scope="row">
-        <Link href={`/admin/consultancies/${item.id}`} className={styles["name"]}>
+      <th scope="row" className={styles["shrink"]}>
+        <Link
+          href={`/admin/consultancies/${item.id}`}
+          className={`${styles["name"] ?? ""} ${styles["cut"] ?? ""}`}
+          title={item.name}
+        >
           {item.name}
         </Link>
       </th>
-      <td data-label="Contact">
-        <span>{item.contactPerson}</span>
-        {item.phone === "" ? null : <span className={styles["sub"]}>{item.phone}</span>}
+      <td data-label="Contact" className={styles["shrink"]}>
+        <span className={styles["cut"]} title={contactWords(item)}>
+          {item.contactPerson}
+          {item.phone === "" ? null : <span className={styles["phone"]}>{` · ${item.phone}`}</span>}
+        </span>
       </td>
       <td data-label="Partner Code">
         <span className={styles["codeRow"]}>
@@ -86,19 +92,29 @@ function Row({ item }: Readonly<{ item: ConsultancyRow }>): ReactNode {
   );
 }
 
-/** How many of its Students are waiting, on a Trial and paying, each a figure and its words. */
+function contactWords(item: ConsultancyRow): string {
+  return item.phone === "" ? item.contactPerson : `${item.contactPerson} · ${item.phone}`;
+}
+
+/**
+ * How many of its Students are waiting (for an Admin to approve their link), on a Trial and
+ * paying, each a figure and its word, on one line (owner, 6 December 2026).
+ */
 function Figures({ item }: Readonly<{ item: ConsultancyRow }>): ReactNode {
   const figures = [
-    [item.waiting, "waiting for approval"],
+    [item.waiting, "waiting"],
     [item.onTrial, "on a Trial"],
     [item.paying, "paying"],
   ] as const;
   return (
     <span className={styles["figures"]}>
-      {figures.map(([count, words]) => (
-        <span key={words}>
-          <b className={styles["number"]}>{count}</b> <span>{words}</span>
-        </span>
+      {figures.map(([count, words], index) => (
+        <Fragment key={words}>
+          {index === 0 ? null : " · "}
+          <span>
+            <b className={styles["number"]}>{count}</b> {words}
+          </span>
+        </Fragment>
       ))}
     </span>
   );

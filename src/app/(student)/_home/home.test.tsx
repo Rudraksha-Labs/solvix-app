@@ -11,14 +11,13 @@ import { FirstMock, PickCard } from "./today";
 import type { AddsView } from "./view";
 
 // Ticket 33 (stories 32 to 41, 276 and 279; decisions 121, 130, 137 and 141; prototype: Home):
-// the greeting with the Tier and target band, today's pick and the first mock, the Module tiles,
+// the greeting with the goal, today's pick and the first mock, the Module tiles,
 // what Plus and Max add, the "Coming soon" shelf, and the light under the pointer.
 
 const GREETING: GreetingShown = {
   name: "Sita Gurung",
   hasResults: true,
-  targetBand: 7,
-  tier: { name: "Plus", rank: 1, trial: false, endsAt: new Date("2026-12-31T06:00:00Z") },
+  goal: { targetBand: 7, examDate: "2027-03-14" },
 };
 
 const TEST: ListedTest = {
@@ -27,26 +26,45 @@ const TEST: ListedTest = {
 };
 
 describe("the greeting (stories 32, 33 and 279)", () => {
-  it("says hello by first name, with the Tier until the Premium Period ends and the target band", () => {
+  it("says hello by first name, with the exam date and the goal side by side, and no Tier", () => {
     render(<Greeting shown={GREETING} />);
     expect(screen.getByRole("heading", { level: 1, name: "Hello, Sita" })).toBeVisible();
-    expect(screen.getByText("Your Tier:").parentElement).toHaveTextContent(
-      "Your Tier: Plusuntil 31 Dec 2026",
-    );
-    expect(screen.getByRole("img", { name: "Your target band is 7.0" })).toHaveTextContent(
-      "Target band7.0",
-    );
+    const exam = screen.getByRole("link", { name: "Your exam: 14 Mar 2027" });
+    const goal = screen.getByRole("link", { name: "Your goal: band 7.0" });
+    expect(exam).toHaveAttribute("href", "/progress");
+    expect(exam).toHaveTextContent("Your exam14 Mar 2027");
+    expect(goal).toHaveTextContent("Your goalBand 7.0");
+    expect(exam.compareDocumentPosition(goal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/Your Tier|until/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Your board is empty/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("welcomes a Student with no Results, with no target chip when none is set and no end on Basic", () => {
-    const basic = { name: "Basic", rank: 0, trial: false, endsAt: null } as const;
-    render(<Greeting shown={{ ...GREETING, hasResults: false, targetBand: null, tier: basic }} />);
+  it("shows only the pill that is set", () => {
+    const { unmount } = render(
+      <Greeting shown={{ ...GREETING, goal: { targetBand: 6.5, examDate: null } }} />,
+    );
+    expect(screen.getByRole("link", { name: "Your goal: band 6.5" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Your exam/ })).not.toBeInTheDocument();
+    unmount();
+    render(
+      <Greeting shown={{ ...GREETING, goal: { targetBand: null, examDate: "2027-03-14" } }} />,
+    );
+    expect(screen.getByRole("link", { name: "Your exam: 14 Mar 2027" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Your goal/ })).not.toBeInTheDocument();
+  });
+
+  it("welcomes a Student with no Results, and offers to set a goal when none is set", () => {
+    render(
+      <Greeting
+        shown={{ ...GREETING, hasResults: false, goal: { targetBand: null, examDate: null } }}
+      />,
+    );
     expect(screen.getByRole("heading", { level: 1, name: "Welcome, Sita" })).toBeVisible();
     expect(screen.getByText(/Your board is empty for now/)).toBeVisible();
-    expect(screen.queryByRole("img", { name: /target band/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/until/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set your goal" })).toHaveAttribute(
+      "href",
+      "/progress",
+    );
   });
 
   it("shows a hostile name as text", () => {
@@ -186,11 +204,20 @@ describe("what Plus and Max add (story 39)", () => {
 });
 
 describe("the shelf of what is coming (story 41, decision 130)", () => {
-  it("is marked Coming soon with the shared label, and says nothing on it counts yet", () => {
+  it("is marked Coming soon with the shared label, and says plainly what will come", () => {
     render(<LaterShelf />);
     const shelf = screen.getByRole("region", { name: "Missions, streak and badges" });
     expect(within(shelf).getByText("Coming soon")).toHaveAttribute("data-tag", "later");
-    expect(shelf).toHaveTextContent("Nothing on this shelf counts yet.");
+    expect(shelf).toHaveTextContent(
+      "Daily missions, a streak and badges for practising come in a later release.",
+    );
+  });
+
+  it("shows no made-up streak, missions or points that could pass for the Student's own", () => {
+    render(<LaterShelf />);
+    const shelf = screen.getByRole("region", { name: "Missions, streak and badges" });
+    expect(shelf).not.toHaveTextContent(/days in a row|XP|Today.s Missions|Band 7/);
+    expect(within(shelf).queryByRole("list")).toBeNull();
   });
 });
 

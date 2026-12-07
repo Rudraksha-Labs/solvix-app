@@ -8,6 +8,7 @@ import { TierMark } from "@/components/ui/tier-badge";
 import { REQUEST_PATH } from "@/lib/forms/premium";
 
 import styles from "./tiers.module.css";
+import { tokenRows } from "./token-rows";
 import type { CardFoot, CardShown, PeriodShown, TiersShown } from "./tiers-view";
 
 /**
@@ -44,12 +45,16 @@ function Period({ period }: Readonly<{ period: PeriodShown }>): ReactNode {
       </div>
       {tokens ? (
         <div className={styles["tokens"]} aria-hidden="true">
-          {Array.from({ length: period.total }, (_, day) => (
-            <i
-              key={day}
-              className={`${styles["token"] ?? ""} coin-in`}
-              data-used={day < period.used ? "true" : undefined}
-            />
+          {tokenRows(period.total).map((row) => (
+            <div key={row[0]} className={styles["tokenRow"]}>
+              {row.map((day) => (
+                <i
+                  key={day}
+                  className={`${styles["token"] ?? ""} coin-in`}
+                  data-used={day < period.used ? "true" : undefined}
+                />
+              ))}
+            </div>
           ))}
         </div>
       ) : null}

@@ -1,4 +1,5 @@
 import { CircleCheck, Clock } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { dateWords } from "@/lib/time";
@@ -47,7 +48,11 @@ function StudentsTable({ rows }: Readonly<{ rows: readonly StudentRow[] }>): Rea
         <tbody>
           {rows.map((row) => (
             <tr key={`${row.email}-${row.askedAt.toISOString()}`}>
-              <th scope="row">{row.name}</th>
+              <th scope="row">
+                <Link href={`/admin/students/${row.id}`} className={styles["name"]}>
+                  {row.name}
+                </Link>
+              </th>
               <td data-label="Email" className={styles["wrap"]}>
                 {row.email}
               </td>

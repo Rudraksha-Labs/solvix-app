@@ -112,3 +112,12 @@ export async function logIn(page: Page, email: string, password = PASSWORD): Pro
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
 }
+
+/**
+ * An address with nothing at it sends a Student home ("/"), an Admin to "/admin" and anyone else
+ * to "/login" (decision 150). A page that streams behind its loading shape is redirected by the
+ * browser after it arrives, so this waits for the address rather than reading the status.
+ */
+export async function sentTo(page: Page, path: "/" | "/admin" | "/login"): Promise<void> {
+  await expect(page).toHaveURL((url) => url.pathname === path, { timeout: 15_000 });
+}

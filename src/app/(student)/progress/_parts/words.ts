@@ -30,7 +30,6 @@ export const PROGRESS = {
   asTable: "Show as a table",
   asChart: "Show as a chart",
   goalEyebrow: "Your goal",
-  setGoal: "Set my goal",
   changeGoal: "Change my goal",
   overallNow: "overall now, estimate",
   overallLocked: "overall now",
@@ -174,4 +173,17 @@ export function nextWords(step: NextStep, bands: boolean): string {
 /** A Question Type's name on screen (glossary: Question Type). */
 export function typeName(type: QuestionType): string {
   return QUESTION_TYPE_NAMES[type];
+}
+
+const MINUTES_IN_HOUR = 60;
+
+/** Time spent in tests for Totals: minutes under an hour, so time spent never reads "0 hours". */
+export function timeInTests(minutes: number): { readonly value: string; readonly label: string } {
+  if (minutes < MINUTES_IN_HOUR)
+    return {
+      value: String(minutes),
+      label: minutes === 1 ? "minute in tests" : "minutes in tests",
+    };
+  const hours = Math.round(minutes / MINUTES_IN_HOUR);
+  return { value: String(hours), label: hours === 1 ? "hour in tests" : "hours in tests" };
 }

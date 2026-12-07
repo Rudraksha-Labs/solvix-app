@@ -18,7 +18,7 @@ import {
   submitMyAttempt,
 } from "./actions";
 
-export const metadata: Metadata = { title: "Test in progress · Solvix" };
+export const metadata: Metadata = { title: "Test in progress | Solvix" };
 
 /**
  * A running test (ticket 19; stories 72 to 82; Listening, ticket 25: stories 97 to 108; Writing,

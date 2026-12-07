@@ -1,4 +1,5 @@
 import { MailCheck } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -20,6 +21,8 @@ import { LinkLine } from "./_trial/link-line";
 import { TrialCard } from "./_trial/trial-card";
 import { TrialEnded } from "./_trial/trial-ended";
 import styles from "./_home/home.module.css";
+
+export const metadata: Metadata = { title: "Home | Solvix" };
 
 /** The line saying the Trial ended (shown once), and the quiet line while a link waits. */
 function TrialLines({ trial }: Readonly<{ trial: HomeTrial }>): ReactNode {

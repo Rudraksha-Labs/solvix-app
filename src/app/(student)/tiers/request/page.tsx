@@ -10,7 +10,7 @@ import { requestFor } from "../_parts/load";
 import { cancelMyPremiumRequest, sendMyPremiumRequest } from "../actions";
 import { RequestPageView } from "./_parts/request-page";
 
-export const metadata: Metadata = { title: "Premium Request · Solvix" };
+export const metadata: Metadata = { title: "Premium Request | Solvix" };
 
 /**
  * The Premium Request page (ticket 37; stories 151 and 154 to 157; decision 64): opened with a

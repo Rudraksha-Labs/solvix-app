@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, ExternalLink, FileText, Lock } from "lucide-react";
+import { Clock, ExternalLink, FileText, Lock } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -15,6 +15,7 @@ import { amountWords, askWords, KIND_WORDS } from "./words";
  * One waiting request, opened (story 204; prototype: Admin, Premium Requests, one open): the
  * Student's details, the Tier they are on now, what they sent and their earlier requests beside
  * the proof of payment, shown full size and private to Admins; then approving or rejecting it.
+ * It opens only in its pop-up (owner, 6 December 2026), whose close button goes back.
  */
 export function RequestDetail({
   request,
@@ -22,10 +23,6 @@ export function RequestDetail({
 }: Readonly<{ request: OpenRequest; now: Date }>): ReactNode {
   return (
     <article className={styles["detail"]} aria-labelledby="rq-h">
-      <Link href="/admin/requests" className={styles["back"]}>
-        <ArrowLeft aria-hidden="true" strokeWidth={2.4} />
-        All waiting requests
-      </Link>
       <div className={styles["detailHead"]}>
         <h2 id="rq-h">
           {request.name} {askWords(request.kind, "")}

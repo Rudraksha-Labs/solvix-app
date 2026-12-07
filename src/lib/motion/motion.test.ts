@@ -4,7 +4,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { MOTION_PRIMITIVES, motionAllowed, rippleAllowed, staggerStyle } from "./motion";
+import {
+  MOTION_PRIMITIVES,
+  motionAllowed,
+  rippleAllowed,
+  rippleReach,
+  staggerStyle,
+} from "./motion";
 
 const GLOBALS = readFileSync(path.resolve(import.meta.dirname, "../../app/globals.css"), "utf8");
 
@@ -87,5 +93,20 @@ describe("the movement primitives in the token file", () => {
 
   it("keeps a running test still: no entrance inside it", () => {
     expect(GLOBALS).toMatch(/\[data-running-test\] \.enter/);
+  });
+});
+
+// Owner, 6 December 2026: the ripple grows just far enough to cover the screen, so its edge is
+// seen moving the whole time, slower and smoother.
+describe("how far the theme ripple reaches", () => {
+  it("reaches the corner farthest from where it starts", () => {
+    expect(rippleReach({ x: 0, y: 0 }, { width: 300, height: 400 })).toBe(500);
+    expect(rippleReach({ x: 300, y: 0 }, { width: 300, height: 400 })).toBe(500);
+    expect(rippleReach({ x: 150, y: 200 }, { width: 300, height: 400 })).toBe(250);
+  });
+
+  it("is slower and eases in and out, from the token file", () => {
+    expect(GLOBALS).toMatch(/--dur-theme: 0\.9s;/);
+    expect(GLOBALS).toMatch(/animation: ripple var\(--dur-theme\) var\(--ease-theme\)/);
   });
 });

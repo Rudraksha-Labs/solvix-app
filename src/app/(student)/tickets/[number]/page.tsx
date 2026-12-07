@@ -11,7 +11,7 @@ import { markMyTicketFixed, reopenMyTicket, replyToMyTicket } from "../actions";
 import { TicketView } from "../_parts/ticket-view";
 import { ticketShown } from "../_parts/words";
 
-export const metadata: Metadata = { title: "Your ticket · Solvix" };
+export const metadata: Metadata = { title: "Your ticket | Solvix" };
 
 const ACTS = { reply: replyToMyTicket, fixed: markMyTicketFixed, reopen: reopenMyTicket };
 

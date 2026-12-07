@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { rippleAllowed } from "@/lib/motion";
+import { rippleAllowed, rippleReach } from "@/lib/motion";
 
 import styles from "./theme-switch.module.css";
 import type { Theme, ThemeChoice } from "./theme";
@@ -48,8 +48,11 @@ function calmOff(): void {
 function ripple(set: () => void, from: HTMLElement): void {
   const root = document.documentElement;
   const box = from.getBoundingClientRect();
-  root.style.setProperty("--ripple-x", `${String(box.left + box.width / 2)}px`);
-  root.style.setProperty("--ripple-y", `${String(box.top + box.height / 2)}px`);
+  const centre = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  const screen = { width: window.innerWidth, height: window.innerHeight };
+  root.style.setProperty("--ripple-x", `${String(centre.x)}px`);
+  root.style.setProperty("--ripple-y", `${String(centre.y)}px`);
+  root.style.setProperty("--ripple-r", `${String(Math.ceil(rippleReach(centre, screen)))}px`);
   from.style.viewTransitionName = "theme-switch";
   root.setAttribute(CHANGING, "");
   const done = (): void => {

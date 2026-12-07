@@ -22,10 +22,39 @@
   gap: var(--sp-2);
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 1279px) {
   .acts {
     justify-content: flex-start;
   }
+}
+
+/* In the table the two never wrap, so the column takes both buttons' width (as the prototype). */
+@media (min-width: 1280px) {
+  .acts {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Between 1280 and 1439 px the row is too narrow for both side by side: Reject sits under
+   Approve, the two of one width, so the table keeps inside its box. */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .acts {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Approve and Reject compact in the list (owner, 6 December 2026): smaller words, icons and
+   padding; still the 44 px target every admin control keeps. */
+.acts > button[data-small="true"] {
+  padding-inline: var(--sp-3);
+  font-size: var(--fs-sm);
+  --d: var(--d-2);
+}
+
+.acts > button[data-small="true"] svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
 }
 
 /* 10.24 Pairs of a name and a value (.kv) inside the approve dialog. */

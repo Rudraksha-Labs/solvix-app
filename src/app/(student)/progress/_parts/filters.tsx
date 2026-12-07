@@ -150,7 +150,7 @@ export function ProgressFilters({
       <div className={styles["filterRow"]}>
         {scoresOnly ? null : <KindAndPeriod filter={filter} />}
         <p className={styles["set"]} aria-live="polite">
-          {filterWords(filter)}{" "}
+          <span className={styles["hidden"]}>{filterWords(filter)} </span>
           {filtered(filter) ? (
             <Link className={styles["link"]} href={progressHref(NO_FILTER)} scroll={false}>
               {PROGRESS.clear}

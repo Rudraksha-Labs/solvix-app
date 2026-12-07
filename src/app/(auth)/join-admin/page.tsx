@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { currentUser } from "../../_server/accounts";
 import { JoinAdminForm } from "../_components/join-admin-form";
 
-export const metadata: Metadata = { title: "Join as an Admin · Solvix" };
+export const metadata: Metadata = { title: "Join as an Admin | Solvix" };
 
 /**
  * Join Solvix as an Admin (story 176): the page the invite email links to, always light like

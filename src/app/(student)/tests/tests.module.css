@@ -413,7 +413,8 @@ a.tcard:active {
   font: 700 var(--fs-xl) / var(--lh-tight) var(--display);
 }
 
-/* Speaking and the Full Mock, "Coming soon". */
+/* Speaking and the Full Mock, "Coming soon": the mark, the words and the label on one line
+   (owner, 6 December 2026); the words wrap, never the label. */
 .soongrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -422,12 +423,21 @@ a.tcard:active {
 
 .sooncard {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--sp-3) var(--sp-4);
   padding: var(--sp-4);
   border: var(--border) dashed color-mix(in srgb, var(--m) 60%, var(--line));
   border-radius: var(--r-lg);
+}
+
+.sooncard > .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sooncard > :last-child {
+  flex: none;
 }
 
 .sooncard p {

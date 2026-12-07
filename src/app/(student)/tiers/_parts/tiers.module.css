@@ -228,6 +228,12 @@
 }
 
 .tokens {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+/* Rows of near equal length (token-rows.ts), so no lone token is left on a row of its own. */
+.tokenRow {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-1);

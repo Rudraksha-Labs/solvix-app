@@ -57,6 +57,7 @@ describe("states in words, never colour alone (DS-4)", () => {
 
 describe("the Students' CSV (story 197)", () => {
   const sita = {
+    id: "s-1",
     name: "Sita Gurung",
     email: "sita@example.com",
     state: "waiting",

@@ -4,7 +4,7 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 
 import { zipFiles } from "@/lib/zip";
 
-import { asVisitor, codeFor, expect, newEmail, signUp, test } from "./support/accounts";
+import { asVisitor, codeFor, expect, newEmail, sentTo, signUp, test } from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 
 // Ticket 35 (stories 64 to 66, 70, 137 and 140; decision 123; prototype: Start page of a Test
@@ -197,7 +197,7 @@ async function hiddenFromOthers(
   await expect(other.getByRole("button", { name: "Start the 5-minute timer" })).toBeVisible();
   await expect(other.getByText(/You have taken this/)).toHaveCount(0);
   await other.goto(address);
-  await expect(other.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
+  await sentTo(other, "/");
   await own.close();
 }
 

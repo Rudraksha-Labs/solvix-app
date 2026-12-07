@@ -22,8 +22,10 @@ export type IdFilters = {
 function tierIds(tier: TierFilter, covers: ReadonlyMap<string, CoverFact>): IdFilters {
   if (tier === "all") return { include: null, exclude: null };
   if (tier === "0") return { include: null, exclude: [...covers.keys()] };
-  const wanted = (cover: CoverFact) =>
-    tier === "trial" ? cover.trial : !cover.trial && String(cover.rank) === tier;
+  const wanted = (cover: CoverFact) => {
+    if (tier === "trial") return cover.trial;
+    return !cover.trial && (tier === "premium" || String(cover.rank) === tier);
+  };
   const include = [...covers].filter(([, cover]) => wanted(cover)).map(([id]) => id);
   return { include, exclude: null };
 }
@@ -87,6 +89,11 @@ export function daysLeftWords(endsAt: Date, now: Date): string {
 export function linkWords(link: LinkFact | null): string {
   if (link === null) return "None";
   return link.state === "approved" ? "Linked" : "Waiting for approval";
+}
+
+/** The link's pill in the table: one short word, so the row keeps to one line (owner, 6 Dec). */
+export function linkPillWords(link: LinkFact): string {
+  return link.state === "approved" ? "Linked" : "Waiting";
 }
 
 export function accountWords(active: boolean): string {

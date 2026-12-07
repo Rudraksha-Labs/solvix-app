@@ -6,6 +6,7 @@ import type { ConsultancyDetail, ConsultancyListItem } from "@/modules/consultan
 import { AddConsultancyButton } from "./add-dialog";
 import { ConsultancyList, type ConsultancyRow } from "./consultancy-list";
 import { ConsultancyCards } from "./details-form";
+import { StudentsCard } from "./students-card";
 
 // Ticket 13 (stories 193 to 198; prototype: Admin, Consultancies): the add dialog suggests a code
 // from the name until the Admin types their own and checks the form before sending; the list
@@ -128,14 +129,17 @@ describe("the list (stories 194 to 196)", () => {
     );
     expect(row).toHaveTextContent("HIMAL26");
     expect(row).toHaveTextContent("3");
-    expect(within(row).getByText("waiting for approval").parentElement).toHaveTextContent(
-      "1 waiting for approval",
-    );
-    expect(row).toHaveTextContent("2 on a Trial");
-    expect(row).toHaveTextContent("0 paying");
-    expect(
-      within(row).getByRole("button", { name: "Copy the Partner Code HIMAL26" }),
-    ).toBeVisible();
+    // One line each (owner, 6 December 2026): the figures short, the contact and phone together.
+    expect(within(row).getByText("waiting").parentElement).toHaveTextContent("1 waiting");
+    expect(row).toHaveTextContent("1 waiting · 2 on a Trial · 0 paying");
+    expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
+      ...["Consultancy", "Contact", "Partner Code", "Joined", "Its Students now", "Code"],
+    ]);
+    // A small copy sign beside the code, no word (owner, 6 December 2026); its name is spoken.
+    const copy = within(row).getByRole("button", { name: "Copy the Partner Code HIMAL26" });
+    expect(copy).toBeVisible();
+    expect(copy).toHaveTextContent("");
+    expect(copy).toHaveAttribute("title", "Copy");
     expect(within(row).getByRole("switch", { name: "Partner Code HIMAL26" })).toBeChecked();
     expect(row).toHaveTextContent("On");
   });
@@ -193,5 +197,23 @@ describe("one Consultancy's cards (story 198)", () => {
       screen.getByText("Type an email address, like name@example.com, or leave it empty."),
     ).toBeVisible();
     expect(actions.editConsultancyAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("a Consultancy's Students", () => {
+  it("opens each Student's page from their name", () => {
+    const sita = {
+      id: "s-1",
+      name: "Sita Gurung",
+      email: "sita@example.com",
+      state: "waiting",
+      askedAt: new Date("2026-12-03T06:00:00Z"),
+      joinedAt: new Date("2026-12-01T06:00:00Z"),
+    } as const;
+    inToasts(<StudentsCard consultancyId={ID} rows={[sita]} />);
+    expect(screen.getByRole("link", { name: "Sita Gurung" })).toHaveAttribute(
+      "href",
+      "/admin/students/s-1",
+    );
   });
 });

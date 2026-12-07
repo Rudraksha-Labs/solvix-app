@@ -7,7 +7,7 @@ import { TrialEnded } from "../_trial/trial-ended";
 import { tiersFor } from "./_parts/load";
 import { TiersPageView } from "./_parts/tiers-page";
 
-export const metadata: Metadata = { title: "Tiers · Solvix" };
+export const metadata: Metadata = { title: "Tiers | Solvix" };
 
 /**
  * The Tiers page (ticket 37; stories 28, 29 and 150 to 154; decision 83: opened from the Tier

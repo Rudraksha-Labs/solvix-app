@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { figureWords } from "@/app/(student)/results/_parts/words";
 import { timeWords } from "@/app/(student)/results/[attemptId]/words";
 import { KIND_NAMES, MODULE_NAMES } from "@/app/(student)/tests/_words/test-words";
-import { ModuleChip } from "@/components/brand/module-chip";
+import { ModuleMark } from "@/components/brand/module-mark";
 import { bandText } from "@/lib/forms/band-tables";
 import { priceWords } from "@/lib/forms/settings";
 import { dateWords } from "@/lib/time";
@@ -129,7 +129,7 @@ function AttemptRow({ studentId, row }: Readonly<{ studentId: string; row: Resul
       <th scope="row">{row.title}</th>
       <td data-label="Module">
         <span className={styles["module"]}>
-          <ModuleChip module={row.module} />
+          <ModuleMark module={row.module} />
           {MODULE_NAMES[row.module]}
         </span>
       </td>

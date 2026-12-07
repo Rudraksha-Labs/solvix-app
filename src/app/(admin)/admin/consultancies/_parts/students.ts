@@ -26,7 +26,7 @@ export async function consultancyStudents(
   return links.flatMap((link) => {
     const person = people.get(link.studentId);
     if (person === undefined) return [];
-    const { name, email, joinedAt } = person;
-    return [{ name, email, state: link.state, askedAt: link.askedAt, joinedAt }];
+    const { id, name, email, joinedAt } = person;
+    return [{ id, name, email, state: link.state, askedAt: link.askedAt, joinedAt }];
   });
 }

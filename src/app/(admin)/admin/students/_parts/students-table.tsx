@@ -10,39 +10,30 @@ import table from "../../consultancies/_parts/consultancies.module.css";
 import styles from "./list.module.css";
 import {
   accountWords,
-  daysLeftWords,
+  linkPillWords,
   linkWords,
   type LinkFact,
   type StudentRowShown,
 } from "./list-words";
 
 /**
- * The Students list (story 182; prototype: Admin, Students): name, email, Tier (with "Trial" and
- * the days left), Premium Period end, Consultancy and the state of its link, joined date and the
+ * The Students list (story 182; prototype: Admin, Students): name, email, Tier (on a Trial, the
+ * Trial badge alone; owner, 6 December 2026), Premium Period end, Consultancy and the state of its link, joined date and the
  * account, in words. A table from 1100 px; on a phone each Student is a plain block (13.2).
  */
 
 /** The admin status pill: a word and an icon, never colour alone (DS-4). */
 export function StatePill({
   kind,
+  label,
   children,
-}: Readonly<{ kind: "ok" | "wait" | "off"; children: ReactNode }>): ReactNode {
+}: Readonly<{ kind: "ok" | "wait" | "off"; label?: string; children: ReactNode }>): ReactNode {
   const Icon = kind === "ok" ? CircleCheck : kind === "wait" ? Clock : CircleSlash;
+  const named = label === undefined ? {} : { "aria-label": label, title: label, role: "img" };
   return (
-    <span className={table["state"]} data-kind={kind}>
+    <span className={table["state"]} data-kind={kind} {...named}>
       <Icon aria-hidden="true" strokeWidth={2.4} />
       {children}
-    </span>
-  );
-}
-
-function TierCell({ row, now }: Readonly<{ row: StudentRowShown; now: Date }>): ReactNode {
-  return (
-    <span className={styles["tierCell"]}>
-      <TierBadge tier={row.tier} />
-      {row.tier.trial && row.endsAt !== null ? (
-        <span className={styles["sub"]}>{daysLeftWords(row.endsAt, now)}</span>
-      ) : null}
     </span>
   );
 }
@@ -51,13 +42,17 @@ function LinkCell({ link }: Readonly<{ link: LinkFact | null }>): ReactNode {
   if (link === null) return <span className={styles["sub"]}>None</span>;
   return (
     <span className={styles["linkCell"]}>
-      <StatePill kind={link.state === "approved" ? "ok" : "wait"}>{linkWords(link)}</StatePill>
-      <span className={styles["sub"]}>{link.consultancy}</span>
+      <StatePill kind={link.state === "approved" ? "ok" : "wait"} label={linkWords(link)}>
+        {linkPillWords(link)}
+      </StatePill>
+      <span className={`${styles["sub"] ?? ""} ${styles["cut"] ?? ""}`} title={link.consultancy}>
+        {link.consultancy}
+      </span>
     </span>
   );
 }
 
-function Row({ row, now }: Readonly<{ row: StudentRowShown; now: Date }>): ReactNode {
+function Row({ row }: Readonly<{ row: StudentRowShown }>): ReactNode {
   const paidEnd = !row.tier.trial && row.endsAt !== null ? dateWords(row.endsAt) : null;
   return (
     <tr>
@@ -66,19 +61,23 @@ function Row({ row, now }: Readonly<{ row: StudentRowShown; now: Date }>): React
           {row.name}
         </Link>
       </th>
-      <td data-label="Email" className={styles["email"]}>
-        {row.email}
+      <td data-label="Email" className={styles["shrink"]}>
+        <span className={`${styles["email"] ?? ""} ${styles["cut"] ?? ""}`} title={row.email}>
+          {row.email}
+        </span>
       </td>
       <td data-label="Tier">
-        <TierCell row={row} now={now} />
+        <TierBadge tier={row.tier} />
       </td>
-      <td data-label="Premium Period ends">
+      <td data-label="Premium ends" className={styles["date"]}>
         {paidEnd ?? <span className={styles["sub"]}>None</span>}
       </td>
-      <td data-label="Consultancy Link">
+      <td data-label="Consultancy Link" className={styles["shrink"]}>
         <LinkCell link={row.link} />
       </td>
-      <td data-label="Joined">{dateWords(row.joinedAt)}</td>
+      <td data-label="Joined" className={styles["date"]}>
+        {dateWords(row.joinedAt)}
+      </td>
       <td data-label="Account">
         <span className={styles["linkCell"]}>
           <StatePill kind={row.active ? "ok" : "off"}>{accountWords(row.active)}</StatePill>
@@ -90,20 +89,19 @@ function Row({ row, now }: Readonly<{ row: StudentRowShown; now: Date }>): React
 
 export function StudentsTable({
   rows,
-  now,
   empty,
-}: Readonly<{ rows: readonly StudentRowShown[]; now: Date; empty: string }>): ReactNode {
+}: Readonly<{ rows: readonly StudentRowShown[]; empty: string }>): ReactNode {
   if (rows.length === 0) return <p className={table["empty"]}>{empty}</p>;
   return (
-    <div className={table["box"]}>
+    <div className={`${table["box"] ?? ""} ${styles["box"] ?? ""}`}>
       <table className={table["table"]}>
         <caption className={table["hidden"]}>Students</caption>
-        <thead>
+        <thead className={styles["head"]}>
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Email</th>
             <th scope="col">Tier</th>
-            <th scope="col">Premium Period ends</th>
+            <th scope="col">Premium ends</th>
             <th scope="col">Consultancy Link</th>
             <th scope="col">Joined</th>
             <th scope="col">Account</th>
@@ -111,7 +109,7 @@ export function StudentsTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <Row key={row.id} row={row} now={now} />
+            <Row key={row.id} row={row} />
           ))}
         </tbody>
       </table>

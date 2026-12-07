@@ -27,6 +27,7 @@ import {
   newTestsMailJob,
   publishedTest,
   publishTest,
+  readNewTestsNews,
   saveTestContent,
   startVersion,
   testForAdmin,
@@ -216,7 +217,12 @@ describe("telling Students that new Tests are ready (stories 23 and 50; decision
     const testId = await published(READING);
     for (const student of students) {
       const [news] = await listNotifications(database().db, student);
-      expect(news).toMatchObject({ kind: "tests", title: "New Tests are ready", link: "/tests" });
+      expect(news).toMatchObject({
+        kind: "tests",
+        title: "New Reading Express Mock",
+        link: "/tests?module=reading",
+      });
+      expect(news?.text).toContain("Rooftop gardens");
     }
     expect(await listNotifications(database().db, gone)).toEqual([]);
     expect(await listNotifications(database().db, admin.userId)).toEqual([]);
@@ -226,6 +232,15 @@ describe("telling Students that new Tests are ready (stories 23 and 50; decision
       announced: false,
     });
     expect(await listNotifications(database().db, students[0] ?? "")).toHaveLength(1);
+  });
+
+  it("reads a Module's news when the Student opens that Module's Tests", async () => {
+    const student = await person("student");
+    await published(READING);
+    expect(await readNewTestsNews(database().db, student, "listening", LATER)).toBe(0);
+    expect(await readNewTestsNews(database().db, student, "reading", LATER)).toBe(1);
+    const [news] = await listNotifications(database().db, student);
+    expect(news?.readAt).toEqual(LATER);
   });
 
   it("emails, through the mail queue, only the Students the job is given", async () => {

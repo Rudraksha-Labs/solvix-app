@@ -4,7 +4,7 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 
 import { zipFiles } from "@/lib/zip";
 
-import { asVisitor, codeFor, expect, newEmail, signUp, test } from "./support/accounts";
+import { asVisitor, codeFor, expect, newEmail, sentTo, signUp, test } from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 import { givePremium } from "./support/premium";
 
@@ -186,7 +186,7 @@ test("a new Student sets a Goal; on Basic the Express Mock scores are charted an
   await expect(page).toHaveURL(/\/progress$/);
 
   await page.goto("/progress?period=90");
-  await expect(page.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
+  await sentTo(page, "/");
 
   const context = await browser.newContext(withBase(baseURL));
   const other = await context.newPage();

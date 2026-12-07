@@ -135,7 +135,7 @@ test("a Student is told when new Tests are ready", async ({ page, browser, baseU
   await expect(
     page
       .getByRole("main")
-      .getByRole("link", { name: /New Tests are ready/ })
+      .getByRole("link", { name: /New Reading Express Mock/ })
       .first(),
   ).toBeVisible();
 });

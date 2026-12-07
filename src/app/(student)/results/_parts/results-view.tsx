@@ -11,7 +11,7 @@ import type { TestKind } from "@/lib/test-format";
 import type { ListFigure, ResultRow, ResultsPage } from "@/modules/results";
 
 import { ModuleFilters } from "../../tests/_parts/filters";
-import { KIND_PLURALS } from "../../tests/_words/test-words";
+import { KIND_PLURALS, MODULE_NAMES } from "../../tests/_words/test-words";
 import tests from "../../tests/tests.module.css";
 import styles from "./results.module.css";
 import { boxPageHref, totalOf, type ResultsView as View } from "./view";
@@ -59,7 +59,12 @@ function Row({
         </span>
         <span className={styles["text"]}>
           <span className={styles["title"]}>{row.title}</span>
-          <span className={styles["sub"]}>{subWords(row, now)}</span>
+          <span className={styles["sub"]}>
+            <span className={styles["module"]} data-m={row.module}>
+              {MODULE_NAMES[row.module]}
+            </span>
+            {` · ${subWords(row, now)}`}
+          </span>
         </span>
         <Figure row={row} />
       </Link>

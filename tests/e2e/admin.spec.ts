@@ -12,6 +12,7 @@ import {
   LIGHT_PAPER,
   logIn,
   newEmail,
+  sentTo,
   signUp,
   test,
 } from "./support/accounts";
@@ -35,14 +36,20 @@ test.describe(() => {
     page,
   }) => {
     await page.goto("/admin");
+    // The reload loader leaves two seconds after the page starts working: then a press counts.
+    const ready = page.getByTestId("splash");
+    await expect(ready).toHaveCount(0);
     const html = page.locator("html");
     const toDark = page.getByRole("button", { name: "Switch to dark theme" });
     if ((await toDark.count()) === 0)
       await page.getByRole("button", { name: "Switch to light theme" }).click();
     await page.getByRole("button", { name: "Switch to dark theme" }).click();
     await expect(html).toHaveAttribute("data-theme", "dark");
+    // The choice is sent to be remembered after it shows: reload once it has been sent.
+    await page.waitForLoadState("networkidle");
     await page.reload();
     await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(ready).toHaveCount(0);
     await page.getByRole("button", { name: "Switch to light theme" }).click();
     await expect(html).toHaveAttribute("data-theme", "light");
   });
@@ -51,13 +58,15 @@ test.describe(() => {
 /** Every admin address, a record's [id] filled with an id that could be anyone's. */
 const ADDRESSES = ADMIN_ROUTES.map((route) => route.replace(/\[[A-Za-z]+\]/g, () => randomUUID()));
 
-test("every admin address answers not found to a visitor and to a Student", async ({
+test("every admin address sends a visitor to log in and a Student home, as any unknown address", async ({
   page,
   request,
 }) => {
+  // Every admin address twice, each sent on by a redirect: more than the default 30 s.
+  test.setTimeout(90_000);
   for (const route of ADDRESSES) {
-    const response = await page.goto(route);
-    expect(response?.status(), route).toBe(404);
+    await page.goto(route);
+    await sentTo(page, "/login");
     await expect(page.getByRole("navigation", { name: "Admin menu" })).toHaveCount(0);
   }
   const email = newEmail();
@@ -66,8 +75,8 @@ test("every admin address answers not found to a visitor and to a Student", asyn
   await page.getByRole("button", { name: "Confirm my email" }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Sita" })).toBeVisible();
   for (const route of ADDRESSES) {
-    const response = await page.goto(route);
-    expect(response?.status(), route).toBe(404);
+    await page.goto(route);
+    await sentTo(page, "/");
     await expect(page.getByText("Admins")).toHaveCount(0);
   }
 });
@@ -132,7 +141,9 @@ test.describe(() => {
       .click();
     await expect(page.getByRole("status")).toContainText("Bikash Admin is deactivated.");
     await expect(joined.getByText("Deactivated")).toBeVisible();
-    expect((await joiner.goto("/admin"))?.status()).toBe(404);
+    await joiner.goto("/admin");
+    await expect(joiner).not.toHaveURL(/\/admin/);
+    await expect(joiner.getByRole("navigation", { name: "Admin menu" })).toHaveCount(0);
     await theirs.close();
   });
 });

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { ModuleChip } from "@/components/brand/module-chip";
+import { ModuleMark } from "@/components/brand/module-mark";
 import { FieldError } from "@/components/form/text-field";
 import {
   BAND_STEPS,
@@ -116,7 +116,7 @@ function BandTableEditor(props: Readonly<TableEditor>): ReactNode {
   return (
     <div className={styles["bandTable"]}>
       <h3 className={styles["bandHead"]}>
-        <ModuleChip module={module} />
+        <ModuleMark module={module} />
         {NAMES[module]}
       </h3>
       {whole === undefined ? null : <p className={styles["err"]}>{whole}</p>}

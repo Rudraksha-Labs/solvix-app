@@ -147,10 +147,28 @@ describe("the flagged Markings (story 250)", () => {
     expect(lexical).toHaveTextContent("5.56.56.06.0");
     expect(within(table).getByRole("row", { name: /Task band/ })).toHaveTextContent("6.06.56.56.5");
     expect(dialog).toHaveTextContent("Every band is an estimate.");
+  });
+
+  it("opens the task and the answer in a pop-up of their own, as text", () => {
+    const dialog = openFlagged();
+    expect(dialog).not.toHaveTextContent("Cars should be");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Read the task and the answer" }));
+    const text = screen.getByRole("dialog", { name: "Rohan Basnet: the task and the answer" });
+    expect(within(text).getByRole("region", { name: "The task" })).toBeInTheDocument();
+    const answer = within(text).getByRole("region", { name: "The Student's answer" });
     expect(
-      within(dialog).getByText("Cars should be <b>banned</b> in city centres."),
+      within(answer).getByText("Cars should be <b>banned</b> in city centres."),
     ).toBeInTheDocument();
-    expect(dialog.querySelector("b")?.textContent).not.toBe("banned");
+    expect(text.querySelector("b")?.textContent).not.toBe("banned");
+  });
+
+  it("is a wide pop-up, as is the task and the answer's", () => {
+    const dialog = openFlagged();
+    expect(dialog).toHaveAttribute("data-wide", "true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Read the task and the answer" }));
+    expect(
+      screen.getByRole("dialog", { name: "Rohan Basnet: the task and the answer" }),
+    ).toHaveAttribute("data-wide", "true");
   });
 
   it("keeps the band", async () => {

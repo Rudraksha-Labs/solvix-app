@@ -288,6 +288,12 @@
     display: none;
   }
 
+  /* As the prototype's menu (14.5 px): each section's name on one line beside its count. */
+  .side .item {
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+  }
+
   .main {
     padding: var(--sp-8) var(--page-pad-wide) var(--sp-12);
   }

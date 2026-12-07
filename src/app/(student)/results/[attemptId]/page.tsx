@@ -19,7 +19,7 @@ import { ResultView } from "./_parts/result-view";
 import { readingShown, writingShown } from "./_parts/shown-load";
 import { WritingResultView } from "./_parts/writing-result";
 
-export const metadata: Metadata = { title: "Your Result · Solvix" };
+export const metadata: Metadata = { title: "Your Result | Solvix" };
 
 type Student = Awaited<ReturnType<typeof requireStudent>>;
 

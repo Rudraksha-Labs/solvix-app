@@ -29,7 +29,11 @@ export function DetailsCard({
       <dl className={styles["dl"]}>
         <div>
           <dt>Email</dt>
-          <dd className={table["wrap"]}>{account.email}</dd>
+          <dd>
+            <span className={styles["cut"]} title={account.email}>
+              {account.email}
+            </span>
+          </dd>
         </div>
         <div>
           <dt>Email confirmed</dt>

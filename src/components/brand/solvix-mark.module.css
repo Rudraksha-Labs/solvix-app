@@ -56,3 +56,105 @@
 .speaking {
   fill: var(--speaking);
 }
+
+/* Each shape is drawn at the top left and placed at its corner: Listening top right, Writing
+   bottom left, Speaking bottom right (a step is 16 of the 32 units). */
+.listening {
+  transform: translate(16px, 0);
+}
+
+.writing {
+  transform: translate(0, 16px);
+}
+
+.speaking {
+  transform: translate(16px, 16px);
+}
+
+/* The corner chase (owner, 7 December 2026): the four shapes slide to the next corner clockwise
+   and rest; on the way each turns smoothly into that corner's shape and colour (a rounded square
+   at top left and bottom right, a circle at the others; Reading, Listening, Speaking and Writing
+   colours), so at every rest the mark is whole and as it always is. */
+.mark:hover .shapes rect,
+.shapes[data-moving="always"] rect {
+  animation: chase var(--dur-chase) var(--ease-chase) infinite;
+}
+
+.mark:hover .shapes .listening,
+.shapes[data-moving="always"] .listening {
+  animation-delay: calc(var(--dur-chase) * -0.25);
+}
+
+.mark:hover .shapes .speaking,
+.shapes[data-moving="always"] .speaking {
+  animation-delay: calc(var(--dur-chase) * -0.5);
+}
+
+.mark:hover .shapes .writing,
+.shapes[data-moving="always"] .writing {
+  animation-delay: calc(var(--dur-chase) * -0.75);
+}
+
+@keyframes chase {
+  0%,
+  5% {
+    transform: translate(0, 0);
+    rx: 5px;
+    fill: var(--reading);
+  }
+
+  20%,
+  30% {
+    transform: translate(16px, 0);
+    rx: 7px;
+    fill: var(--listening);
+  }
+
+  45%,
+  55% {
+    transform: translate(16px, 16px);
+    rx: 5px;
+    fill: var(--speaking);
+  }
+
+  70%,
+  80% {
+    transform: translate(0, 16px);
+    rx: 7px;
+    fill: var(--writing);
+  }
+
+  95%,
+  100% {
+    transform: translate(0, 0);
+    rx: 5px;
+    fill: var(--reading);
+  }
+}
+
+/* The loader: the moving mark, twice the logo's size, over the word, in the middle of the
+   screen (owner, 7 December 2026); the frame stays usable around it. */
+.loader,
+.splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--sp-4);
+  color: var(--ink-2);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* The reload splash covers the page on the paper colour, above everything. */
+.splash {
+  z-index: var(--z-splash);
+  background: var(--paper);
+}
+
+.loader .shapes,
+.splash .shapes {
+  width: var(--loader-mark);
+  height: var(--loader-mark);
+}

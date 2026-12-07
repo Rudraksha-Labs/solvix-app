@@ -94,6 +94,7 @@ export function FlaggedDialog({ marking, onClose }: Props): ReactNode {
   return (
     <Dialog
       open
+      wide
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -119,7 +120,7 @@ function Facts({ marking }: Readonly<{ marking: MarkingShown }>): ReactNode {
       <BandsTable marking={marking} />
       <p className={styles["note"]}>{AI_MARKING.estimate}</p>
       <ReadNote marking={marking} />
-      <MarkingText marking={marking} />
+      <MarkingText marking={marking} title={`${marking.student}: the task and the answer`} />
     </div>
   );
 }

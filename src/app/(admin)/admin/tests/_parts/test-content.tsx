@@ -1,4 +1,4 @@
-import { CircleCheck } from "lucide-react";
+import { Check, CircleCheck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { TestFile } from "@/lib/test-format";
@@ -17,7 +17,9 @@ import { WritingContent } from "./writing-content";
 /**
  * A Test's content in a readable form (ticket 18): each passage, part or task, its questions
  * with their accepted answers, explanations ("Why this is right") and the reasons a wrong choice
- * is wrong ("Why your answer is wrong"). For Admins only; every text is shown as typed.
+ * is wrong ("Why your answer is wrong"). For Admins only; every text is shown as typed. The
+ * accepted answers stand out as green chips, the question in a heavier weight, and the reasons a
+ * wrong answer is wrong stay quiet (owner, 6 December 2026).
  */
 
 function Choices({ choices }: Readonly<{ choices: readonly ReadableChoice[] }>): ReactNode {
@@ -44,6 +46,20 @@ function Choices({ choices }: Readonly<{ choices: readonly ReadableChoice[] }>):
   );
 }
 
+/** Each accepted answer as a green chip with a tick. */
+function Answers({ answers }: Readonly<{ answers: readonly string[] }>): ReactNode {
+  return (
+    <ul className={styles["answers"]} aria-label="Accepted answers">
+      {answers.map((answer) => (
+        <li key={answer}>
+          <Check aria-hidden="true" strokeWidth={3} />
+          {answer}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Question({ question }: Readonly<{ question: ReadableQuestion }>): ReactNode {
   return (
     <li className={styles["question"]}>
@@ -55,12 +71,14 @@ function Question({ question }: Readonly<{ question: ReadableQuestion }>): React
       <dl className={styles["facts"]}>
         <div>
           <dt>Accepted answers</dt>
-          <dd>{question.answers.join(" · ")}</dd>
+          <dd>
+            <Answers answers={question.answers} />
+          </dd>
         </div>
         {question.source === null ? null : (
           <div>
             <dt>Where the answer is found</dt>
-            <dd>{question.source}</dd>
+            <dd className={styles["source"]}>{question.source}</dd>
           </div>
         )}
         <div>
@@ -68,7 +86,7 @@ function Question({ question }: Readonly<{ question: ReadableQuestion }>): React
           <dd>{question.explanation ?? "No explanation given."}</dd>
         </div>
         {question.whyNot.map((reason) => (
-          <div key={reason}>
+          <div key={reason} className={styles["whyNot"]}>
             <dt>Why your answer is wrong</dt>
             <dd>{reason}</dd>
           </div>

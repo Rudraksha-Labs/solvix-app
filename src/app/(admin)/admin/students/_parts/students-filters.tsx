@@ -128,7 +128,7 @@ export function StudentsFilters({ query, tierNames, consultancies }: Props): Rea
       <SearchField text={text} onText={setText} />
       <Select
         {...{ id: "st-tier", label: "Tier", value: query.tier }}
-        options={[["all", "All Tiers"], ...tierOptions(tierNames), ["trial", "On a Trial"]]}
+        options={tierOptions(tierNames)}
         onPick={(value) => {
           go({ tier: tierOf(value) });
         }}
@@ -148,8 +148,15 @@ export function StudentsFilters({ query, tierNames, consultancies }: Props): Rea
   );
 }
 
+/** Every Tier by name, then every paid Tier at once (the Overview's With Premium), then a Trial. */
 function tierOptions(names: readonly string[]) {
-  return names.map((name, rank) => [String(rank), name] as const);
+  const byName = names.map((name, rank) => [String(rank), name] as const);
+  return [
+    ["all", "All Tiers"],
+    ...byName,
+    ["premium", "With Premium"],
+    ["trial", "On a Trial"],
+  ] as const;
 }
 
 function tierOf(value: string): StudentsQuery["tier"] {

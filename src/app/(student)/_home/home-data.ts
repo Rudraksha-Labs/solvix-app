@@ -99,11 +99,9 @@ function greetingFor(
   board: HomeBoard,
   goal: Goal | null,
 ): GreetingShown {
-  const { tier } = board;
   return {
     ...{ name: student.name, hasResults: board.firstMock === null },
-    targetBand: goal?.targetBand ?? null,
-    tier: { name: tier.name, rank: tier.rank, trial: tier.trial, endsAt: tier.endsAt },
+    goal: { targetBand: goal?.targetBand ?? null, examDate: goal?.examDate ?? null },
   };
 }
 

@@ -89,9 +89,43 @@
   font-weight: 600;
 }
 
+.target {
+  min-height: var(--target);
+  color: inherit;
+  text-decoration: none;
+}
+
+.target:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}
+
+.setGoal {
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
 .target b {
   color: var(--brand-ink);
   font: 700 var(--fs-4xl) / 1 var(--display);
+}
+
+/* The exam date's pill in blue, so it reads apart from the violet goal (owner, 7 December 2026). */
+.target[data-kind="exam"] {
+  border-color: color-mix(in srgb, var(--listening-edge) 45%, transparent);
+  background: var(--listening-soft);
+}
+
+.target[data-kind="exam"] svg {
+  stroke: var(--listening-edge);
+}
+
+.target[data-kind="exam"] b {
+  color: var(--listening-ink);
+}
+
+.target[data-kind="exam"]:focus-visible {
+  outline-color: var(--listening-ink);
 }
 
 @media (max-width: 420px) {
@@ -644,7 +678,7 @@
   }
 }
 
-/* The "Coming soon" shelf (decision 130): dashed, on the sunk ground, a still preview. */
+/* The "Coming soon" shelf (decision 130, changed 6 December 2026): dashed, on the sunk ground, one plain line. */
 .shelf {
   display: grid;
   gap: var(--sp-4);
@@ -674,159 +708,4 @@
 
 .shelfhead h2 {
   flex: 1 1 auto;
-}
-
-.shelfgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-3);
-}
-
-@media (min-width: 900px) {
-  .shelfgrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.shelfpiece {
-  display: grid;
-  align-content: start;
-  gap: var(--sp-3);
-  min-width: 0;
-  padding: var(--sp-4);
-  border: var(--border) solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface);
-}
-
-.shelfpiece[data-streak] {
-  align-content: center;
-  gap: var(--sp-4);
-}
-
-.streakhead {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-.streakhead > span:last-child {
-  display: grid;
-}
-
-.streakhead small {
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-}
-
-.streakn {
-  font: 700 var(--fs-7xl) / 1 var(--display);
-}
-
-.days {
-  display: flex;
-  gap: var(--sp-2);
-}
-
-.days i {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  max-width: var(--streak-day);
-  aspect-ratio: 1;
-  border: var(--border) solid var(--writing-edge);
-  border-radius: var(--r-xs);
-  background: var(--writing);
-  color: var(--on-m-ink);
-  box-shadow: 0 var(--d-1) 0 var(--writing-edge);
-  font: 700 var(--fs-2xs) / 1 var(--body);
-  font-style: normal;
-}
-
-.days i[data-no] {
-  border-style: dashed;
-  border-color: var(--edge);
-  background: transparent;
-  color: var(--ink-2);
-  box-shadow: none;
-}
-
-.missions {
-  display: grid;
-  gap: var(--sp-3);
-}
-
-.missions li {
-  display: grid;
-  grid-template-columns: var(--mission-box) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sp-3);
-  font-size: var(--fs-md);
-}
-
-.box {
-  display: grid;
-  place-items: center;
-  width: var(--mission-box);
-  height: var(--mission-box);
-  border: var(--border) solid var(--edge);
-  border-radius: var(--r-xs);
-}
-
-.box svg {
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-}
-
-.missions li[data-done] .box {
-  border-color: var(--speaking-edge);
-  background: var(--speaking);
-  color: var(--on-m-ink);
-}
-
-.missions li[data-done] > span:nth-child(2) {
-  color: var(--ink-2);
-  text-decoration: line-through;
-}
-
-.xp {
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-pill);
-  background: var(--writing-soft);
-  color: var(--writing-ink);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.badges {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  text-align: center;
-}
-
-.badges li {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-2);
-}
-
-.badge {
-  display: grid;
-  place-items: center;
-  width: var(--badge-size);
-  height: var(--badge-size);
-  padding: var(--sp-3);
-  border: var(--border-thick) solid var(--m-edge);
-  border-radius: var(--r-md);
-  background: var(--m);
-  color: var(--on-m);
-}
-
-.badge svg {
-  width: 100%;
-  height: 100%;
 }

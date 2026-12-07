@@ -312,6 +312,7 @@
 
 .rule > div {
   display: grid;
+  justify-items: start;
   gap: var(--sp-1);
 }
 

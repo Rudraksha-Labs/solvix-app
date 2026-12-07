@@ -262,6 +262,10 @@
   --gap-w: 9.375rem;
   --bar-h: 0.5rem;
   --mark-size: 1.875rem;
+  /* The loader's moving mark and the space it sits in the middle of. */
+  --loader-mark: 4rem;
+  /* The reload splash sits above every other layer, dialogs included. */
+  --z-splash: 1000;
   --chip-board: 3.625rem;
   --chip-board-wide: 5.25rem;
   --chip-board-narrow: 3.125rem;
@@ -397,9 +401,6 @@
   --target-mark: 1.75rem;
   --target-mark-small: 1.375rem;
   --lit-reach: 15rem;
-  --streak-day: 2.125rem;
-  --mission-box: 1.625rem;
-  --badge-size: 3.5rem;
   /* the Listening player (10.10 `.player`; ticket 25): its column, the 16 px progress track, a
      video part's box (YouTube asks for at least 200 px) and the still bars beside "playing" */
   --player-max: 42.5rem;
@@ -422,6 +423,8 @@
   --bottom-room: 6.875rem;
   --toast-max: 35rem;
   --dialog-max: 32.5rem;
+  --dialog-wide-max: 62rem;
+  /* an admin table's email and a Consultancy's name, cut with "…" past these widths */
   /* the Student's dialogs (10.7): the Partner Code pop-up is 460 px wide */
   --dialog-student-max: 28.75rem;
 
@@ -436,6 +439,12 @@
   --dur-pop: 0.55s;
   --dur-reveal: 0.7s;
   --dur-long: 1.1s;
+  /* The theme ripple: slow enough to be seen, easing in and out (owner, 6 December 2026). */
+  --dur-theme: 0.9s;
+  /* The corner chase: one whole round of the four shapes, on an even ease-in-out. */
+  --dur-chase: 4s;
+  --ease-chase: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-theme: cubic-bezier(0.45, 0, 0.25, 1);
   --stagger: 55ms;
   --dur-shimmer: 1.6s;
   --stagger-drop: 90ms;
@@ -975,12 +984,21 @@
 }
 
 ::view-transition-new(root) {
-  animation: ripple 0.52s var(--ease);
+  animation: ripple var(--dur-theme) var(--ease-theme);
 }
 
 /* The switch is drawn above the ripple, so its knob is seen travelling. */
 ::view-transition-group(theme-switch) {
   z-index: 1;
+  animation: none;
+}
+
+/* Only the live switch shows, so its knob is seen sliding rather than fading between two. */
+::view-transition-old(theme-switch) {
+  display: none;
+}
+
+::view-transition-new(theme-switch) {
   animation: none;
 }
 
@@ -999,7 +1017,7 @@
     clip-path: circle(0 at var(--ripple-x, 50%) var(--ripple-y, 0));
   }
   to {
-    clip-path: circle(150vmax at var(--ripple-x, 50%) var(--ripple-y, 0));
+    clip-path: circle(var(--ripple-r, 150vmax) at var(--ripple-x, 50%) var(--ripple-y, 0));
   }
 }
 
@@ -1019,4 +1037,69 @@
 [data-motion="off"] *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* Every drop-down's open list matches the buttons (owner, 6 December 2026): a rounded card with
+   an ink border and the pressed edge below, each choice a rounded row, the chosen one bold on the
+   brand tint with a tick. Where a browser cannot style the list yet, its own list shows. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    cursor: pointer;
+  }
+
+  select::picker-icon {
+    color: var(--ink-2);
+    transition: rotate var(--dur-quick) var(--ease);
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  ::picker(select) {
+    margin-block: var(--sp-1);
+    padding: var(--sp-1);
+    border: var(--border) solid var(--ink);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-pop);
+  }
+
+  select option {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: var(--target);
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: var(--sunk);
+    outline: none;
+  }
+
+  select option:checked {
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-weight: 700;
+  }
+
+  select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--brand-ink);
+  }
 }

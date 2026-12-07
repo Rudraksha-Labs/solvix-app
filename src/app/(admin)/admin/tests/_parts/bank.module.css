@@ -130,6 +130,32 @@
 }
 
 /* 13.2 Tables: a list of rows; from 1100 px the facts sit in columns. */
+/* A box for each Module (owner, 6 December 2026): its mark, name and count, then its Tests. */
+.boxes {
+  display: grid;
+  gap: var(--sp-6);
+}
+
+.box {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.boxHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.boxCount {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
 .list {
   margin: 0;
   padding: 0;
@@ -250,9 +276,20 @@
   color: var(--ink-2);
 }
 
-@media (min-width: 1100px) {
+/* From 1280 px the rows read as the prototype's table: the title, then each fact in a column as
+   wide as its longest value, lined up across every row (one grid, each row a subgrid of it). Each
+   fact stays on one line; below 1280 px they wrap under the title instead of squeezing. */
+@media (min-width: 1280px) {
+  .list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(6, auto);
+    column-gap: var(--sp-5);
+  }
+
   .row {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: var(--sp-5);
     align-items: center;
   }
 
@@ -261,8 +298,11 @@
   }
 
   .facts {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
+    display: contents;
+  }
+
+  .fact {
+    white-space: nowrap;
   }
 }
 
@@ -272,9 +312,11 @@
   gap: var(--sp-4);
 }
 
+/* About this Test takes the larger share, the pictures and recordings beside it (owner,
+   6 December 2026). */
 @media (min-width: 1100px) {
   .grid {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
   }
 }
@@ -303,7 +345,7 @@
 
 .dl > div {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr);
   gap: var(--sp-3);
 }
 
@@ -313,7 +355,16 @@
 
 .dl dd {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* A fact on a Test's page with a mark or pill and its words: they wrap inside the card, the
+   words under the pill when there is no room beside it (owner, 6 December 2026). */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
 }
 
 .plain {

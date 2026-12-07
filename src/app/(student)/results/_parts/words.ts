@@ -4,7 +4,7 @@ import { whenWords } from "@/lib/time/nepal";
 import type { ListFigure, ResultRow } from "@/modules/results";
 
 import { timeWords } from "../[attemptId]/words";
-import { KIND_NAMES, KIND_PLURALS, MODULE_NAMES, plural } from "../../tests/_words/test-words";
+import { KIND_PLURALS, MODULE_NAMES, plural } from "../../tests/_words/test-words";
 import type { Filter } from "../../tests/_parts/view";
 
 /**
@@ -51,15 +51,12 @@ export function attemptWords(attempt: { readonly number: number; readonly of: nu
 }
 
 /**
- * The line under a row's title: "Express Mock · Today, 11:05 · 4 min", and "· attempt 2 of 2" for
- * a Test taken more than once.
+ * The line under a row's title, after its Module's name (the box names the Test Kind; owner,
+ * 6 December 2026): "Today, 11:05 · 4 min", and "· attempt 2 of 2" for a Test taken more than
+ * once.
  */
 export function subWords(row: ResultRow, now: Date): string {
-  const parts = [
-    KIND_NAMES[row.kind],
-    whenWords(row.submittedAt, now),
-    timeWords(row.secondsTaken),
-  ];
+  const parts = [whenWords(row.submittedAt, now), timeWords(row.secondsTaken)];
   return [...parts, ...(row.attempt === null ? [] : [attemptWords(row.attempt)])].join(" · ");
 }
 

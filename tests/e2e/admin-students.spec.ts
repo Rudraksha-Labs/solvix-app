@@ -94,8 +94,9 @@ async function findsAndDownloads(admin: Page, email: string, consultancy: string
   await expect(admin).toHaveURL(/\?q=/);
   await expect(admin.getByText("Showing 1–1 of 1 Student")).toBeVisible();
   const row = studentRow(admin, email);
-  await expect(row).toContainText("Trial");
-  await expect(row).toContainText(/\d+ days? left/);
+  // On a Trial the list shows the Trial badge alone, no days left (decision 151).
+  await expect(row.getByText("Trial", { exact: true })).toBeVisible();
+  await expect(row).not.toContainText(/days? left/);
   await expect(row).toContainText(consultancy);
   await admin.getByLabel("Tier", { exact: true }).selectOption("trial");
   await expect(admin).toHaveURL(/tier=trial/);

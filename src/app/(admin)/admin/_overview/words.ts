@@ -97,7 +97,7 @@ export function overviewFigures(facts: OverviewFacts): readonly Figure[] {
   });
   return [
     plain("Students", facts.students, studentsHref({})),
-    plain("With Premium", facts.premium, studentsHref({})),
+    plain("With Premium", facts.premium, studentsHref({ tier: "premium" })),
     plain("On a Trial", facts.trial, studentsHref({ tier: "trial" })),
     {
       label: "Premium Requests waiting",

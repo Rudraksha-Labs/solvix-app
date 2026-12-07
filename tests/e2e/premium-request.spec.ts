@@ -10,6 +10,7 @@ import {
   expect,
   newAddress,
   newEmail,
+  sentTo,
   signUp,
   skipPartnerCodeAsk,
   subjectsTo,
@@ -224,9 +225,9 @@ test("the Premium Request page refuses an address it does not know, and the admi
 }) => {
   await confirmedStudent(page, request);
   await page.goto("/tiers/request?tier=0");
-  await expect(page.getByText("This piece is missing")).toBeVisible();
+  await sentTo(page, "/");
   await page.goto("/tiers/request?coupon=1");
-  await expect(page.getByText("This piece is missing")).toBeVisible();
+  await sentTo(page, "/");
 
   const visitor = await browser.newContext(withBase(baseURL));
   const visiting = await visitor.newPage();

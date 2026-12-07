@@ -119,11 +119,32 @@ function Row({ frame, row, index, target, pointProps }: Readonly<RowInput>): Rea
         <line className={styles["range"]} x1={px(start)} x2={px(now)} y1={cy} y2={cy} />
         <circle className={styles["start"]} cx={px(start)} cy={cy} r={5.5} />
         <Marker module={row.module} x={now} y={cy} r={8} />
-        <text className={styles["t1"]} x={px(now)} y={cy - 13} textAnchor="middle">
-          {bandText(row.now)}
-        </text>
+        <NowLabel frame={frame} x={now} y={cy} band={row.now} />
       </g>
     </g>
+  );
+}
+
+/**
+ * The band now, beside its marker on the side with room, so it never meets the Module's name
+ * above the row (which starts at the left edge, where a band of 0 sits).
+ */
+function NowLabel({
+  frame,
+  x,
+  y,
+  band,
+}: Readonly<{ frame: Frame; x: number; y: number; band: number }>): ReactNode {
+  const roomRight = x < frame.width - PAD.right - 40;
+  return (
+    <text
+      className={styles["t1"]}
+      x={px(roomRight ? x + 14 : x - 14)}
+      y={y + 4}
+      textAnchor={roomRight ? "start" : "end"}
+    >
+      {bandText(band)}
+    </text>
   );
 }
 

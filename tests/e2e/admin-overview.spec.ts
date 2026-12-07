@@ -107,6 +107,10 @@ test("an Admin lands on the Overview: the figures first, then what needs them to
   await admin.getByRole("link", { name: /^On a Trial: / }).click();
   await expect(admin).toHaveURL(/\/admin\/students\?tier=trial$/);
   await admin.goto("/admin");
+  await admin.getByRole("link", { name: /^With Premium: / }).click();
+  await expect(admin).toHaveURL(/\/admin\/students\?tier=premium$/);
+  await expect(admin.getByLabel("Tier")).toHaveValue("premium");
+  await admin.goto("/admin");
   const today = admin.getByRole("region", { name: "Needs you today" });
   await today.getByRole("link", { name: /^Answer: \d+ open support tickets?$/ }).click();
   await expect(admin).toHaveURL(/\/admin\/support\?open=ST-\d+$/);

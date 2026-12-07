@@ -31,7 +31,7 @@ const ITEMS: readonly TodayItem[] = [
 ];
 
 describe("the figures (story 180)", () => {
-  it("opens each figure's list, saying which need an Admin; no charts", () => {
+  it("opens each figure's list, each with its arrow, saying which need an Admin; no charts", () => {
     const { container } = render(<OverviewFigures figures={FIGURES} />);
     const links = screen.getAllByRole("link");
     expect(
@@ -45,7 +45,8 @@ describe("the figures (story 180)", () => {
     expect(links[1]).toHaveAttribute("data-needs", "true");
     expect(links[1]?.querySelector("svg")).not.toBeNull();
     expect(links[2]).not.toHaveAttribute("data-needs");
-    expect(links[2]?.querySelector("svg")).toBeNull();
+    // Every figure opens its list, so every one shows the arrow (owner, 6 December 2026).
+    for (const link of links) expect(link.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("canvas")).toBeNull();
   });
 });

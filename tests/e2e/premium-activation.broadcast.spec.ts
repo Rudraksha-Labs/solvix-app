@@ -155,9 +155,17 @@ async function openRequest(admin: Page, email: string): Promise<void> {
         .getByRole("navigation", { name: "Admin menu" })
         .getByRole("link", { name: /Requests, \d+ waiting$/ }),
     ).toBeVisible();
-  await admin.locator(`a[href="/admin/requests?open=${id}"]`).click();
+  // Nothing opens until a request is chosen.
+  await expect(admin.getByRole("dialog")).toHaveCount(0);
+  const card = admin.locator(`a[href="/admin/requests?open=${id}"]`);
+  // Past the six oldest, the waiting requests are in a pop-up behind "See N more"; a request
+  // always opens in its own pop-up, with Approve and Reject (owner, 6 December 2026).
+  if (!(await card.isVisible()))
+    await admin.getByRole("button", { name: /^See \d+ more$/ }).click();
+  await card.click();
   await admin.waitForURL((url) => url.searchParams.get("open") === id);
-  await expect(admin.getByRole("main").getByText("Proof of payment")).toBeVisible();
+  const popup = admin.getByRole("dialog", { name: "Premium Request" });
+  await expect(popup.getByText("Proof of payment", { exact: true })).toBeVisible();
 }
 
 async function studentTold(request: APIRequestContext, email: string, subject: string) {

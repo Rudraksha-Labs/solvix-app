@@ -10,6 +10,7 @@ import {
   codeFor,
   expect,
   newEmail,
+  sentTo,
   signUp,
   skipPartnerCodeAsk,
   test,
@@ -161,7 +162,7 @@ async function anotherStudentCannotSee(
   await skipPartnerCodeAsk(page);
   await confirmedStudent(page, given.request);
   await page.goto(`/tickets/${number}`);
-  await expect(page.getByText("This piece is missing")).toBeVisible();
+  await sentTo(page, "/");
   await expect(page.getByRole("main")).not.toContainText(TEXT);
   const shot = await page.request.get(`/api/support-tickets/${number}/screenshot`, {
     maxRedirects: 0,

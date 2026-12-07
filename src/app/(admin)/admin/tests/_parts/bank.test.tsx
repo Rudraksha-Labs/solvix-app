@@ -69,16 +69,34 @@ beforeEach(() => {
 describe("the Question Bank list (stories 209 and 210)", () => {
   it("shows a Test's title as typed, its facts, its state in words and why it waits", () => {
     render(<BankList rows={[ROW]} />);
+    expect(screen.getByRole("region", { name: "Reading, 1 Test" })).toBeVisible();
     const item = screen.getByRole("listitem");
     expect(within(item).getByRole("link", { name: "<b>Rooftop</b> gardens" })).toHaveAttribute(
       "href",
       `/admin/tests/${ID}`,
     );
-    expect(item).toHaveTextContent("Reading");
     expect(item).toHaveTextContent("Express Mock");
     expect(item).toHaveTextContent("Draft");
     expect(item).toHaveTextContent("1 passage, 6 questions");
     expect(item).toHaveTextContent("Cannot be published yet: a; b; c; d; and 1 more.");
+  });
+
+  it("puts each Module's Tests in a box of its own, Writing, Reading, Listening, Speaking", () => {
+    const rows: BankRow[] = [
+      { ...ROW, id: "t-1", title: "Rooftop gardens" },
+      { ...ROW, id: "t-2", title: "The library tour", module: "listening" },
+      { ...ROW, id: "t-3", title: "Cities and cars", module: "writing" },
+      { ...ROW, id: "t-4", title: "Coral reefs" },
+    ];
+    render(<BankList rows={rows} />);
+    const boxes = screen.getAllByRole("region");
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+      "Writing, 1 Test",
+      "Reading, 2 Tests",
+      "Listening, 1 Test",
+    ]);
+    const reading = within(boxes[1] ?? document.body).getAllByRole("link", { name: /\w/ });
+    expect(reading.map((link) => link.textContent)).toEqual(["Rooftop gardens", "Coral reefs"]);
   });
 
   it("says when nothing matches", () => {

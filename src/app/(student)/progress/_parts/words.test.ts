@@ -10,7 +10,15 @@ import {
   weeksSummary,
   weekTip,
 } from "./summaries";
-import { daysWords, filterWords, goalHeading, goalLine, nextWords, overallNote } from "./words";
+import {
+  daysWords,
+  filterWords,
+  goalHeading,
+  goalLine,
+  nextWords,
+  overallNote,
+  timeInTests,
+} from "./words";
 
 // Ticket 36 (stories 141 to 149): the Progress page's words, table-driven. Every band is an
 // estimate; sentence case; glossary words keep their capitals.
@@ -234,5 +242,19 @@ describe("what to do next, in words", () => {
     [step({}), false, "Practise Reading"],
   ])("%j with bands %s", (shown, bands, words) => {
     expect(nextWords(shown, bands)).toBe(words);
+  });
+});
+
+describe("the time spent in tests (Totals)", () => {
+  it.each([
+    [0, { value: "0", label: "minutes in tests" }],
+    [1, { value: "1", label: "minute in tests" }],
+    [20, { value: "20", label: "minutes in tests" }],
+    [59, { value: "59", label: "minutes in tests" }],
+    [60, { value: "1", label: "hour in tests" }],
+    [89, { value: "1", label: "hour in tests" }],
+    [150, { value: "3", label: "hours in tests" }],
+  ])("%i minutes read as %o, never 0 hours for time spent", (minutes, shown) => {
+    expect(timeInTests(minutes)).toEqual(shown);
   });
 });

@@ -31,6 +31,7 @@ export const AI_MARKING = {
     "Every band is an estimate. The band given is the lower of two markings that agree, or the middle of three.",
   answer: "The Student's answer",
   task: "The task",
+  readText: "Read the task and the answer",
   newBand: "New task band",
   why: "Why the band changes",
   whyHint:

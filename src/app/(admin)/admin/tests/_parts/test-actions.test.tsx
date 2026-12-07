@@ -227,4 +227,16 @@ describe("a Test's content (ticket 18)", () => {
     expect(within(content).getAllByText("Why this is right").length).toBeGreaterThan(0);
     expect(content.querySelector("b > b")).toBeNull();
   });
+
+  it("marks each accepted answer apart from the words around it (owner, 6 December 2026)", () => {
+    const folder = formatFolders("examples").find(
+      (item) => item.name === "reading-express-rooftop-gardens",
+    );
+    const raw: unknown = JSON.parse(new TextDecoder().decode(folder?.files["test.json"]));
+    render(<TestContent test={testFileSchema.parse(raw)} />);
+    const [first] = screen.getAllByRole("list", { name: "Accepted answers" });
+    const answers = within(first ?? document.body).getAllByRole("listitem");
+    expect(answers.map((answer) => answer.textContent)).toEqual(["TRUE"]);
+    expect(answers[0]?.querySelector("svg")).not.toBeNull();
+  });
 });

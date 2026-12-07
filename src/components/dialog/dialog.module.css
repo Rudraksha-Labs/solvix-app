@@ -35,6 +35,11 @@
   border-radius: var(--r-lg);
 }
 
+/* A whole record to read and decide on (a Premium Request, a Marking, a task and its answer). */
+.dialog[data-wide="true"] {
+  width: min(var(--dialog-wide-max), calc(100vw - var(--sp-6)));
+}
+
 .dialog::-webkit-scrollbar {
   display: none;
 }

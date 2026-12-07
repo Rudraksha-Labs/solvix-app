@@ -82,6 +82,7 @@ function withPolicy(request: NextRequest, correlationId: string): NextResponse {
 export const config = {
   // Everything but Next.js's own static files, which get the fixed headers from next.config.ts,
   // and the upload addresses (ticket 17): the proxy would buffer their bodies and cut them at
-  // 10 MB, so defineUploadRoute refuses another origin and logs them itself.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/admin/uploads/).*)"],
+  // 10 MB, so defineUploadRoute refuses another origin and logs them itself. The tab's icon, the
+  // Solvix mark (app/icon.svg), is open to everyone, logged in or not.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|api/admin/uploads/).*)"],
 };

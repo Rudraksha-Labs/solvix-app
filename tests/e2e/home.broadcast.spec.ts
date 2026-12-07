@@ -10,7 +10,7 @@ import { givePremium, giveTrial } from "./support/premium";
 
 // Ticket 33 (stories 32 to 41, 275, 276 and 279; prototype: Home, empty, Basic, Plus, on a Trial
 // and with a test left running): a new Student is invited to a first Express Mock; after one,
-// Home says hello with the target band, the Reading tile shows the score with the Band Score
+// Home says hello with the Goal, the Reading tile shows the score with the Band Score
 // locked, and a tile opens the Tests filtered to its Module. A Plus Student sees the Tier's end
 // and the test left running first. Every width fits in light and dark; with less motion nothing
 // moves. Publishing tells every Student, so this runs with the other broadcast journeys.
@@ -173,7 +173,7 @@ test("a new Basic Student is invited to a first mock, then sees their score and 
   await setTarget(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Hello, Sita", level: 1 })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Your target band is 7.0" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Your goal: band 7\.0/ })).toBeVisible();
   await expect(main.getByRole("link", { name: /Today's pick/ })).toBeVisible();
   const reading = tile(page, "Reading");
   await expect(reading).toContainText("1 of 3");
@@ -186,7 +186,7 @@ test("a new Basic Student is invited to a first mock, then sees their score and 
   await expect(page).toHaveURL(/\/tests\?module=reading$/);
 });
 
-test("a Plus Student sees the Tier's end and the test left running first", async ({
+test("a Plus Student sees the Tier only in the top bar, and the test left running first", async ({
   page,
   request,
   browser,
@@ -198,7 +198,8 @@ test("a Plus Student sees the Tier's end and the test left running first", async
   await start(page, mock, 60);
   await page.goto("/");
   const main = page.getByRole("main");
-  await expect(main.getByText(/^until \d{1,2} \w{3} \d{4}$/)).toBeVisible();
+  await expect(main.getByText(/^until \d{1,2} \w{3} \d{4}$/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Your Tier: Plus\. See Tiers$/ })).toBeVisible();
   await expect(main.getByRole("region", { name: "What Plus adds" })).toHaveCount(0);
   const running = main.getByRole("region", { name: /^Lanterns long/ });
   await expect(running).toContainText("Left running");

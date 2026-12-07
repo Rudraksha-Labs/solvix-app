@@ -39,6 +39,19 @@ export function rippleAllowed(from: HTMLElement | null): boolean {
   return motionAllowed();
 }
 
+/**
+ * How far the theme ripple must grow from this point to cover the screen: to its farthest corner,
+ * no further, so its edge is seen moving for the whole ripple (owner, 6 December 2026).
+ */
+export function rippleReach(
+  from: Readonly<{ x: number; y: number }>,
+  screen: Readonly<{ width: number; height: number }>,
+): number {
+  const across = Math.max(from.x, screen.width - from.x);
+  const down = Math.max(from.y, screen.height - from.y);
+  return Math.hypot(across, down);
+}
+
 /** At most about eight items are staggered; the rest come with the last (11.1). */
 const MOST_STAGGERED = 8;
 

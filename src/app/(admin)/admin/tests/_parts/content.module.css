@@ -85,7 +85,59 @@
 
 .prompt {
   display: flex;
+  align-items: baseline;
   gap: var(--sp-3);
+  font-weight: 600;
+}
+
+/* The question's number: a small ink badge, so each question starts at a glance. */
+.prompt > .number {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--mark-size-small);
+  height: var(--mark-size-small);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--fs-xs);
+}
+
+/* Each accepted answer: a green chip with a tick, bold, apart from the words around it. */
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answers > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--border-thin) solid color-mix(in srgb, var(--ok) 35%, transparent);
+  border-radius: var(--r-xs);
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.answers svg {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.source {
+  font-weight: 700;
+}
+
+/* Why a wrong answer is wrong: quieter, so the right answer is what the eye finds. */
+.whyNot dd {
+  color: var(--ink-2);
 }
 
 .choices > li {

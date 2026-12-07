@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 
 describe("the list (story 182)", () => {
-  it("says the Tier with Trial and days left, the link, the joined date and the account in words", () => {
+  it("says the Tier (a Trial as the Trial badge alone), the link, the joined date and the account in words", () => {
     const paying = {
       ...ROW,
       id: "s-2",
@@ -50,7 +50,10 @@ describe("the list (story 182)", () => {
       tier: { name: "Max", rank: 2, trial: false },
       link: null,
     } as const;
-    render(<StudentsTable rows={[ROW, paying]} now={NOW} empty="None" />);
+    render(<StudentsTable rows={[ROW, paying]} empty="None" />);
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      ...["Name", "Email", "Tier", "Premium ends", "Consultancy Link", "Joined", "Account"],
+    ]);
     const [first, second] = screen.getAllByRole("row").slice(1);
     if (first === undefined || second === undefined) throw new Error("rows missing");
     expect(within(first).getByRole("link", { name: "Kabita Magar" })).toHaveAttribute(
@@ -58,8 +61,9 @@ describe("the list (story 182)", () => {
       "/admin/students/s-1",
     );
     expect(first).toHaveTextContent("Trial");
-    expect(first).toHaveTextContent("2 days left");
-    expect(first).toHaveTextContent("Waiting for approval");
+    expect(first).not.toHaveTextContent("days left");
+    expect(within(first).getByText(ROW.email)).toHaveAttribute("title", ROW.email);
+    expect(within(first).getByLabelText("Waiting for approval")).toHaveTextContent("Waiting");
     expect(first).toHaveTextContent("Himal Education");
     expect(first).toHaveTextContent("2 Nov 2026");
     expect(first).toHaveTextContent("Active");
@@ -71,7 +75,7 @@ describe("the list (story 182)", () => {
   });
 
   it("says when nobody matches", () => {
-    render(<StudentsTable rows={[]} now={NOW} empty="No Students match." />);
+    render(<StudentsTable rows={[]} empty="No Students match." />);
     expect(screen.getByText("No Students match.")).toBeInTheDocument();
   });
 
@@ -106,7 +110,7 @@ describe("the search and filters (story 183)", () => {
       within(tier)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["All Tiers", "Basic", "Plus", "Max", "On a Trial"]);
+    ).toEqual(["All Tiers", "Basic", "Plus", "Max", "With Premium", "On a Trial"]);
     fireEvent.change(tier, { target: { value: "trial" } });
     expect(router.push).toHaveBeenCalledWith("/admin/students?tier=trial");
     fireEvent.change(screen.getByLabelText("Consultancy"), { target: { value: HIMAL } });

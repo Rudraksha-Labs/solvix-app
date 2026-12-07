@@ -20,6 +20,14 @@
 *.tsbuildinfo
 next-env.d.ts
 
+# Secrets and logins: kept in the workspace's creds/ folder, never here
+/creds/
+local-dev-passwords.txt
+production-settings*.txt
+*.key
+solvix-backup-key*.txt
+*age-key*.txt
+
 # misc
 .DS_Store
 *.pem

@@ -4,6 +4,7 @@ import {
   csvDoneWords,
   daysLeftWords,
   idFilters,
+  linkPillWords,
   linkWords,
   studentsCsvRows,
   type CoverFact,
@@ -44,6 +45,10 @@ describe("the filters (story 183)", () => {
     expect(filter("trial", "all")).toEqual({ include: ["trier"], exclude: null });
   });
 
+  it("keep every paid Tier at once, not those on a Trial (the Overview's With Premium)", () => {
+    expect(filter("premium", "all")).toEqual({ include: ["plus", "max"], exclude: null });
+  });
+
   it("find the free Tier by leaving out everyone covered", () => {
     expect(filter("0", "all")).toEqual({ include: null, exclude: ["plus", "max", "trier"] });
   });
@@ -74,6 +79,13 @@ describe("what a row says (story 182)", () => {
       "Waiting for approval",
     );
     expect(linkWords({ consultancyId: HIMAL, consultancy: "Himal", state: "approved" })).toBe(
+      "Linked",
+    );
+    // In the table the pill is short, so the row stays on one line; the full words are its label.
+    expect(linkPillWords({ consultancyId: HIMAL, consultancy: "Himal", state: "waiting" })).toBe(
+      "Waiting",
+    );
+    expect(linkPillWords({ consultancyId: HIMAL, consultancy: "Himal", state: "approved" })).toBe(
       "Linked",
     );
     expect(accountWords(true)).toBe("Active");

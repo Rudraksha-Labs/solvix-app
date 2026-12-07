@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { ModuleChip } from "@/components/brand/module-chip";
+import { ModuleMark } from "@/components/brand/module-mark";
 import { getDatabase, type Executor } from "@/lib/db";
 import { dateWords } from "@/lib/time";
 import { fileStorage } from "@/modules/files";
@@ -49,15 +49,15 @@ function factsOf(test: AdminTest): readonly Fact[] {
   return [
     [
       "Module",
-      <span key="m" className={styles["fact"]}>
-        <ModuleChip module={test.module} />
+      <span key="m" className={styles["about"]}>
+        <ModuleMark module={test.module} />
         {MODULE_WORDS[test.module]}
       </span>,
     ],
     ["Test Kind", KIND_WORDS[test.kind]],
     [
       "State",
-      <span key="s" className={styles["fact"]}>
+      <span key="s" className={styles["about"]}>
         <StatePill state={test.state} />
         {STATE_MEANING[test.state]}
       </span>,

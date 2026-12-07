@@ -54,7 +54,7 @@ describe("the figures (story 180)", () => {
   it("are the seven figures in order, each opening its list", () => {
     expect(overviewFigures(BUSY).map((f) => [f.label, f.value, f.href, f.needs])).toEqual([
       ["Students", 340, "/admin/students", false],
-      ["With Premium", 61, "/admin/students", false],
+      ["With Premium", 61, "/admin/students?tier=premium", false],
       ["On a Trial", 12, "/admin/students?tier=trial", false],
       ["Premium Requests waiting", 3, "/admin/requests", true],
       ["Published Tests", 48, "/admin/tests?state=published", false],

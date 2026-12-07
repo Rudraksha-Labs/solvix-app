@@ -7,7 +7,7 @@ import { resetEmail } from "../../_server/pending-email";
 import { ForgotForm } from "../_components/forgot-form";
 import { ResetForm } from "../_components/reset-form";
 
-export const metadata: Metadata = { title: "Forgot your password · Solvix" };
+export const metadata: Metadata = { title: "Forgot your password | Solvix" };
 
 /**
  * Forgot password (stories 12 to 14): first the email, then the emailed code and a new password.

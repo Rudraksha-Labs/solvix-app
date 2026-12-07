@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, logIn, newEmail, signUp, test } from "./support/accounts";
+import { expect, logIn, newEmail, sentTo, signUp, test } from "./support/accounts";
 import {
   notifyStudent,
   openNotificationsPage,
@@ -101,9 +101,8 @@ test("on a phone the bell opens the page", async ({ page }, testInfo) => {
 
 test("the page refuses an address it does not know", async ({ page }) => {
   await asNewStudent(page);
-  // The frame has already streamed, so the answer is the not-found page inside it.
   await page.goto("/notifications?show=everything");
-  await expect(page.getByRole("heading", { name: "This piece is missing" })).toBeVisible();
+  await sentTo(page, "/");
   await expect(page.getByRole("heading", { name: "Notifications", level: 1 })).toHaveCount(0);
 });
 

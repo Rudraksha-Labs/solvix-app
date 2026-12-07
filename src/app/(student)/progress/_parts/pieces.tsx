@@ -15,7 +15,7 @@ import tests from "../../tests/tests.module.css";
 import { KIND_NAMES } from "../../tests/_words/test-words";
 import { None } from "../_charts/none-card";
 import styles from "./progress.module.css";
-import { moduleName, nextWords, PROGRESS } from "./words";
+import { moduleName, nextWords, PROGRESS, timeInTests } from "./words";
 
 /** The Progress page's smaller cards (ticket 36; prototype: Progress). Server components. */
 
@@ -42,7 +42,7 @@ export function TotalsCard({ totals }: Readonly<{ totals: Totals }>): ReactNode 
         <Stat value={String(totals.tests)} label="tests done" />
         <Stat value={String(totals.express)} label="Express Mocks" />
         <Stat value={String(totals.module)} label="Module Mocks" />
-        <Stat value={String(Math.round(totals.minutes / 60))} label="hours in tests" />
+        <Stat {...timeInTests(totals.minutes)} />
         <Stat value={String(totals.days)} label="days practised" />
         <Stat value={best} label="best band (estimate)" />
       </div>

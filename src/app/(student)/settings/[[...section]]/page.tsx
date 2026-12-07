@@ -26,7 +26,7 @@ async function chosenSection(params: Props["params"]): Promise<keyof typeof SECT
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const id = await chosenSection(params);
   const label = SETTINGS_SECTIONS.find((section) => section.id === id)?.label ?? "";
-  return { title: `${label} · Settings · Solvix` };
+  return { title: `${label} | Settings | Solvix` };
 }
 
 /** One section of Settings, read on the server for the logged-in Student only. */

@@ -81,6 +81,7 @@ function SampleDialog({
   return (
     <Dialog
       open
+      wide
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -93,7 +94,7 @@ function SampleDialog({
           <b>{bandText(item.band)}</b> (an estimate; Task 2 counts twice as much as Task 1)
         </p>
         {item.tasks.map((task) => (
-          <SampleTask key={task.markingId} task={task} />
+          <SampleTask key={task.markingId} task={task} student={item.student} />
         ))}
         <p className={styles["note"]}>{first === undefined ? "" : tierShowed(first.depth)}</p>
       </div>
@@ -101,7 +102,10 @@ function SampleDialog({
   );
 }
 
-function SampleTask({ task }: Readonly<{ task: MarkingShown }>): ReactNode {
+function SampleTask({
+  task,
+  student,
+}: Readonly<{ task: MarkingShown; student: string }>): ReactNode {
   return (
     <section className={styles["dialog"]} aria-label={taskName(task.place)}>
       <h3>
@@ -109,7 +113,10 @@ function SampleTask({ task }: Readonly<{ task: MarkingShown }>): ReactNode {
       </h3>
       <BandsTable marking={task} />
       <Comments task={task} />
-      <MarkingText marking={task} />
+      <MarkingText
+        marking={task}
+        title={`${student}, ${taskName(task.place)}: the task and the answer`}
+      />
     </section>
   );
 }

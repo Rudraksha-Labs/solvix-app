@@ -16,7 +16,7 @@ import { NotificationRow } from "../_components/notification-row";
 import styles from "../_components/notifications.module.css";
 import { showNotification, type ShownNotification } from "../_components/shown-notification";
 
-export const metadata: Metadata = { title: "Notifications · Solvix" };
+export const metadata: Metadata = { title: "Notifications | Solvix" };
 
 /** Entrances are staggered for the first few rows; the rest arrive with the last (11.1). */
 const STAGGERED = 8;

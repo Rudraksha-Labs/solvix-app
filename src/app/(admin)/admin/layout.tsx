@@ -10,7 +10,7 @@ import { requireAdmin } from "../../_server/admin";
 import { AdminFrame } from "./_components/admin-frame";
 
 export const metadata: Metadata = {
-  title: { template: "%s · Solvix Admin", default: "Solvix Admin" },
+  title: { template: "%s | Solvix Admin", default: "Solvix Admin" },
 };
 
 /**

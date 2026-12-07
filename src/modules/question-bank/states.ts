@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import type { Database, Executor } from "@/lib/db";
 import type { NotificationInput } from "@/lib/forms/notifications";
 import { allStudentIds } from "@/modules/accounts";
-import { notifyMany } from "@/modules/notifications";
+import { MODULES, TEST_KINDS, type TestKind, type TestModule } from "@/lib/test-format";
+import { markReadWhere, notifyMany } from "@/modules/notifications";
 
 import { versionProblems } from "./problems";
 import { latestVersions } from "./reads";
@@ -26,15 +27,59 @@ export type PublishResult =
 export type HideResult =
   { readonly ok: true } | { readonly ok: false; readonly reason: "not_found" | "not_published" };
 
-/** The one notification of a Test's first publishing; the Test is its once-key. */
-function newTestsNews(testId: string): NotificationInput {
+const MODULE_WORDS: Readonly<Record<TestModule, string>> = {
+  reading: "Reading",
+  listening: "Listening",
+  writing: "Writing",
+  speaking: "Speaking",
+};
+const KIND_WORDS: Readonly<Record<TestKind, string>> = {
+  express: "Express Mock",
+  module: "Module Mock",
+};
+
+type AnnouncedTest = {
+  readonly id: string;
+  readonly module: TestModule;
+  readonly kind: TestKind;
+  readonly title: string;
+};
+
+/** Where a Module's new-Test news points: that Module's Tests. */
+function newTestsLink(module: TestModule): string {
+  return `/tests?module=${module}`;
+}
+
+/** The title as plain words for the news: no markup signs or control characters, kept short. */
+function plainTitle(title: string): string {
+  return title.replace(/[<>\p{Cc}]/gu, "").slice(0, 200);
+}
+
+/**
+ * The one notification of a Test's first publishing, naming its Module and Test Kind and
+ * pointing to that Module's Tests (owner, 6 December 2026); the Test is its once-key.
+ */
+function newTestsNews(test: AnnouncedTest): NotificationInput {
   return {
     kind: "tests",
-    title: "New Tests are ready",
-    text: "A new Test is ready to take. Find it on the Tests page.",
-    link: "/tests",
-    onceKey: `tests:${testId}`,
+    title: `New ${MODULE_WORDS[test.module]} ${KIND_WORDS[test.kind]}`,
+    text: `“${plainTitle(test.title)}” is ready to take.`,
+    link: newTestsLink(test.module),
+    onceKey: `tests:${test.id}`,
   };
+}
+
+/**
+ * The Student opened one Module's Tests: its new-Test news is read, and leaves the badge
+ * (owner, 6 December 2026). Answers how many were unread.
+ */
+export async function readNewTestsNews(
+  db: Executor,
+  studentId: string,
+  module: TestModule,
+  at: Date = new Date(),
+): Promise<number> {
+  return markReadWhere(db, studentId, { kind: "tests", link: newTestsLink(module) }, at);
 }
 
 /**
@@ -50,12 +95,26 @@ async function problemsNow(tx: Executor, testId: string): Promise<readonly strin
   return versionProblems(tx, latest, "publish");
 }
 
+/** The Test as its news names it; the database's checks keep the Module and Kind to the lists. */
+function announced(test: typeof tests.$inferSelect): AnnouncedTest {
+  const testModule = MODULES.find((name) => name === test.module);
+  const kind = TEST_KINDS.find((name) => name === test.kind);
+  if (testModule === undefined || kind === undefined) {
+    throw new Error("The Test has no known Module.");
+  }
+  return { id: test.id, module: testModule, kind, title: test.title };
+}
+
 /** Tells every Student once, the first time the Test is published; answers whether it did. */
-async function announce(tx: Executor, input: ChangeInput, already: Date | null): Promise<boolean> {
-  if (already !== null) return false;
+async function announce(
+  tx: Executor,
+  input: ChangeInput,
+  test: typeof tests.$inferSelect,
+): Promise<boolean> {
+  if (test.announcedAt !== null) return false;
   await tx.update(tests).set({ announcedAt: input.at }).where(eq(tests.id, input.testId));
   const students = await allStudentIds(tx);
-  const told = await notifyMany(tx, students, newTestsNews(input.testId), input.at);
+  const told = await notifyMany(tx, students, newTestsNews(announced(test)), input.at);
   if (!told.ok) throw new Error("The news of new Tests was not written.");
   return true;
 }
@@ -73,7 +132,7 @@ export async function publishTest(db: Database, input: ChangeInput): Promise<Pub
       .set({ state: "published", updatedAt: input.at })
       .where(eq(tests.id, input.testId));
     await record(tx, input, "published the Test");
-    return { ok: true, announced: await announce(tx, input, test.announcedAt) };
+    return { ok: true, announced: await announce(tx, input, test) };
   });
 }
 

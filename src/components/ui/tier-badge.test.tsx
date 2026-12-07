@@ -42,21 +42,29 @@ describe("the Tier badge in a page (design system 10.12)", () => {
   });
 });
 
-describe("the Trial mark (ticket 14, design system 10.12)", () => {
-  it("adds the word Trial beside the Trial Tier's name, and says so", () => {
+describe("the Trial mark (ticket 14, design system 10.12; owner, 6 December 2026)", () => {
+  it("shows only the word Trial and its own hourglass, and says the Tier to screen readers", () => {
     render(<TierChip tier={{ name: "Plus", rank: 1, trial: true }} />);
     const link = screen.getByRole("link", { name: "Your Tier: Plus, on a Trial. See Tiers" });
     expect(link).toHaveAttribute("data-trial", "on");
-    expect(link.querySelector("[data-trial-mark]")).toHaveTextContent("Trial");
+    expect(link).toHaveTextContent(/^Trial$/);
+    expect(link.querySelector('[data-tier-mark="hourglass"]')).not.toBeNull();
+    expect(link.querySelector('[data-tier-mark="gem"]')).toBeNull();
   });
 
-  it("shows no Trial mark off a Trial", () => {
+  it("shows the Tier and its mark off a Trial", () => {
     render(<TierChip tier={{ name: "Plus", rank: 1, trial: false }} />);
-    expect(screen.getByRole("link").querySelector("[data-trial-mark]")).toBeNull();
+    const link = screen.getByRole("link");
+    expect(link).toHaveTextContent(/^Plus$/);
+    expect(link.querySelector('[data-tier-mark="hourglass"]')).toBeNull();
   });
 
-  it("marks a Trial in a page too", () => {
-    render(<TierBadge tier={{ name: "Plus", rank: 1, trial: true }} />);
-    expect(screen.getByText("Trial")).toHaveAttribute("data-trial-mark");
+  it("is the same Trial badge in a page", () => {
+    const { container } = render(<TierBadge tier={{ name: "Plus", rank: 1, trial: true }} />);
+    const badge = container.firstElementChild;
+    expect(badge).toHaveTextContent(/^Trial$/);
+    expect(badge).toHaveAttribute("data-trial", "on");
+    expect(badge?.querySelector('[data-tier-mark="hourglass"]')).not.toBeNull();
+    expect(screen.getByText("Trial")).toBeVisible();
   });
 });

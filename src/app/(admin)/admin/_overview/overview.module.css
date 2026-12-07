@@ -23,12 +23,6 @@
   }
 }
 
-@media (min-width: 1100px) {
-  .figures {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-}
-
 .figures li {
   min-width: 0;
 }
@@ -41,7 +35,7 @@
   height: 100%;
   min-height: var(--target);
   padding: var(--sp-3);
-  border: var(--border-thin) solid var(--line);
+  border: var(--border-thin) solid var(--ink);
   border-radius: var(--r-sm);
   background: var(--surface);
   color: var(--ink);
@@ -64,7 +58,7 @@
 
 .figure span {
   padding-right: var(--sp-5);
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: var(--lh-tight);
@@ -77,16 +71,12 @@
   right: var(--sp-3);
   width: var(--icon-md);
   height: var(--icon-md);
-}
-
-/* Needs an Admin: an ink border and the arrow, never colour alone. */
-.figure[data-needs="true"] {
-  border-color: var(--ink);
-}
-
-.figure[data-needs="true"] span {
   color: var(--ink);
 }
+
+/* Every figure opens its list, so each has the ink border, ink words and the arrow alike (owner,
+   6 December 2026); which ones need an Admin is said in their spoken names and in "Needs you
+   today" below. */
 
 .today {
   display: grid;

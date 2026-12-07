@@ -20,7 +20,8 @@ import { CALM_LINE, figureLabel, type Figure, type TodayIcon, type TodayItem } f
 /**
  * The admin Overview's two parts (ticket 43; decision 128; design system 13.2; prototype: Admin,
  * Overview): one row of figures (2 a row on a phone, 4 from 700 px, 7 from 1100 px), each a link
- * to its list, one that needs an Admin marked by an ink border and an arrow when above zero; then
+ * to its list with an arrow (the Students ones to the list filtered: With Premium, On a Trial),
+ * all drawn alike, one that needs an Admin said so in its spoken name; then
  * "Needs you today", each row an icon, what it is and one button, or a calm line. Nothing else.
  */
 
@@ -44,7 +45,7 @@ function FigureTile({ figure }: Readonly<{ figure: Figure }>): ReactNode {
     >
       <b>{figure.value.toLocaleString("en-GB")}</b>
       <span>{figure.label}</span>
-      {on ? <ArrowRight aria-hidden="true" strokeWidth={2.2} /> : null}
+      <ArrowRight aria-hidden="true" strokeWidth={2.2} />
     </Link>
   );
 }

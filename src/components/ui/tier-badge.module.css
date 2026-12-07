@@ -74,10 +74,6 @@
   text-overflow: ellipsis;
 }
 
-.trial {
-  flex: none;
-}
-
 .chevron {
   flex: none;
   width: var(--icon-sm);
@@ -98,27 +94,17 @@
   transition-duration: var(--dur-press);
 }
 
-/* 10.12: the word "Trial" in a dashed pill; on a paid Tier's colour it sits on white with ink. */
-.trial {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--sp-2);
-  border: var(--hair) dashed currentcolor;
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: var(--lh-body);
-  text-transform: uppercase;
+/* On a Trial (owner, 6 December 2026): the word "Trial" and its own hourglass, in the badge's
+   ink (white on a paid Tier's colour), the same everywhere. */
+.hourglass {
+  flex: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
 }
 
-.badge[data-rank="1"] .trial,
-.badge[data-rank="2"] .trial {
-  border-color: var(--trial-ink);
-  background: var(--trial-ground);
-  color: var(--trial-ink);
+.chip .hourglass {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 @media (max-width: 480px) {
@@ -131,20 +117,15 @@
     padding-left: var(--sp-3);
   }
 
-  /* 12.4 (prototype: phone): on a Trial the badge drops its mark and chevron, to keep the word
-     "Trial" and the whole top bar on one row. */
+  /* 12.4 (prototype: phone): on a Trial the badge drops its chevron, to keep the whole top bar
+     on one row. */
   .chip[data-trial="on"] {
     gap: var(--sp-half);
     padding: 0 var(--sp-2);
   }
 
-  .chip[data-trial="on"] .mark,
   .chip[data-trial="on"] .chevron {
     display: none;
-  }
-
-  .chip .trial {
-    padding: 0 var(--sp-half);
   }
 }
 
@@ -157,9 +138,5 @@
 
   .chevron {
     display: none;
-  }
-
-  .chip .trial {
-    letter-spacing: 0;
   }
 }

@@ -71,7 +71,7 @@ export { copyTest, deleteTest } from "./copies";
 export type { CopyResult, DeleteResult } from "./copies";
 export type { ChangeInput } from "./changes";
 export { exportTest } from "./export";
-export { hideTest, publishTest } from "./states";
+export { hideTest, publishTest, readNewTestsNews } from "./states";
 export type { HideResult, PublishResult } from "./states";
 export {
   publishedTest,

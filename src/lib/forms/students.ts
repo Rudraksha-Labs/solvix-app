@@ -17,7 +17,7 @@ export const STUDENTS_PER_PAGE = 25;
 export const SEARCH_MAX = 100;
 
 /** The Tier filter: every Tier, one Tier by rank (DS-9: never its name), or on a Trial. */
-export const TIER_FILTERS = ["all", "0", "1", "2", "trial"] as const;
+export const TIER_FILTERS = ["all", "0", "1", "2", "premium", "trial"] as const;
 export type TierFilter = (typeof TIER_FILTERS)[number];
 
 /** The Consultancy filter: "all", "none", or one Consultancy by id. */

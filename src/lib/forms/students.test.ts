@@ -31,6 +31,7 @@ describe("the Students list's address (stories 182 and 183)", () => {
       consultancy: "none",
       tier: "2",
     });
+    expect(studentsQuery.parse({ tier: "premium" })).toMatchObject({ tier: "premium" });
   });
 
   it.each([

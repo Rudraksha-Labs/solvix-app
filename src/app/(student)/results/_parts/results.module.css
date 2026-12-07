@@ -82,6 +82,12 @@
   font-size: var(--fs-xs);
 }
 
+/* The row's Module by name, in its own ink (owner, 6 December 2026). */
+.module {
+  color: var(--m-ink);
+  font-weight: 700;
+}
+
 /* 10.11: the score chip on a Results row. */
 .score {
   padding: var(--sp-2) var(--sp-3);

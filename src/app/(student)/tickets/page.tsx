@@ -8,7 +8,7 @@ import { requireStudent } from "../../_server/student";
 import { TicketsList } from "./_parts/tickets-list";
 import { rowShown } from "./_parts/words";
 
-export const metadata: Metadata = { title: "My tickets · Solvix" };
+export const metadata: Metadata = { title: "My tickets | Solvix" };
 
 /**
  * My tickets (ticket 41; story 169): the Student's own support tickets, newest first, read on the

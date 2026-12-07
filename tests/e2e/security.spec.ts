@@ -128,3 +128,13 @@ test("no admin page breaks its Content Security Policy", async ({ browser, baseU
   expect(await policyErrors(page, [...pages, ...more, "/admin/admins"])).toEqual([]);
   await context.close();
 });
+
+test("the tab shows the Solvix mark to anyone, logged in or not", async ({ page, request }) => {
+  await asVisitor(page);
+  await page.goto("/login");
+  const href = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  expect(href).toMatch(/^\/icon\.svg/);
+  const icon = await request.get(href ?? "", { maxRedirects: 0 });
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()["content-type"]).toContain("image/svg+xml");
+});

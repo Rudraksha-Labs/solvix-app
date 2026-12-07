@@ -9,7 +9,6 @@ import { TierBadge } from "@/components/ui/tier-badge";
 import { monthsWords, PERIOD_MONTHS } from "@/lib/forms/settings";
 import { addNepalMonths, dateWords } from "@/lib/time";
 
-import table from "../../consultancies/_parts/consultancies.module.css";
 import { Refusal } from "../../consultancies/_parts/details-fields";
 import { useAdminAction } from "../../consultancies/_parts/use-admin-action";
 import { approveRequestAction } from "../actions";
@@ -138,12 +137,15 @@ function ChoiceFields({
   );
 }
 
+type FormProps = { readonly approve: Approve; readonly reject: ReactNode };
+
 function ChooseForm({
   request,
   approval,
   now,
   approve,
-}: Readonly<{ request: OpenRequest; approval: Choose; now: Date; approve: Approve }>): ReactNode {
+  reject,
+}: Readonly<{ request: OpenRequest; approval: Choose; now: Date } & FormProps>): ReactNode {
   const choice = useChoice(approval);
   return (
     <>
@@ -154,16 +156,19 @@ function ChooseForm({
           The Student asked for {request.tier.name}. You are approving {choice.tierName}.
         </p>
       )}
-      <Button
-        variant="ink"
-        disabled={approve.pending}
-        onClick={() => {
-          approve.send({ tierRank: choice.rank, months: choice.months });
-        }}
-      >
-        <Check aria-hidden="true" strokeWidth={2.4} />
-        {approve.pending ? "Approving…" : approveButton(choice.tierName, choice.endsAt, false)}
-      </Button>
+      <div className={styles["actions"]}>
+        <Button
+          variant="ink"
+          disabled={approve.pending}
+          onClick={() => {
+            approve.send({ tierRank: choice.rank, months: choice.months });
+          }}
+        >
+          <Check aria-hidden="true" strokeWidth={2.4} />
+          {approve.pending ? "Approving…" : approveButton(choice.tierName, choice.endsAt, false)}
+        </Button>
+        {reject}
+      </div>
     </>
   );
 }
@@ -171,10 +176,8 @@ function ChooseForm({
 function UpgradeForm({
   approval,
   approve,
-}: Readonly<{
-  approval: Extract<ApprovalShown, { kind: "upgrade" }>;
-  approve: Approve;
-}>): ReactNode {
+  reject,
+}: Readonly<{ approval: Extract<ApprovalShown, { kind: "upgrade" }> } & FormProps>): ReactNode {
   return (
     <>
       <dl className={styles["dl"]}>
@@ -193,35 +196,52 @@ function UpgradeForm({
           </dd>
         </div>
       </dl>
-      <Button
-        variant="ink"
-        disabled={approve.pending}
-        onClick={() => {
-          approve.send({});
-        }}
-      >
-        <Check aria-hidden="true" strokeWidth={2.4} />
-        {approve.pending ? "Approving…" : approveButton(approval.to, approval.endsAt, true)}
-      </Button>
+      <div className={styles["actions"]}>
+        <Button
+          variant="ink"
+          disabled={approve.pending}
+          onClick={() => {
+            approve.send({});
+          }}
+        >
+          <Check aria-hidden="true" strokeWidth={2.4} />
+          {approve.pending ? "Approving…" : approveButton(approval.to, approval.endsAt, true)}
+        </Button>
+        {reject}
+      </div>
     </>
   );
 }
 
+/** The approval for its kind, with Approve and Reject side by side in one row (owner, 6 Dec). */
 function Approval({
   request,
   now,
   approve,
-}: Readonly<{ request: OpenRequest; now: Date; approve: Approve }>): ReactNode {
+  reject,
+}: Readonly<{ request: OpenRequest; now: Date } & FormProps>): ReactNode {
   const { approval } = request;
   if (approval.kind === "choose")
-    return <ChooseForm request={request} approval={approval} now={now} approve={approve} />;
-  if (approval.kind === "upgrade") return <UpgradeForm approval={approval} approve={approve} />;
+    return (
+      <ChooseForm
+        request={request}
+        approval={approval}
+        now={now}
+        approve={approve}
+        reject={reject}
+      />
+    );
+  if (approval.kind === "upgrade")
+    return <UpgradeForm approval={approval} approve={approve} reject={reject} />;
   return (
-    <p className={styles["warn"]} role="status">
-      <TriangleAlert aria-hidden="true" strokeWidth={2.4} />
-      {request.name} is no longer on the lower paid Tier, so this upgrade cannot be approved. Reject
-      it with a reason, so they can send a new request.
-    </p>
+    <>
+      <p className={styles["warn"]} role="status">
+        <TriangleAlert aria-hidden="true" strokeWidth={2.4} />
+        {request.name} is no longer on the lower paid Tier, so this upgrade cannot be approved.
+        Reject it with a reason, so they can send a new request.
+      </p>
+      <div className={styles["actions"]}>{reject}</div>
+    </>
   );
 }
 
@@ -235,18 +255,22 @@ export function DecidePanel({
   return (
     <section className={styles["decide"]} aria-labelledby="rq-decide">
       <h3 id="rq-decide">{upgrade ? "Approve the upgrade" : "Approve"}</h3>
-      <Approval request={request} now={now} approve={approve} />
-      <div className={table["form"]}>
-        <Button
-          variant="danger"
-          onClick={() => {
-            setRejecting(true);
-          }}
-        >
-          <X aria-hidden="true" strokeWidth={2.4} />
-          Reject
-        </Button>
-      </div>
+      <Approval
+        request={request}
+        now={now}
+        approve={approve}
+        reject={
+          <Button
+            variant="danger"
+            onClick={() => {
+              setRejecting(true);
+            }}
+          >
+            <X aria-hidden="true" strokeWidth={2.4} />
+            Reject
+          </Button>
+        }
+      />
       <Refusal text={approve.refusal} />
       {rejecting ? (
         <RejectDialog

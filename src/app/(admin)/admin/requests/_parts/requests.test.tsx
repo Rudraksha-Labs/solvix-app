@@ -85,6 +85,50 @@ describe("the waiting requests (story 203)", () => {
     expect(link).toHaveAttribute("aria-current", "true");
   });
 
+  describe("many waiting: six show, the rest behind See more (owner, 6 December 2026)", () => {
+    const many: WaitingRow[] = ["A", "B", "C", "D", "E", "F", "G", "H"].map((letter, index) => ({
+      ...ROW,
+      id: `${ID.slice(0, -1)}${String(index)}`,
+      name: `Student ${letter}`,
+    }));
+
+    it("shows the six oldest under Waiting; the others open in a pop-up from See more", () => {
+      render(<WaitingList rows={many} openId={null} />);
+      const waiting = screen.getByRole("region", { name: "Waiting" });
+      for (const name of ["Student A", "Student F"])
+        expect(
+          within(waiting).getByRole("link", { name: (seen) => seen.includes(name) }),
+        ).toBeVisible();
+      expect(screen.queryByRole("link", { name: /Student G/ })).toBeNull();
+      fireEvent.click(within(waiting).getByRole("button", { name: "See 2 more" }));
+      const popup = screen.getByRole("dialog", { name: "Other waiting requests" });
+      for (const name of ["Student G", "Student H"])
+        expect(
+          within(popup).getByRole("link", { name: (seen) => seen.includes(name) }),
+        ).toBeVisible();
+    });
+
+    it("closes the pop-up when one of its requests is chosen", () => {
+      render(<WaitingList rows={many} openId={null} />);
+      fireEvent.click(screen.getByRole("button", { name: "See 2 more" }));
+      const popup = screen.getByRole("dialog", { name: "Other waiting requests" });
+      const card = within(popup).getByRole("link", { name: /Student G/ });
+      expect(card).toHaveAttribute("href", `/admin/requests?open=${many[6]?.id ?? ""}`);
+      fireEvent.click(card);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("offers no See more when six or fewer are waiting", () => {
+      render(<WaitingList rows={many.slice(0, 6)} openId={null} />);
+      expect(screen.queryByRole("button", { name: /^See / })).toBeNull();
+    });
+
+    it("says one more in the singular", () => {
+      render(<WaitingList rows={many.slice(0, 7)} openId={null} />);
+      expect(screen.getByRole("button", { name: "See 1 more" })).toBeInTheDocument();
+    });
+  });
+
   it("says when none are waiting", () => {
     render(<WaitingList rows={[]} openId={null} />);
     expect(screen.getByText("All done. New requests appear here.")).toBeInTheDocument();
@@ -92,6 +136,11 @@ describe("the waiting requests (story 203)", () => {
 });
 
 describe("one open request (story 204)", () => {
+  it("opens only in its pop-up, so it has no link back to the list", () => {
+    opened();
+    expect(screen.queryByRole("link", { name: /All waiting requests/ })).toBeNull();
+  });
+
   it("shows the Student's details, the note, earlier requests and the proof full size", () => {
     opened();
     expect(screen.getByRole("heading", { name: /Kabita Magar asks for/ })).toHaveTextContent("Max");

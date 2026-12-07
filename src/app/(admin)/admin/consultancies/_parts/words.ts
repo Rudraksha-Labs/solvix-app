@@ -58,6 +58,7 @@ export function linkStateWords(state: "waiting" | "approved"): { text: string; k
 }
 
 export type StudentRow = {
+  readonly id: string;
   readonly name: string;
   readonly email: string;
   readonly state: "waiting" | "approved";

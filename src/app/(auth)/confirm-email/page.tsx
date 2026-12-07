@@ -6,7 +6,7 @@ import { currentUser } from "../../_server/accounts";
 import { pendingEmail } from "../../_server/pending-email";
 import { ConfirmForm } from "../_components/confirm-form";
 
-export const metadata: Metadata = { title: "Confirm your email · Solvix" };
+export const metadata: Metadata = { title: "Confirm your email | Solvix" };
 
 /**
  * Confirm the email with its code (story 5): for the address just signed up with, or for the
