@@ -226,7 +226,7 @@ migrate step (`node dist/migrate.cjs`), and carries `dist/send-test-mail.cjs`.
 
 ## Branches and releases
 
-The repository is `Rudraksha-IT/solvix-app` (public, so GitHub can protect its branches; no
+The repository is `Rudraksha-Labs/solvix-app` (public, so GitHub can protect its branches; no
 secret is ever in it: production values live in GitHub's `production-settings`).
 
 - **`dev`** is the default branch and the working branch. Work is committed on `dev` and pushed
