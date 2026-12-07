@@ -25,7 +25,7 @@ test.describe.configure({ timeout: 150_000 });
 const LOOKS = ["light", "dark"].flatMap((theme) =>
   [1440, 1024, 820, 390, 360].map((width) => ({ theme, width })),
 );
-const EXAMPLES = path.resolve(import.meta.dirname, "../../../docs/solvix-test-format/examples");
+const EXAMPLES = path.resolve(import.meta.dirname, "../../docs/solvix-test-format/examples");
 
 /** An example Test folder as a zip, with a title of its own so each run makes a new Test. */
 function exampleZip(name: string, title: string): Buffer {
