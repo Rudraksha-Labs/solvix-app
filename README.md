@@ -223,3 +223,22 @@ drizzle/            migrations
 One image (`Dockerfile`: multi-stage, standalone output, pinned Node 22, non-root, with a health
 check) runs as the application (`node server.js`), the worker (`node dist/worker.cjs`) or the
 migrate step (`node dist/migrate.cjs`), and carries `dist/send-test-mail.cjs`.
+
+## Branches and releases
+
+The repository is `Rudraksha-IT/solvix-app` (public, so GitHub can protect its branches; no
+secret is ever in it: production values live in GitHub's `production-settings`).
+
+- **`dev`** is the default branch and the working branch. Work is committed on `dev` and pushed
+  straight to it; every push runs all of CI. Its ruleset only refuses deleting it and force
+  pushes.
+- **`main`** is protected: it changes only through a pull request from `dev`, merged with
+  **Create a merge commit**, after the required checks `checks` and `pr-title` pass. No direct
+  push, no force push, no deletion. A merge into `main` builds the image for the server.
+- **No syncing back.** `main` does not require branches to be up to date, and only ever receives
+  `dev`, so `main` is never merged back into `dev`. The next release pull request may say "This
+  branch is out-of-date with the base branch": that is only a notice. Never press "Update
+  branch" there.
+- **A release:** open a pull request `dev` → `main` whose title follows Conventional Commits
+  (`feat: release vX.Y.Z, …`, at most 72 characters) and whose body is the release notes; merge
+  it with a merge commit; publish a GitHub Release `vX.Y.Z` targeting `main`.

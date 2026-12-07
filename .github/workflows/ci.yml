@@ -1,11 +1,12 @@
 name: CI
 
 # ADR 0010: every check of the pre-commit hook runs again here, on the whole project, and cannot
-# be skipped. Pull requests run everything (the gate before merging into dev or main); after a
-# merge, main runs again and builds the image for the server (ADR 0002).
+# be skipped. A push to dev (work is pushed there directly) and every pull request run
+# everything; the release pull request into main is the gate; after its merge, main runs again
+# and builds the image for the server (ADR 0002).
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
 
 permissions:
