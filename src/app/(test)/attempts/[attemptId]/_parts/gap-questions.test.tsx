@@ -26,6 +26,9 @@ const SENTENCES: SheetGroup = {
   text: null,
   headings: null,
   wordList: null,
+  letters: null,
+  lettersReusable: false,
+  image: null,
   questions: [
     { number: 1, prompt: "Trams ran down the ____ of the street.", options: null, paragraph: null },
     { number: 2, prompt: "<i>Cyclists</i> kept to the ____", options: null, paragraph: null },
@@ -39,6 +42,9 @@ const SUMMARY: SheetGroup = {
   text: "Growing {3} networks moved cyclists aside.\nStreets suited {4}, not <b>people</b>.",
   headings: null,
   wordList: null,
+  letters: null,
+  lettersReusable: false,
+  image: null,
   questions: [
     { number: 3, prompt: null, options: null, paragraph: null },
     { number: 4, prompt: null, options: null, paragraph: null },

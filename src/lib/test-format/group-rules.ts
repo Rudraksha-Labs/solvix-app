@@ -46,6 +46,36 @@ export function answersFromIds(
   });
 }
 
+/**
+ * A reason for each wrong letter (7.5, 7.6; decision 188): only letters offered, never the right
+ * one. Said as the checker says it.
+ */
+export function reasonsFromIds(
+  questions: readonly (Question & {
+    readonly whyNot?: Readonly<Record<string, string>> | undefined;
+  })[],
+  ids: readonly string[],
+  context: z.RefinementCtx,
+  prefix: Path = [],
+): void {
+  questions.forEach((question, index) => {
+    const reasons = Object.keys(question.whyNot ?? {});
+    const [first] = question.answers;
+    if (!reasons.every((letter) => ids.includes(letter)))
+      problem(
+        context,
+        at(index, "whyNot", prefix),
+        `"whyNot" must give, for a wrong letter (${ids.join(", ")}), why it is wrong, as text`,
+      );
+    else if (first !== undefined && reasons.includes(first))
+      problem(
+        context,
+        at(index, "whyNot", prefix),
+        `"whyNot" gives a reason for "${first}", which is the correct answer`,
+      );
+  });
+}
+
 /** Matching Headings and sentence endings have more items than questions (7.4, 7.7). */
 export function moreItemsThanQuestions(
   items: readonly Choice[],

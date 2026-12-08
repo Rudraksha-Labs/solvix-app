@@ -80,6 +80,21 @@ describe("the sheet of a Reading Test", () => {
     expect(READING.some(({ test }) => groupsOf(test).some(isHeadings))).toBe(true);
   });
 
+  it("gives a matching group its letters, never a wrong letter's reason (ticket 07)", () => {
+    const template = READING.find(({ name }) => name === "reading-module");
+    if (template === undefined) throw new Error("no reading-module template");
+    const groups = readingSheet(template.test).passages.flatMap((passage) => passage.groups);
+    const information = groups.find((group) => group.type === "matching_information");
+    const features = groups.find((group) => group.type === "matching_features");
+    expect(information?.letters?.map((letter) => letter.text)).toEqual(
+      ["A", "B", "C", "D", "E"].map((letter) => `Paragraph ${letter}`),
+    );
+    expect(information?.lettersReusable).toBe(true);
+    expect(features?.letters?.map((letter) => letter.id)).toEqual(["A", "B", "C"]);
+    expect(JSON.stringify(groups)).not.toContain("IS WRONG");
+    expect(groups.filter((group) => group.letters !== null)).toHaveLength(2);
+  });
+
   it.each(READING)("$name keeps every question, in order", ({ test }) => {
     expect(sheetNumbersOf(readingSheet(test))).toEqual(numbersOf(test));
   });
@@ -146,7 +161,7 @@ describe("any Test's sheet for a preview (ticket 29, story 225)", () => {
     for (const { test } of [...READING, ...WRITING]) {
       const expected =
         test.module === "reading"
-          ? readingSheet(test)
+          ? readingSheet(test, addressOf)
           : writingSheet(
               test,
               test.writing.tasks.map((task) => addressOf(task.image)),

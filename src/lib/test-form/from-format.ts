@@ -53,14 +53,32 @@ function questionIn(question: AnyQuestion): WorkQuestion {
   };
 }
 
+const textsOf = (items: readonly { readonly text?: string | undefined }[]): string[] =>
+  items.map((item) => item.text ?? "");
+
+/** A group's fields beyond its type, instruction, word limit and questions. */
+function extrasIn(
+  group: QuestionGroup,
+): Omit<WorkGroup, "type" | "instruction" | "wordLimit" | "questions"> {
+  return {
+    text: "text" in group ? group.text : "",
+    headings: "headings" in group ? textsOf(group.headings) : [],
+    options: "options" in group ? textsOf(group.options) : [],
+    optionsReusable:
+      "optionsReusable" in group && group.optionsReusable !== undefined
+        ? group.optionsReusable
+        : null,
+    image: "image" in group ? group.image : "",
+  };
+}
+
 function groupIn(group: QuestionGroup): WorkGroup | null {
   if (!isFormType(group.type)) return null;
   return {
     type: group.type,
     instruction: group.instruction,
     wordLimit: "wordLimit" in group && group.wordLimit !== undefined ? group.wordLimit : null,
-    text: "text" in group ? group.text : "",
-    headings: "headings" in group ? group.headings.map((heading) => heading.text ?? "") : [],
+    ...extrasIn(group),
     questions: group.questions.map(questionIn),
   };
 }

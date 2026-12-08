@@ -197,6 +197,8 @@ test("a code switched off cannot be used; switched on again, it can", async ({
   baseURL,
   request,
 }) => {
+  // An Admin and a new Student in one story: four admin pages and a sign-up, longer than most.
+  test.slow();
   const admin = await adminPage(browser, baseURL);
   const code = newCode();
   const name = await addConsultancy(admin, code);

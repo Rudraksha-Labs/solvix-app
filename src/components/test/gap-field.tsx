@@ -22,9 +22,11 @@ type GapFieldProps = {
   readonly onAnswer: (number: number, value: string) => void;
   /** The question's number shown inside an empty gap of a summary. */
   readonly showNumber?: boolean;
+  /** A box of its own under its question (Short Answer, a diagram's label), full width. */
+  readonly wide?: boolean;
 };
 
-export function GapField({ number, value, onAnswer, showNumber }: GapFieldProps): ReactNode {
+export function GapField({ number, value, onAnswer, showNumber, wide }: GapFieldProps): ReactNode {
   const typed = value ?? "";
   return (
     <input
@@ -34,6 +36,7 @@ export function GapField({ number, value, onAnswer, showNumber }: GapFieldProps)
       placeholder={showNumber === true ? String(number) : undefined}
       value={typed}
       data-has={typed.trim() === "" ? undefined : ""}
+      data-wide={wide === true ? "" : undefined}
       maxLength={ANSWER_MAX}
       autoComplete="off"
       autoCapitalize="off"

@@ -1,7 +1,6 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 
 import { ModuleChip } from "@/components/brand/module-chip";
@@ -26,6 +25,7 @@ import {
   taskStatWords,
   writingBandLine,
 } from "../writing-words";
+import { ExpressNote } from "./express-note";
 import styles from "./result.module.css";
 import marking from "./writing-marking.module.css";
 import { stageOf, type WritingShown } from "./writing-shown";
@@ -100,17 +100,7 @@ function Words({ result, preview }: Readonly<{ result: WritingResult; preview: b
               />
             ))}
       </div>
-      {express ? (
-        <p className={styles["note"]}>
-          {RESULT.expressNote}
-          {preview ? null : (
-            <>
-              {" "}
-              <Link href="/tests">{RESULT.openTests}</Link>
-            </>
-          )}
-        </p>
-      ) : null}
+      {express ? <ExpressNote preview={preview} /> : null}
     </>
   );
 }

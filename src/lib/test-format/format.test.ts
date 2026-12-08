@@ -28,7 +28,7 @@ const TEMPLATES = formatFolders("templates");
 const encoder = new TextEncoder();
 
 function exampleJson(name: string): Json {
-  const folder = EXAMPLES.find((item) => item.name === name);
+  const folder = [...EXAMPLES, ...TEMPLATES].find((item) => item.name === name);
   if (folder?.files["test.json"] === undefined) throw new Error(`no example ${name}`);
   return z.json().parse(JSON.parse(new TextDecoder().decode(folder.files["test.json"])));
 }
@@ -74,6 +74,9 @@ const LISTENING = "listening-express-joining-the-library";
 const WRITING = "writing-express-two-rivers";
 const SPEAKING = "speaking-module-hometown-and-travel";
 const R = ["reading", "passages", 0] as const;
+const TEMPLATE_READING = "reading-module";
+const MI = ["reading", "passages", 2, "groups", 0, "questions", 0, "whyNot"] as const;
+const MF = ["reading", "passages", 2, "groups", 1, "questions", 0, "whyNot"] as const;
 const L = ["listening", "parts", 0] as const;
 
 function problemsOf(check: TestCheck): readonly string[] {
@@ -342,6 +345,26 @@ const REFUSED: readonly (readonly [string, Json, RegExp?])[] = [
     "a cue card in Part 1",
     changed(SPEAKING, at(["speaking", "parts", 0, "cueCard"], { topic: "x", points: ["a", "b"] })),
   ],
+  [
+    "a whyNot on Matching Information for the right letter",
+    changed(TEMPLATE_READING, at(MI, { B: "It is." })),
+  ],
+  [
+    "a whyNot on Matching Information for a letter not in the passage",
+    changed(TEMPLATE_READING, at(MI, { Z: "No." })),
+  ],
+  [
+    "a whyNot on Matching Features for the right option",
+    changed(TEMPLATE_READING, at(MF, { A: "It is." })),
+  ],
+  [
+    "a whyNot on Matching Features for an option not offered",
+    changed(TEMPLATE_READING, at(MF, { D: "No." })),
+  ],
+  [
+    "a whyNot on Sentence Completion",
+    changed(READING, at([...R, "groups", 1, "questions", 0, "whyNot"], { A: "No." })),
+  ],
   ["prepSeconds of 10", changed(SPEAKING, at(["speaking", "parts", 1, "prepSeconds"], 10))],
   ["a list, not an object", ["not", "a", "test"]],
 ];
@@ -432,6 +455,26 @@ describe("what a checked Test holds", () => {
     expect(publishProblems(check.test, new Set(["library.mp3"]))).toEqual([
       "it uses Multiple Choice with more than one answer (Release 3), which Solvix can publish from that Release",
     ]);
+  });
+
+  it("holds a diagram's Test as a Draft naming its missing picture, and publishes it with it (ticket 09)", () => {
+    const raw = changed(
+      READING,
+      at([...R, "groups", 1], {
+        type: "diagram_label_completion",
+        instruction: "Label the diagram. Write NO MORE THAN TWO WORDS for each answer.",
+        wordLimit: 2,
+        image: "roof.png",
+        questions: [
+          { number: 4, prompt: "Label 4", answers: ["drainage layer"] },
+          { number: 5, prompt: "Label 5", answers: ["soil"] },
+        ],
+      }),
+    );
+    const check = checkTest(raw);
+    if (!check.ok) throw new Error(check.problems.join("; "));
+    expect(publishProblems(check.test, new Set())).toEqual(["these files are missing: roof.png"]);
+    expect(publishProblems(check.test, new Set(["roof.png"]))).toEqual([]);
   });
 
   it("is one schema: the parsed value is the file itself", () => {

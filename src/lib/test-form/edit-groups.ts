@@ -1,13 +1,13 @@
 import { changeGroups, type SectionMove } from "./edit-sections";
 import { changeAt, copyAt, moveAt, removeAt } from "./list";
-import { ownGap, romanAt, romanIndex } from "./numbers";
+import { LETTERS, letterAt, ownGap, romanAt, romanIndex } from "./numbers";
 import { newGroup, newQuestion } from "./shapes";
 import type { FormType, Work, WorkGroup } from "./work";
 
 /**
  * Changing question groups (stories 217, 218 and 224): add one of a Question Type, copy, move or
- * remove it, change its instruction, word limit or summary text, change its Question Type, and
- * add, change or remove its headings. Questions renumber themselves, as numbers follow the order.
+ * remove it, change its instruction, word limit, summary text or diagram, change its Question
+ * Type, and add, change or remove its headings or the items of its list (Matching Features). Questions renumber themselves, as numbers follow the order.
  */
 
 /** Where a group is: its passage or part, then its place there. */
@@ -38,7 +38,9 @@ export function changeGroup(
   return changeGroups(work, at.section, (groups) => changeAt(groups, at.group, change));
 }
 
-export type GroupFields = Partial<Pick<WorkGroup, "instruction" | "wordLimit" | "text">>;
+export type GroupFields = Partial<
+  Pick<WorkGroup, "instruction" | "wordLimit" | "text" | "image" | "optionsReusable">
+>;
 
 export function changeGroupFields(work: Work, at: GroupAt, fields: GroupFields): Work {
   return changeGroup(work, at, (group) => ({ ...group, ...fields }));
@@ -103,6 +105,51 @@ export function removeHeading(work: Work, at: GroupAt, index: number): Work {
       answers: question.answers.flatMap((answer) =>
         shiftedAnswer(answer, index, romanAt, romanIndex),
       ),
+    })),
+  }));
+}
+
+const letterIndex = (id: string): number => LETTERS.indexOf(id);
+
+/** Reasons by letter after an item is removed: its own dropped, later letters moved up one. */
+function shiftedReasons(
+  whyNot: Readonly<Record<string, string>>,
+  removed: number,
+): Record<string, string> {
+  const moved: Record<string, string> = {};
+  for (const [letter, reason] of Object.entries(whyNot)) {
+    const [now] = shiftedAnswer(letter, removed, letterAt, letterIndex);
+    if (now !== undefined) moved[now] = reason;
+  }
+  return moved;
+}
+
+/** Adds an item to a Matching Features group's list. */
+export function addGroupOption(work: Work, at: GroupAt): Work {
+  return changeGroup(work, at, (group) => ({ ...group, options: [...group.options, ""] }));
+}
+
+export function changeGroupOption(work: Work, at: GroupAt, index: number, text: string): Work {
+  return changeGroup(work, at, (group) => ({
+    ...group,
+    options: changeAt(group.options, index, () => text),
+  }));
+}
+
+/**
+ * Removes an item of a Matching Features list; answers and reasons naming a later letter follow
+ * it, as letters follow the order, and those naming the removed item are cleared.
+ */
+export function removeGroupOption(work: Work, at: GroupAt, index: number): Work {
+  return changeGroup(work, at, (group) => ({
+    ...group,
+    options: removeAt(group.options, index),
+    questions: group.questions.map((question) => ({
+      ...question,
+      answers: question.answers.flatMap((answer) =>
+        shiftedAnswer(answer, index, letterAt, letterIndex),
+      ),
+      whyNot: shiftedReasons(question.whyNot, index),
     })),
   }));
 }

@@ -207,3 +207,124 @@ describe("marking Matching Headings", () => {
     expect(markAnswers(HEADINGS, { 1: "iii" }).map((q) => q.right)).toEqual([true, false]);
   });
 });
+
+// Ticket 07: a Matching Information or Matching Features answer is the chosen letter, right only
+// when it is that statement's letter; a letter may be the answer to more than one statement.
+describe("marking Matching Information and Matching Features", () => {
+  const LETTERS = testFileSchema.parse({
+    format: 2,
+    module: "reading",
+    kind: "express",
+    title: "The bicycle",
+    minutes: 20,
+    reading: {
+      passages: [
+        {
+          title: "The bicycle",
+          paragraphs: [
+            { letter: "A", text: "At first the bicycle was a toy for the wealthy." },
+            { letter: "B", text: "Cyclists asked councils for smooth roads." },
+            { letter: "C", text: "Workers began to live further away." },
+          ],
+          groups: [
+            {
+              type: "matching_information",
+              instruction: "Which paragraph contains the following information?",
+              optionsReusable: true,
+              questions: [
+                { number: 1, prompt: "a request for roads", answers: ["B"], whyNot: { A: "No." } },
+                { number: 2, prompt: "a change in where people lived", answers: ["C"] },
+                { number: 3, prompt: "who could pay for one", answers: ["A"] },
+              ],
+            },
+            {
+              type: "matching_features",
+              instruction: "Match each statement with the correct person.",
+              optionsReusable: true,
+              options: [
+                { id: "A", text: "Ana Ruiz" },
+                { id: "B", text: "Ben Osei" },
+                { id: "C", text: "Chen Li" },
+              ],
+              questions: [
+                { number: 4, prompt: "Roads were improved.", answers: ["B"] },
+                { number: 5, prompt: "Cycling grew in towns.", answers: ["B"] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  it.each([
+    [1, "B", true],
+    [1, "A", false],
+    [1, "Paragraph B", false],
+    [2, "C", true],
+    [2, "B", false],
+    [4, "B", true],
+    [4, "C", false],
+    [4, "Ben Osei", false],
+    [5, "B", true],
+  ])("marks question %i given %j as right: %s", (number, answer, right) => {
+    expect(markAnswers(LETTERS, { [number]: answer }).find((q) => q.number === number)).toEqual({
+      number,
+      answer,
+      right,
+      reason: null,
+    });
+  });
+
+  it("marks a letter left empty as wrong", () => {
+    expect(markAnswers(LETTERS, { 1: "B", 4: "B" }).map((q) => q.right)).toEqual([
+      true,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+});
+
+// Ticket 08 (story 62): Short Answer is marked by the gap rules: case, spaces and a final full
+// stop do not matter, bracketed words are optional, and an answer over the limit is wrong with
+// its reason.
+describe("marking Short Answer", () => {
+  const SHORT = testFileSchema.parse({
+    format: 2,
+    module: "reading",
+    kind: "express",
+    title: "The bicycle",
+    minutes: 20,
+    reading: {
+      passages: [
+        {
+          title: "The bicycle",
+          paragraphs: [{ letter: "A", text: "Cyclists asked local councils for smooth roads." }],
+          groups: [
+            {
+              type: "short_answer",
+              instruction: "Answer the question. Write NO MORE THAN TWO WORDS.",
+              wordLimit: 2,
+              questions: [
+                { number: 1, prompt: "What did cyclists ask for?", answers: ["(smooth) roads"] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  it.each([
+    ["smooth roads", true, null],
+    ["Smooth  Roads.", true, null],
+    ["roads", true, null],
+    ["smooth paths", false, null],
+    ["", false, null],
+    ["very smooth roads", false, { kind: "word_limit", limit: 2 }],
+  ])("marks %j as right: %s", (answer, right, reason) => {
+    expect(markAnswers(SHORT, { 1: answer })[0]).toMatchObject({ right, reason });
+  });
+});

@@ -112,6 +112,9 @@ describe("a summary's gaps", () => {
               wordLimit: 2,
               text: " Start {#1} end ",
               headings: [],
+              options: [],
+              optionsReusable: null,
+              image: "",
               questions: [],
             },
           ],
@@ -151,7 +154,7 @@ describe("Tests the form cannot hold unchanged", () => {
 
   it("leaves out a Reading or Listening Test with a later Release's Question Type", () => {
     expect(
-      fromTestFile(withLaterType("reading-express-rooftop-gardens", "short_answer")),
+      fromTestFile(withLaterType("reading-express-rooftop-gardens", "table_completion")),
     ).toBeNull();
     expect(
       fromTestFile(withLaterType("listening-express-joining-the-library", "map_labelling")),

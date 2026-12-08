@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { getDatabase } from "@/lib/db";
 import { mayStartTests } from "@/modules/accounts";
-import { startFacts } from "@/modules/attempts";
+import { attemptDiagrams, startFacts } from "@/modules/attempts";
+import { fileStorage } from "@/modules/files";
 import {
   attemptResult,
   resultHistory,
@@ -85,14 +86,19 @@ async function ReadingPage({
   student,
   result,
 }: Readonly<{ student: Student; result: ReadingResult }>) {
-  const [shown, retake] = await Promise.all([
+  const [shown, retake, diagrams] = await Promise.all([
     readingShown(result, student.id),
     retakeOf(student, result),
+    attemptDiagrams(
+      getDatabase(),
+      { studentId: student.id, attemptId: result.attemptId, at: new Date() },
+      fileStorage(),
+    ),
   ]);
   return (
     <>
       <HelpSpot attemptId={result.attemptId} questions={result.questions.length} />
-      <ResultView shown={shown} retake={retake} />
+      <ResultView shown={{ ...shown, diagrams }} retake={retake} />
     </>
   );
 }

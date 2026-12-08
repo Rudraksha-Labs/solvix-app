@@ -276,6 +276,12 @@
   --form-max: 30rem;
   --line-hero: 13ch;
   --line-intro: 38ch;
+  /* DS-19 (decision 183): Solvix's own scrollbar, 12 px with a 3 px clear edge (2 px on hover) */
+  --scrollbar: 0.75rem;
+  --scrollbar-gap: 3px;
+  --scrollbar-gap-hover: 2px;
+  --scroll-thumb: color-mix(in srgb, var(--ink) 28%, transparent);
+  --scroll-thumb-hover: color-mix(in srgb, var(--brand) 75%, transparent);
   --page-pad-wide: 3.5rem;
   /* the page column's side padding (4): 16 px, and 28 px from 1080 px */
   --page-pad: 1rem;
@@ -354,6 +360,7 @@
   --set-narrow-w: 7rem;
   /* the Question Bank's format page: reading text at most 70 characters wide (13.2) */
   --bank-prose-w: 70ch;
+  --bank-format-w: 50rem; /* The Standard Test Format page's column (owner, 8 December 2026). */
   /* a running test's column of passage and questions (10.10 `.t-pane > .in`) */
   --test-max: 42.5rem;
   /* Writing in a running test (10.10 `.w-task`; ticket 27): the brief at most 640 px wide and,
@@ -424,6 +431,8 @@
   --toast-max: 35rem;
   --dialog-max: 32.5rem;
   --dialog-wide-max: 62rem;
+  /* the "Show all" pop-up's height on a computer (decision 186) */
+  --dialog-tall: 46rem;
   /* an admin table's email and a Consultancy's name, cut with "…" past these widths */
   /* the Student's dialogs (10.7): the Partner Code pop-up is 460 px wide */
   --dialog-student-max: 28.75rem;
@@ -629,17 +638,40 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  /* DS-19, story 47: pages and every pane scroll as usual, with no visible scrollbar. */
-  html,
-  body,
-  body * {
-    scrollbar-width: none;
+  /*
+   * DS-19 (decision 183): every page and pane that scrolls up and down shows Solvix's own slim,
+   * rounded scrollbar in the ink's colour (so it follows light and dark), turning violet and a
+   * little wider under the pointer. Sideways rows (filters, tabs) keep none. Firefox takes the
+   * standard properties; Chrome and Safari the WebKit parts, which allow the hover.
+   */
+  @supports not selector(::-webkit-scrollbar) {
+    html,
+    body * {
+      scrollbar-color: var(--scroll-thumb) transparent;
+      scrollbar-width: thin;
+    }
   }
 
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar,
-  body *::-webkit-scrollbar {
-    display: none;
+  ::-webkit-scrollbar {
+    width: var(--scrollbar);
+    height: var(--scrollbar);
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: var(--scrollbar-gap) solid transparent;
+    border-radius: var(--r-pill);
+    background: var(--scroll-thumb) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: var(--scrollbar-gap-hover);
+    background-color: var(--scroll-thumb-hover);
   }
 
   body {

@@ -15,10 +15,10 @@ import { testMedia, tests, testWorkMedia } from "./tables";
 import { workFiles } from "./work-rows";
 
 /**
- * Pictures and recordings uploaded from the entry form (stories 219, 221 and 222): a Writing task's
- * picture (PNG, JPG or WebP, at most 2 MB) or a Listening part's audio file (MP3 or M4A, at most
- * 50 MB), checked by content exactly as an import checks them, kept privately under a random name
- * and named as the form names it. A short-lived address lets the Admin see or play each.
+ * Pictures and recordings uploaded from the entry form (stories 219, 221 and 222; ticket 10): a
+ * Writing task's or a diagram's picture (PNG, JPG or WebP, at most 2 MB) or a Listening part's
+ * audio file (MP3 or M4A, at most 50 MB), checked by content exactly as an import checks them,
+ * kept privately under a random name and named as the form names it. A short-lived address lets the Admin see or play each.
  */
 
 export type WorkFileInput = {
@@ -35,10 +35,19 @@ export type WorkFileResult =
   | { readonly ok: false; readonly reason: "not_found" }
   | { readonly ok: false; readonly reason: "refused"; readonly problems: readonly string[] };
 
-/** The kind of file each Module's form takes: pictures for Writing, recordings for Listening. */
-const KIND_FOR: Readonly<Record<string, "image" | "audio">> = {
-  writing: "image",
-  listening: "audio",
+/**
+ * The kinds of file each Module's form takes: pictures for Writing tasks and for diagrams in
+ * Reading and Listening (ticket 10), recordings for Listening.
+ */
+const KINDS_FOR: Readonly<Record<string, readonly ("image" | "audio")[]>> = {
+  writing: ["image"],
+  reading: ["image"],
+  listening: ["audio", "image"],
+};
+
+const CHOOSE: Readonly<Record<"image" | "audio", string>> = {
+  image: "a PNG, JPG or WebP picture",
+  audio: "an MP3 or M4A recording",
 };
 
 async function moduleOf(db: Executor, testId: string): Promise<string | null> {
@@ -49,12 +58,10 @@ async function moduleOf(db: Executor, testId: string): Promise<string | null> {
 
 /** Why this name cannot be taken for this Test's form; null when it can. */
 function nameProblem(testModule: string, name: string): string | null {
-  const kind = KIND_FOR[testModule];
-  if (kind === undefined) return "This Test takes no pictures or recordings from the form.";
-  if (importKindOf(name) !== kind)
-    return kind === "image"
-      ? "Choose a PNG, JPG or WebP picture."
-      : "Choose an MP3 or M4A recording.";
+  const kinds = KINDS_FOR[testModule];
+  if (kinds === undefined) return "This Test takes no pictures or recordings from the form.";
+  const kind = kinds.find((item) => item === importKindOf(name));
+  if (kind === undefined) return `Choose ${kinds.map((item) => CHOOSE[item]).join(" or ")}.`;
   return mediaNameProblem(name, kind, "The file");
 }
 

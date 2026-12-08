@@ -5,7 +5,7 @@ import { ToastProvider } from "@/components/toast/toast";
 import { DecidedList } from "./decided-list";
 import { RequestDetail } from "./request-detail";
 import type { DecidedRow, OpenRequest, WaitingRow } from "./rows";
-import { WaitingList } from "./waiting-list";
+import { MoreWaiting, WaitingList } from "./waiting-list";
 
 // Ticket 38 (stories 203 to 207; prototype: Admin, Premium Requests): the waiting requests with
 // their kind, one open with the Student's details and the proof, approved with the Tier and the
@@ -85,7 +85,7 @@ describe("the waiting requests (story 203)", () => {
     expect(link).toHaveAttribute("aria-current", "true");
   });
 
-  describe("many waiting: six show, the rest behind See more (owner, 6 December 2026)", () => {
+  describe("many waiting: six show, the rest behind See more in the page head (owner, 6 and 8 December 2026)", () => {
     const many: WaitingRow[] = ["A", "B", "C", "D", "E", "F", "G", "H"].map((letter, index) => ({
       ...ROW,
       id: `${ID.slice(0, -1)}${String(index)}`,
@@ -93,14 +93,19 @@ describe("the waiting requests (story 203)", () => {
     }));
 
     it("shows the six oldest under Waiting; the others open in a pop-up from See more", () => {
-      render(<WaitingList rows={many} openId={null} />);
+      render(
+        <>
+          <MoreWaiting rows={many} openId={null} />
+          <WaitingList rows={many} openId={null} />
+        </>,
+      );
       const waiting = screen.getByRole("region", { name: "Waiting" });
       for (const name of ["Student A", "Student F"])
         expect(
           within(waiting).getByRole("link", { name: (seen) => seen.includes(name) }),
         ).toBeVisible();
       expect(screen.queryByRole("link", { name: /Student G/ })).toBeNull();
-      fireEvent.click(within(waiting).getByRole("button", { name: "See 2 more" }));
+      fireEvent.click(screen.getByRole("button", { name: "See 2 more" }));
       const popup = screen.getByRole("dialog", { name: "Other waiting requests" });
       for (const name of ["Student G", "Student H"])
         expect(
@@ -109,7 +114,12 @@ describe("the waiting requests (story 203)", () => {
     });
 
     it("closes the pop-up when one of its requests is chosen", () => {
-      render(<WaitingList rows={many} openId={null} />);
+      render(
+        <>
+          <MoreWaiting rows={many} openId={null} />
+          <WaitingList rows={many} openId={null} />
+        </>,
+      );
       fireEvent.click(screen.getByRole("button", { name: "See 2 more" }));
       const popup = screen.getByRole("dialog", { name: "Other waiting requests" });
       const card = within(popup).getByRole("link", { name: /Student G/ });
@@ -119,12 +129,22 @@ describe("the waiting requests (story 203)", () => {
     });
 
     it("offers no See more when six or fewer are waiting", () => {
-      render(<WaitingList rows={many.slice(0, 6)} openId={null} />);
+      render(
+        <>
+          <MoreWaiting rows={many.slice(0, 6)} openId={null} />
+          <WaitingList rows={many.slice(0, 6)} openId={null} />
+        </>,
+      );
       expect(screen.queryByRole("button", { name: /^See / })).toBeNull();
     });
 
     it("says one more in the singular", () => {
-      render(<WaitingList rows={many.slice(0, 7)} openId={null} />);
+      render(
+        <>
+          <MoreWaiting rows={many.slice(0, 7)} openId={null} />
+          <WaitingList rows={many.slice(0, 7)} openId={null} />
+        </>,
+      );
       expect(screen.getByRole("button", { name: "See 1 more" })).toBeInTheDocument();
     });
   });

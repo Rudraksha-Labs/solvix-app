@@ -39,13 +39,20 @@ function optionsOf(question: WorkQuestion): FormatValue {
   };
 }
 
+/** The Question Types whose questions say why a wrong choice is wrong, by the choice. */
+const REASONED: ReadonlySet<WorkGroup["type"]> = new Set([
+  "true_false_not_given",
+  "yes_no_not_given",
+  "matching_information",
+  "matching_features",
+]);
+
 /** The fields of a question of this type, beyond its number and answers. */
 function ownFields(type: WorkGroup["type"], question: WorkQuestion): FormatValue {
   if (type === "summary_completion") return {};
   const prompt = { prompt: question.prompt };
   if (type === "multiple_choice") return { ...prompt, ...optionsOf(question) };
-  if (type === "true_false_not_given" || type === "yes_no_not_given")
-    return { ...prompt, ...whyNotOf(question) };
+  if (REASONED.has(type)) return { ...prompt, ...whyNotOf(question) };
   return prompt;
 }
 
@@ -63,14 +70,35 @@ function questionOut(group: WorkGroup, question: WorkQuestion, number: number): 
   };
 }
 
-function groupExtras(group: WorkGroup, from: number): FormatValue {
-  const completion = group.type === "sentence_completion" || group.type === "summary_completion";
+/** The Question Types with a word limit (7.8, 7.9, 7.13, 7.15). */
+const LIMITED: ReadonlySet<WorkGroup["type"]> = new Set([
+  "sentence_completion",
+  "summary_completion",
+  "short_answer",
+  "diagram_label_completion",
+]);
+
+const listOf = (texts: readonly string[], id: (index: number) => string) =>
+  texts.map((text, index) => ({ id: id(index), text }));
+
+/** Matching: the list of Matching Features, and whether a letter may be used again. */
+function matchingExtras(group: WorkGroup): FormatValue {
+  const matching = group.type === "matching_information" || group.type === "matching_features";
   return {
-    ...(completion && group.wordLimit !== null ? { wordLimit: group.wordLimit } : {}),
-    ...(group.type === "summary_completion" ? { text: textWithNumbers(group.text, from) } : {}),
-    ...(group.type === "matching_headings"
-      ? { headings: group.headings.map((text, index) => ({ id: romanAt(index), text })) }
+    ...(matching && group.optionsReusable !== null
+      ? { optionsReusable: group.optionsReusable }
       : {}),
+    ...(group.type === "matching_features" ? { options: listOf(group.options, letterAt) } : {}),
+  };
+}
+
+function groupExtras(group: WorkGroup, from: number): FormatValue {
+  return {
+    ...(LIMITED.has(group.type) && group.wordLimit !== null ? { wordLimit: group.wordLimit } : {}),
+    ...(group.type === "summary_completion" ? { text: textWithNumbers(group.text, from) } : {}),
+    ...(group.type === "matching_headings" ? { headings: listOf(group.headings, romanAt) } : {}),
+    ...(group.type === "diagram_label_completion" ? { image: group.image } : {}),
+    ...matchingExtras(group),
   };
 }
 

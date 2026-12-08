@@ -2,7 +2,8 @@ import type { QuestionGroup } from "@/lib/test-format";
 
 import { answerWords, correctWords, promptWords, whyWrongWords } from "./words";
 
-// Ticket 23: a question of a Result in words, for each Release 1 Question Type.
+// Ticket 23: a question of a Result in words, for each Release 1 Question Type; ticket 07 adds
+// Matching Information and Matching Features.
 
 const HEADINGS: QuestionGroup = {
   type: "matching_headings",
@@ -49,6 +50,37 @@ const WORD_LIST: QuestionGroup = {
   questions: [{ number: 8, answers: ["A"] }],
 };
 
+const INFORMATION: QuestionGroup = {
+  type: "matching_information",
+  instruction: "Which paragraph contains the following information?",
+  questions: [
+    {
+      number: 9,
+      prompt: "a request for smoother roads",
+      answers: ["B"],
+      whyNot: { A: "Paragraph A is about who first owned bicycles." },
+    },
+  ],
+};
+
+const FEATURES: QuestionGroup = {
+  type: "matching_features",
+  instruction: "Match each statement with the correct person.",
+  options: [
+    { id: "A", text: "Ana Ruiz" },
+    { id: "B", text: "Ben Osei" },
+    { id: "C", text: "Chen Li" },
+  ],
+  questions: [
+    {
+      number: 10,
+      prompt: "Roads were improved.",
+      answers: ["C"],
+      whyNot: { B: "Osei wrote about trams, not roads." },
+    },
+  ],
+};
+
 const question = (group: QuestionGroup) => {
   const [first] = group.questions;
   if (first === undefined) throw new Error("no question");
@@ -62,9 +94,18 @@ describe("a Result's question in words", () => {
     [YES_NO, "Cycling is safe.", "No"],
     [TABLE, "Gap 7 in the notes", "wool"],
     [WORD_LIST, "Gap 8 in the summary", "A. wool"],
+    [INFORMATION, "a request for smoother roads", "Paragraph B"],
+    [FEATURES, "Roads were improved.", "C. Chen Li"],
   ])("says the prompt and the correct answer %#", (group, prompt, correct) => {
     expect(promptWords(group, question(group))).toBe(prompt);
     expect(correctWords(group, question(group))).toBe(correct);
+  });
+
+  it("says each accepted answer once, however its apostrophe is typed", () => {
+    const [first] = SUMMARY.questions;
+    if (first === undefined) throw new Error("no question");
+    const both = { ...first, answers: ["Broca's area", "Broca’s area", "Broca's", "Broca’s"] };
+    expect(correctWords(SUMMARY, both)).toBe("Broca's area or Broca's");
   });
 
   it("says a chosen heading with its text, and a choice not on the list as given", () => {
@@ -82,5 +123,27 @@ describe("a Result's question in words", () => {
     expect(whyWrongWords(YES_NO, question(YES_NO), "NOT GIVEN")).toBeNull();
     expect(whyWrongWords(SUMMARY, question(SUMMARY), "bus")).toBeNull();
     expect(whyWrongWords(WORD_LIST, question(WORD_LIST), "B")).toBe("Fish came later.");
+  });
+
+  it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
+    "gives no reason for a typed answer %j that names a built-in (security review)",
+    (given) => {
+      expect(whyWrongWords(INFORMATION, question(INFORMATION), given)).toBeNull();
+      expect(whyWrongWords(YES_NO, question(YES_NO), given)).toBeNull();
+      expect(whyWrongWords(HEADINGS, question(HEADINGS), given)).toBeNull();
+    },
+  );
+
+  it("says a chosen letter with its text, and its reason when wrong (ticket 07)", () => {
+    expect(answerWords(INFORMATION, question(INFORMATION), "A")).toBe("Paragraph A");
+    expect(answerWords(FEATURES, question(FEATURES), "B")).toBe("B. Ben Osei");
+    expect(whyWrongWords(INFORMATION, question(INFORMATION), "A")).toBe(
+      "Paragraph A is about who first owned bicycles.",
+    );
+    expect(whyWrongWords(INFORMATION, question(INFORMATION), "D")).toBeNull();
+    expect(whyWrongWords(FEATURES, question(FEATURES), "B")).toBe(
+      "Osei wrote about trams, not roads.",
+    );
+    expect(whyWrongWords(FEATURES, question(FEATURES), "A")).toBeNull();
   });
 });

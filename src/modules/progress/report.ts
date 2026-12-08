@@ -5,7 +5,12 @@ import { nepalDate } from "@/lib/time";
 import { studentGoal } from "@/modules/accounts";
 import { takeableModule } from "@/modules/attempts";
 import { mockOffers, studentTier, tierOutlook } from "@/modules/entitlements";
-import { publishedTests, type ListedTest } from "@/modules/question-bank";
+import {
+  detailsFor,
+  publishedIndex,
+  type IndexedTest,
+  type ListedTest,
+} from "@/modules/question-bank";
 import { nextTest } from "@/modules/results";
 
 import {
@@ -94,7 +99,7 @@ type Reads = {
   readonly bands: boolean;
   readonly bandComesWith: string | null;
   readonly tierName: string;
-  readonly tests: readonly ListedTest[];
+  readonly tests: readonly IndexedTest[];
   readonly kind: TestKind;
 };
 
@@ -103,7 +108,7 @@ async function reads(db: Executor, studentId: string, at: Date): Promise<Reads> 
     progressItems(db, studentId, at),
     studentGoal(db, studentId),
     tierOutlook(db, studentId, at),
-    publishedTests(db),
+    publishedIndex(db),
     mockOffers(db, studentId, at),
     studentTier(db, studentId, at),
   ]);
@@ -116,7 +121,7 @@ async function reads(db: Executor, studentId: string, at: Date): Promise<Reads> 
 }
 
 /** A Test of this Module and kind to take next: one not taken yet first. */
-function testFor(read: Reads, module: string): ListedTest | null {
+function testFor(read: Reads, module: string): IndexedTest | null {
   const own = read.tests.filter((test) => test.module === module && test.kind === read.kind);
   return nextTest(own, new Set(read.items.map((item) => item.testId)));
 }
@@ -147,7 +152,9 @@ function bandFigures(
   };
 }
 
-function nextOf(read: Reads, figures: BandFigures, filter: ProgressFilter): ProgressReport["next"] {
+type ChosenNext = readonly { readonly step: NextStep; readonly test: IndexedTest | null }[];
+
+function nextOf(read: Reads, figures: BandFigures, filter: ProgressFilter): ChosenNext {
   const modules = STANDING_MODULES.filter(
     (module) => filter.module === null || module === filter.module,
   );
@@ -155,8 +162,21 @@ function nextOf(read: Reads, figures: BandFigures, filter: ProgressFilter): Prog
   return steps.map((step) => ({ step, test: testFor(read, step.module) }));
 }
 
-function firstMockOf(read: Reads): ListedTest | null {
+function firstMockOf(read: Reads): IndexedTest | null {
   return read.tests.find((test) => test.kind === "express" && takeableModule(test.module)) ?? null;
+}
+
+/** The next steps' Tests and the first mock with their details, read for just those. */
+async function withDetails(
+  db: Executor,
+  next: ChosenNext,
+  first: IndexedTest | null,
+): Promise<Pick<ProgressReport, "next" | "firstMock">> {
+  const details = await detailsFor(db, [...next.map((item) => item.test), first]);
+  return {
+    next: next.map((item, index) => ({ step: item.step, test: details[index] ?? null })),
+    firstMock: details[next.length] ?? null,
+  };
 }
 
 export async function progressReport(
@@ -173,7 +193,6 @@ export async function progressReport(
     weeks: weekCounts(shown, periodStart(filter, at), at),
     totals: read.bands ? totalsOf(read.items) : { ...totalsOf(read.items), best: null },
     scores: scorePoints(shown.filter((item) => item.kind === "express")),
-    next: nextOf(read, figures, filter),
-    firstMock: firstMockOf(read),
+    ...(await withDetails(db, nextOf(read, figures, filter), firstMockOf(read))),
   };
 }

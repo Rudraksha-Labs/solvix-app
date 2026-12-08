@@ -10,6 +10,7 @@ import {
   takeFromStartPage,
 } from "./support/express";
 import { givePremium, movePremiumPastItsEnd, runPremiumEndings } from "./support/premium";
+import { readingCard } from "./support/tests-page";
 
 // Ticket 45 (stories 260 to 267; every journey in the PRD): the Release 1 journeys that the
 // tickets before it proved only in parts, run here end to end at 1440 and 390 px. The others
@@ -40,7 +41,7 @@ test("a Student finds a Reading Express Mock by its Module, takes it, retakes it
     .getByRole("link", { name: "Reading" })
     .click();
   await expect(page).toHaveURL(/\/tests\?module=reading$/);
-  await page.getByRole("link", { name: title }).click();
+  await (await readingCard(page, "Express Mocks", title)).click();
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
 
   await takeFromStartPage(page, /^Start the 5-minute timer$/, 1);
@@ -49,7 +50,7 @@ test("a Student finds a Reading Express Mock by its Module, takes it, retakes it
   await expect(main.getByText("The river lane").first()).toBeVisible();
 
   await page.goto("/tests?module=reading");
-  await page.getByRole("link", { name: title }).click();
+  await (await readingCard(page, "Express Mocks", title)).click();
   await takeFromStartPage(page, /^Take it again/, 3);
   await expect(main.getByRole("region", { name: "Compared with last time" })).toContainText(
     "You improved: 1 of 3 last time",
@@ -86,8 +87,7 @@ test("an Admin imports a Test folder, previews it as a Student, publishes it, an
 
   await confirmedStudent(page, request);
   await page.goto("/tests?module=reading");
-  const card = page.getByRole("link", { name: title });
-  await expect(card).toContainText("New");
+  await expect(await readingCard(page, "Express Mocks", title)).toContainText("New");
   await page.goto("/results");
   await expect(page.getByRole("main").getByText(title)).toHaveCount(0);
 });

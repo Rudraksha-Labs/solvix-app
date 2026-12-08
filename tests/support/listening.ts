@@ -145,6 +145,9 @@ function partOf(recording: SheetRecording, number: number): SheetPart {
         text: null,
         headings: null,
         wordList: null,
+        letters: null,
+        lettersReusable: false,
+        image: null,
         questions: [
           {
             number,

@@ -1,14 +1,12 @@
 import {
   bankHead,
   bankHref,
-  countLine,
   KIND_WORDS,
   MODULE_WORDS,
   placeAndRest,
   reportHead,
   STATE_WORDS,
   whyHead,
-  whyLine,
 } from "./words";
 
 // Ticket 17: the Question Bank's and the import's words.
@@ -20,11 +18,10 @@ describe("the Question Bank's words", () => {
     expect(KIND_WORDS).toEqual({ express: "Express Mock", module: "Module Mock" });
   });
 
-  it("counts the published Tests and what is shown", () => {
+  it("counts the published Tests", () => {
     expect(bankHead(0)).toBe("No Tests published yet");
     expect(bankHead(1)).toBe("1 Test published");
     expect(bankHead(12)).toBe("12 Tests published");
-    expect(countLine(3, 10)).toBe("3 of 10 shown");
   });
 
   it("keeps the other filters in the address when one changes, and drops one set to all", () => {
@@ -37,11 +34,9 @@ describe("the Question Bank's words", () => {
     );
   });
 
-  it("says why a Test cannot be published, at most four reasons then how many more", () => {
+  it("heads why a Test cannot be published", () => {
     expect(whyHead("draft")).toBe("Cannot be published yet:");
     expect(whyHead("hidden")).toBe("Hidden, and cannot be published again yet:");
-    expect(whyLine(["a", "b"])).toBe("a; b.");
-    expect(whyLine(["a", "b", "c", "d", "e", "f"])).toBe("a; b; c; d; and 2 more.");
   });
 
   it("splits a problem into its place and the rest, for a bold place", () => {

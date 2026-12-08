@@ -13,7 +13,18 @@ describe("contentSecurityPolicy", () => {
 
   it("allows scripts and styles only with this response's nonce", () => {
     expect(production.get("script-src")).toBe("script-src 'self' 'nonce-abc' 'strict-dynamic'");
-    expect(production.get("style-src")).toBe("style-src 'self' 'nonce-abc'");
+    expect(production.get("style-src")).toBe(
+      "style-src 'self' 'nonce-abc' 'unsafe-hashes' 'sha256-aqNNdDLnnrDOnTNdkJpYlAxKVJtLt9CtFLklmInuUAE='",
+    );
+  });
+
+  it("allows, of inline style attributes, only React's display:none for a part streamed in an SVG", async () => {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("display:none"));
+    const hash = Buffer.from(digest).toString("base64");
+    const style = production.get("style-src") ?? "";
+    expect(style).toContain(`'sha256-${hash}'`);
+    expect(style).not.toContain("'unsafe-inline'");
+    expect(style.match(/'sha256-/g)).toHaveLength(1);
   });
 
   it("is never framed and loads nothing from outside but the file store and YouTube's player", () => {

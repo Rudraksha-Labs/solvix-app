@@ -1,0 +1,58 @@
+/* 10.10 `.figbox` (as Writing's picture): the diagram centred, only the picture outlined, a small "Open larger" in
+   its corner (enlarge-picture). A diagram that did not load says so in words in
+   --ink-2, with "Try again"; never red (DS-10). Nothing moves (11.4). */
+.figure {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0;
+}
+
+/* Only the picture is outlined, never empty space beside it (owner, 8 December 2026). */
+.figure img {
+  border: var(--border) solid var(--line);
+  background: var(--surface);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool:active {
+  transform: translateY(var(--d-1));
+  box-shadow: 0 var(--d-1) 0 var(--edge);
+}
+
+.tool:focus-visible {
+  outline: var(--border-thick) solid var(--brand-ink);
+  outline-offset: var(--d-1);
+}
+
+.tool svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.failed p {
+  margin: 0;
+}

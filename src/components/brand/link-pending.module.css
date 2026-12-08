@@ -1,0 +1,5 @@
+/* The section below a page's tabs: the loader is drawn inside it while a tab switches. */
+.section {
+  position: relative;
+  min-height: 12rem;
+}

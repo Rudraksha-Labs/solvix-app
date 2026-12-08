@@ -18,6 +18,10 @@ export const FORM_TYPES = [
   "matching_headings",
   "sentence_completion",
   "summary_completion",
+  "matching_information",
+  "matching_features",
+  "short_answer",
+  "diagram_label_completion",
 ] as const;
 export type FormType = (typeof FORM_TYPES)[number];
 
@@ -32,12 +36,17 @@ export const WORK_LIMITS = {
   questions: 40,
   options: 6,
   headings: 16,
+  /** The list a Matching Features group matches against (people, places, dates). */
+  list: 16,
   answers: 12,
   name: 100,
 } as const;
 
-/** The fixed choices of True / False / Not Given and Yes / No / Not Given. */
-const FIXED_CHOICES = ["TRUE", "FALSE", "YES", "NO", "NOT GIVEN"] as const;
+/**
+ * A wrong choice a reason is written for: TRUE, FALSE, YES, NO or NOT GIVEN, or the letter of a
+ * paragraph (Matching Information) or of an item of the list (Matching Features).
+ */
+const WRONG_CHOICE = /^(?:TRUE|FALSE|YES|NO|NOT GIVEN|[A-Z])$/;
 
 const longText = z.string().max(WORK_LIMITS.long);
 const shortText = z.string().max(WORK_LIMITS.short);
@@ -51,8 +60,8 @@ const questionSchema = z.strictObject({
   answers: z.array(z.string().max(WORK_LIMITS.short)).max(WORK_LIMITS.answers),
   explanation: shortText,
   source: z.string().max(20),
-  /** For True / False / Not Given and Yes / No / Not Given: why each wrong choice is wrong. */
-  whyNot: z.partialRecord(z.enum(FIXED_CHOICES), shortText),
+  /** Why each wrong choice is wrong, by the choice: TRUE, NOT GIVEN, or a letter. */
+  whyNot: z.record(z.string().regex(WRONG_CHOICE), shortText),
 });
 
 const groupSchema = z.strictObject({
@@ -61,6 +70,12 @@ const groupSchema = z.strictObject({
   wordLimit: z.number().int().min(1).max(5).nullable(),
   text: longText,
   headings: z.array(shortText).max(WORK_LIMITS.headings),
+  /** Matching Features: the list to match against, lettered A, B, C by its order. */
+  options: z.array(shortText).max(WORK_LIMITS.list).default([]),
+  /** Matching Information and Matching Features: whether a letter may be used more than once. */
+  optionsReusable: z.boolean().nullable().default(null),
+  /** Diagram Label Completion: the diagram's file name in the Test. */
+  image: z.string().max(WORK_LIMITS.name).default(""),
   questions: z.array(questionSchema).max(WORK_LIMITS.questions),
 });
 

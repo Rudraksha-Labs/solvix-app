@@ -5,6 +5,7 @@ import type { TestFile } from "@/lib/test-format";
 import type { PictureAddress } from "@/modules/question-bank";
 
 import styles from "./content.module.css";
+import { FilePicture } from "./file-picture";
 import {
   readableTest,
   type ReadableChoice,
@@ -96,12 +97,22 @@ function Question({ question }: Readonly<{ question: ReadableQuestion }>): React
   );
 }
 
-function Group({ group }: Readonly<{ group: ReadableGroup }>): ReactNode {
+/** The pictures' short-lived addresses by file name. */
+type Urls = ReadonlyMap<string, string>;
+
+function Group({ group, urls }: Readonly<{ group: ReadableGroup; urls: Urls }>): ReactNode {
   return (
     <section className={styles["group"]}>
       <h4>{group.heading}</h4>
       <p className={styles["instruction"]}>{group.instruction}</p>
-      {group.image === null ? null : <p className={styles["file"]}>Picture: {group.image}</p>}
+      {group.image === null ? null : (
+        <FilePicture
+          name={group.image}
+          url={urls.get(group.image)}
+          alt={`${group.heading}: ${group.image}`}
+          caption="Preview: what Students see above the questions."
+        />
+      )}
       {group.lines.map((line, index) => (
         <p key={`${String(index)}-${line}`} className={styles["line"]}>
           {line}
@@ -117,14 +128,21 @@ function Group({ group }: Readonly<{ group: ReadableGroup }>): ReactNode {
   );
 }
 
-function Section({ section }: Readonly<{ section: ReadableSection }>): ReactNode {
+function Section({ section, urls }: Readonly<{ section: ReadableSection; urls: Urls }>): ReactNode {
   return (
     <section className={styles["section"]}>
       <h3>{section.heading}</h3>
       {section.recording === null ? null : (
         <p className={styles["file"]}>Recording: {section.recording}</p>
       )}
-      {section.image === null ? null : <p className={styles["file"]}>Picture: {section.image}</p>}
+      {section.image === null ? null : (
+        <FilePicture
+          name={section.image}
+          url={urls.get(section.image)}
+          alt={`${section.heading}: ${section.image}`}
+          caption="Preview: what Students see with this part."
+        />
+      )}
       {section.paragraphs.map((paragraph, index) => (
         <p key={`${String(index)}-${paragraph.letter ?? ""}`} className={styles["paragraph"]}>
           {paragraph.letter === null ? null : (
@@ -145,17 +163,18 @@ function Section({ section }: Readonly<{ section: ReadableSection }>): ReactNode
         </div>
       )}
       {section.groups.map((group) => (
-        <Group key={group.heading} group={group} />
+        <Group urls={urls} key={group.heading} group={group} />
       ))}
     </section>
   );
 }
 
-/** A Writing Test's tasks come with their pictures' short-lived addresses (ticket 28). */
+/** A Test's pictures come with their short-lived addresses (tickets 28 and 09). */
 export function TestContent({
   test,
   pictures = [],
 }: Readonly<{ test: TestFile; pictures?: readonly PictureAddress[] }>): ReactNode {
+  const urls = new Map(pictures.map((picture) => [picture.name, picture.url]));
   return (
     <section className={styles["content"]} aria-labelledby="ts-content">
       <h2 id="ts-content">Content</h2>
@@ -167,7 +186,9 @@ export function TestContent({
       {test.module === "writing" ? (
         <WritingContent test={test} pictures={pictures} />
       ) : (
-        readableTest(test).map((section) => <Section key={section.heading} section={section} />)
+        readableTest(test).map((section) => (
+          <Section key={section.heading} section={section} urls={urls} />
+        ))
       )}
     </section>
   );

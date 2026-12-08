@@ -64,11 +64,7 @@ export default async function StudentsPage({ searchParams }: Props): Promise<Rea
   const shown = { ...query, page: list.page };
   return (
     <div className={styles["page"]}>
-      <AdminPageHead
-        title="Students"
-        line={`${String(list.everyone)} Student${list.everyone === 1 ? "" : "s"}.`}
-        action={<DownloadStudentsCsv query={query} />}
-      />
+      <AdminPageHead title="Students" action={<DownloadStudentsCsv query={query} />} />
       <StudentsFilters
         query={query}
         tierNames={list.tierNames}

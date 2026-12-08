@@ -1,11 +1,11 @@
-import { CircleCheck, ImageOff, Lock, TriangleAlert } from "lucide-react";
+import { CircleCheck, Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { BrowserImage } from "@/components/ui/browser-image";
 import type { TestFile } from "@/lib/test-format";
 import type { PictureAddress } from "@/modules/question-bank";
 
 import styles from "./content.module.css";
+import { FilePicture } from "./file-picture";
 import { writingTasks, type ReadableTask } from "./writing-tasks";
 
 /**
@@ -15,33 +15,18 @@ import { writingTasks, type ReadableTask } from "./writing-tasks";
  * count and the note that Students see it only after the test. Every text is shown as typed.
  */
 
-/** A picture's natural size is not known; these keep its shape while it loads. */
-const PICTURE_SIZE = { width: 720, height: 480 } as const;
-
 function Picture({
   task,
   url,
 }: Readonly<{ task: ReadableTask; url: string | undefined }>): ReactNode {
   if (task.image === null) return null;
-  if (url === undefined)
-    return (
-      <p className={styles["file"]} data-missing="true">
-        <ImageOff aria-hidden="true" strokeWidth={2.2} />
-        <span>{task.image} is not added yet: add it under Pictures and recordings.</span>
-      </p>
-    );
   return (
-    <figure className={styles["figure"]}>
-      <BrowserImage
-        src={url}
-        alt={`The picture for ${task.heading}: ${task.image}`}
-        unoptimized
-        {...PICTURE_SIZE}
-      />
-      <figcaption className={styles["file"]}>
-        Preview: what Students see beside the task.
-      </figcaption>
-    </figure>
+    <FilePicture
+      name={task.image}
+      url={url}
+      alt={`The picture for ${task.heading}: ${task.image}`}
+      caption="Preview: what Students see beside the task."
+    />
   );
 }
 

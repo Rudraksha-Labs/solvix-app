@@ -15,7 +15,12 @@ import {
   type TierOutlook,
 } from "@/modules/entitlements";
 import { moduleStanding, type Standing } from "@/modules/progress";
-import { publishedTests, type ListedTest } from "@/modules/question-bank";
+import {
+  detailsFor,
+  publishedIndex,
+  type IndexedTest,
+  type ListedTest,
+} from "@/modules/question-bank";
 
 import type { AllowanceShown } from "../_components/allowance-panel";
 import { homeTrial, type HomeTrial } from "../_trial/home-trial";
@@ -61,7 +66,7 @@ async function allowanceFor(studentId: string, at: Date): Promise<AllowanceShown
 }
 
 type BoardReads = {
-  readonly tests: readonly ListedTest[];
+  readonly tests: readonly IndexedTest[];
   readonly standing: Standing;
   readonly offers: MockOffers;
   readonly outlook: TierOutlook;
@@ -72,7 +77,7 @@ type BoardReads = {
 async function boardReads(studentId: string, at: Date): Promise<BoardReads> {
   const db = getDatabase();
   const read = await Promise.all([
-    publishedTests(db),
+    publishedIndex(db),
     moduleStanding(db, studentId, at),
     mockOffers(db, studentId, at),
     tierOutlook(db, studentId, at),
@@ -81,8 +86,14 @@ async function boardReads(studentId: string, at: Date): Promise<BoardReads> {
   return { tests: read[0], standing: read[1], offers: read[2], outlook: read[3], tier: read[4] };
 }
 
+/** The board with its pick and first mock chosen from the index, before their details. */
+type ChosenBoard = Omit<HomeBoard, "pick" | "firstMock"> & {
+  readonly pick: PickView<IndexedTest> | null;
+  readonly firstMock: { readonly test: IndexedTest | null } | null;
+};
+
 /** The board's pieces from the Tests, the Student's standing, the offers and the Tiers. */
-function boardFrom({ tests, standing, offers, outlook, tier }: BoardReads): HomeBoard {
+function boardFrom({ tests, standing, offers, outlook, tier }: BoardReads): ChosenBoard {
   const empty = standing.modules.length === 0;
   const input = { tests, ...standing, offers: offers.kinds, takeable: takeableModule };
   return {
@@ -91,6 +102,17 @@ function boardFrom({ tests, standing, offers, outlook, tier }: BoardReads): Home
     tiles: tilesOf(standing.modules, outlook),
     adds: addsOf(outlook, tier),
     tier,
+  };
+}
+
+/** The chosen pick's and first mock's details (length and size), read for just those two. */
+async function withDetails(board: ChosenBoard): Promise<HomeBoard> {
+  const chosen = [board.pick?.test ?? null, board.firstMock?.test ?? null];
+  const [pick, first] = await detailsFor(getDatabase(), chosen);
+  return {
+    ...board,
+    pick: board.pick === null || !pick ? null : { ...board.pick, test: pick },
+    firstMock: board.firstMock === null ? null : { test: first ?? null },
   };
 }
 
@@ -110,7 +132,7 @@ export async function homeData(
   at: Date,
 ): Promise<HomeData> {
   const [board, allowance, trial, running, goal] = await Promise.all([
-    boardReads(student.id, at).then(boardFrom),
+    boardReads(student.id, at).then(boardFrom).then(withDetails),
     allowanceFor(student.id, at),
     homeTrial(student.id, at),
     attemptInProgress(getDatabase(), student.id, at),

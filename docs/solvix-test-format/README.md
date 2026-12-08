@@ -181,7 +181,7 @@ Questions come in groups, as in the real exam: a few questions of one Question T
 | `answers` | Every accepted answer, as a list. See each type, and section 10. |
 | `explanation` | Optional. Why the correct answer is right, in a sentence or two. Shown to Max Students as "Why this is right". |
 | `source` | Optional (needed for Matching Headings). Reading: the paragraph letter, `"C"`. Listening: the time in the recording, `"1:42"`. |
-| `whyNot` | Optional, can be left out for now. Why a wrong choice is wrong: on a True / False / Not Given or Yes / No / Not Given question, or on each wrong option of a choice question. Shown to Max where written. |
+| `whyNot` | Optional, can be left out for now. Why a wrong choice is wrong: on a True / False / Not Given or Yes / No / Not Given question, or a Matching Information or Matching Features question (a map from each wrong letter to its reason), or on each wrong option of a choice question. Never for the correct answer. Shown to Max where written. |
 
 **Every Question Type at a glance:**
 
@@ -193,14 +193,14 @@ Questions come in groups, as in the real exam: a few questions of one Question T
 | `matching_headings` | Yes | | Picks a heading for each paragraph | Release 1 |
 | `sentence_completion` | Yes | Yes | Types words into a gap in a sentence | Release 1 |
 | `summary_completion` | Yes | Yes | Types into numbered gaps in a summary, notes or a form | Release 1 |
-| `matching_information` | Yes | | Picks which paragraph contains a piece of information | Release 3 |
-| `matching_features` | Yes | Yes | Matches statements to a list (people, places, dates) | Release 3 |
+| `matching_information` | Yes | | Picks which paragraph contains a piece of information | Release 1 |
+| `matching_features` | Yes | Yes | Matches statements to a list (people, places, dates) | Release 1 |
 | `matching_sentence_endings` | Yes | | Picks the ending for each sentence beginning | Release 3 |
 | `table_completion` | Yes | Yes | Types into gaps in a table | Release 3 |
 | `flow_chart_completion` | Yes | Yes | Types into gaps in the steps of a process | Release 3 |
-| `diagram_label_completion` | Yes | Yes | Types the labels of a diagram | Release 3 |
+| `diagram_label_completion` | Yes | Yes | Types the labels of a diagram | Release 1 |
 | `map_labelling` | | Yes | Picks the letter on a map or plan for each place | Release 3 |
-| `short_answer` | Yes | Yes | Types a short answer to a question | Release 3 |
+| `short_answer` | Yes | Yes | Types a short answer to a question | Release 1 |
 
 Prepare all of them now: a Test that uses a later Question Type is accepted and kept as a Draft until Solvix can show that type.
 
@@ -258,10 +258,12 @@ Prepare all of them now: a Test that uses a later Question Type is accepted and 
 ```json
 { "type": "matching_information", "optionsReusable": true,
   "instruction": "Which paragraph contains the following information? Write the correct letter, A to E. You may use any letter more than once.",
-  "questions": [ { "number": 23, "prompt": "a reason why sleeping cars were withdrawn", "answers": ["A"], "source": "A" } ] }
+  "questions": [ { "number": 23, "prompt": "a reason why sleeping cars were withdrawn", "answers": ["A"], "source": "A",
+                   "whyNot": { "C": "Optional: paragraph C describes the new cars, not why the old ones went." } } ] }
 ```
 
 - The choices are the passage's paragraph letters, so there is no list. `answers`: one letter. `optionsReusable`: `true` when a letter may be used more than once.
+- `whyNot` (optional): for a tempting wrong letter, why it is wrong. Only letters of the passage's paragraphs, never the answer.
 
 ### 7.6 `matching_features`
 
@@ -269,10 +271,12 @@ Prepare all of them now: a Test that uses a later Question Type is accepted and 
 { "type": "matching_features", "optionsReusable": true,
   "instruction": "Match each statement with the correct researcher, A, B or C. You may use any letter more than once.",
   "options": [ { "id": "A", "text": "Dr Anna Weber" }, { "id": "B", "text": "Professor Ravi Menon" }, { "id": "C", "text": "Dr Lucy Hart" } ],
-  "questions": [ { "number": 24, "prompt": "Rhythm helps memory more than melody does.", "answers": ["B"] } ] }
+  "questions": [ { "number": 24, "prompt": "Rhythm helps memory more than melody does.", "answers": ["B"],
+                   "whyNot": { "A": "Optional: Dr Weber studied melody, not rhythm." } } ] }
 ```
 
 - `options`: the list to match against (people, places, dates, theories). `answers`: one option id. Listening uses it too ("What does the speaker say about each place?").
+- `whyNot` (optional): for a tempting wrong option, why it is wrong. Only ids in `options`, never the answer.
 
 ### 7.7 `matching_sentence_endings`
 
@@ -455,9 +459,9 @@ and every file it names is in the folder, and every Question Type it uses is one
 
 | Release | Adds |
 | --- | --- |
-| 1 | Reading, Listening and Writing; Question Types `multiple_choice` (one answer), `true_false_not_given`, `yes_no_not_given`, `matching_headings`, `sentence_completion`, `summary_completion` |
+| 1 | Reading, Listening and Writing; Question Types `multiple_choice` (one answer), `true_false_not_given`, `yes_no_not_given`, `matching_headings`, `sentence_completion`, `summary_completion`; and, brought forward on 8 December 2026, `matching_information`, `matching_features`, `short_answer` and `diagram_label_completion` |
 | 2 | Speaking |
-| 3 | The Full Mock, and the rest: `multiple_choice` with `choose`, `matching_information`, `matching_features`, `matching_sentence_endings`, `table_completion`, `flow_chart_completion`, `diagram_label_completion`, `map_labelling`, `short_answer`, and word lists |
+| 3 | The Full Mock, and the rest: `multiple_choice` with `choose`, `matching_sentence_endings`, `table_completion`, `flow_chart_completion`, `map_labelling`, and word lists |
 
 Everything can be prepared and uploaded now; a Test waits as a Draft until its Release.
 
@@ -472,5 +476,6 @@ Everything can be prepared and uploaded now; a Test waits as a Draft until its R
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 2 | 8 December 2026 | `matching_information`, `matching_features`, `short_answer` and `diagram_label_completion` move to Release 1 and may give `whyNot` for a wrong letter. Files written before are still read. |
 | 2 | 2 December 2026 | No `transcript` for Listening (none is provided). Every Academic IELTS Question Type (eight more, `choose`, word lists), Speaking, the safety rules for uploads, hand-over folders and zips, `whyNot`, AI instructions. Version 1 files are still read. |
 | 1 | 2 December 2026 | Reading, Listening and Writing, Express and Module, six Question Types. |

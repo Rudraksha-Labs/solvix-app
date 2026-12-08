@@ -24,7 +24,6 @@
   color: var(--ink);
   box-shadow: var(--shadow-dialog);
   transform: translate(-50%, -50%);
-  scrollbar-width: none;
   animation: dialog-in var(--dur-quick) var(--ease);
 }
 
@@ -40,10 +39,6 @@
   width: min(var(--dialog-wide-max), calc(100vw - var(--sp-6)));
 }
 
-.dialog::-webkit-scrollbar {
-  display: none;
-}
-
 @media (max-width: 699px) {
   .dialog[data-sheet="true"] {
     top: auto;
@@ -56,6 +51,10 @@
     border-radius: var(--r-lg) var(--r-lg) 0 0;
     box-shadow: var(--shadow-sheet);
     transform: none;
+  }
+
+  .dialog[data-sheet="true"][data-tall="true"] {
+    height: 88dvh;
   }
 }
 
@@ -112,6 +111,19 @@
   margin: 0;
 }
 
+/* A long list (decision 186): the dialog keeps its height; only the body scrolls. */
+.dialog[data-tall="true"] {
+  height: min(var(--dialog-tall), calc(100dvh - var(--sp-6)));
+  overflow: hidden;
+}
+
+.dialog[data-tall="true"] .body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .foot {
   display: flex;
   justify-content: flex-end;
@@ -139,6 +151,30 @@
 
   .dialog[data-look="student"] .foot > :last-child {
     order: -1;
+  }
+}
+
+/* A picture enlarged (owner, 8 December 2026): the dialog fills the screen but a margin, and the
+   whole screen on a phone; only the picture's stage scrolls. */
+.dialog[data-picture="true"] {
+  width: calc(100vw - var(--sp-6));
+  height: calc(100dvh - var(--sp-6));
+  overflow: hidden;
+}
+
+.dialog[data-picture="true"] .body {
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 699px) {
+  .dialog[data-picture="true"] {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    padding: var(--sp-3);
+    border: 0;
+    border-radius: 0;
   }
 }
 

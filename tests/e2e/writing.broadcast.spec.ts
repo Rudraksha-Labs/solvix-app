@@ -9,6 +9,7 @@ import { zipFiles } from "@/lib/zip";
 import { codeFor, expect, newEmail, signUp, test } from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 import { givePremium } from "./support/premium";
+import { testCard } from "./support/tests-page";
 
 // Ticket 27 (stories 109 to 117, 120 and 127; prototype: Writing test, Writing Result without
 // Marking): a Plus Student takes a Writing Module Mock (Task 1 with its picture, Task 2, one
@@ -242,7 +243,9 @@ test("a Plus Student takes a Writing Module Mock and sees bands beside the Model
     title,
   });
   await page.goto("/tests?module=writing");
-  await expect(page.getByRole("link", { name: title, exact: false }).first()).toBeVisible();
+  await expect(
+    await testCard(page, { module: "Writing", kind: "Module Mocks" }, title),
+  ).toBeVisible();
   await startedModule(page, testId);
   await expect(page.getByRole("timer", { name: "Time left" })).toHaveText(/^(1:00:00|59:\d\d)/);
   // Ticket 28: nothing sent during the Attempt holds a Model Answer.

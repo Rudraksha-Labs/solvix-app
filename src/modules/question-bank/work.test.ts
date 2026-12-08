@@ -7,12 +7,14 @@ import {
   addAnswer,
   addGroup,
   blankWork,
+  changeGroupFields,
   changeParagraphs,
   changeQuestionFields,
   changeRecording,
   changeTask,
   changeTop,
   chooseAnswer,
+  newQuestion,
   sameValue,
   toTestFile,
   type Work,
@@ -266,7 +268,7 @@ describe("pictures and recordings from the form (stories 219 to 222)", () => {
       ok: false,
       reason: "refused",
     });
-    expect(await upload(reading, "chart.png", await png())).toMatchObject({
+    expect(await upload(reading, "part.mp3", AUDIO.mp3)).toMatchObject({
       ok: false,
       reason: "refused",
     });
@@ -275,6 +277,29 @@ describe("pictures and recordings from the form (stories 219 to 222)", () => {
       reason: "not_found",
     });
     expect(store.keys()).toEqual([]);
+  });
+
+  it("keeps a diagram's picture for Reading and Listening, and publishes once it is there", async () => {
+    const testId = await made("reading");
+    let work = addGroup(readingWork(), 0, "diagram_label_completion");
+    const label = { section: 0, group: 1, question: 0 };
+    work = changeQuestionFields(work, label, { prompt: "Label 2" });
+    work = addAnswer(work, label, "valve", newQuestion("diagram_label_completion")).work;
+    work = changeGroupFields(work, { section: 0, group: 1 }, { image: "passage-1-diagram.png" });
+    expect(await save(testId, work)).toMatchObject({
+      ok: true,
+      problems: ["These files are missing: passage-1-diagram.png"],
+    });
+    expect(await upload(testId, "passage-1-diagram.png", await png())).toEqual({
+      ok: true,
+      name: "passage-1-diagram.png",
+    });
+    expect(await save(testId, work)).toMatchObject({ ok: true, problems: [] });
+    expect(await publishTest(db(), { adminId: admin.userId, testId, at: NOW })).toMatchObject({
+      ok: true,
+    });
+    const listening = await made("listening");
+    expect(await upload(listening, "part-1-diagram.png", await png())).toMatchObject({ ok: true });
   });
 
   it("checks a Listening part's YouTube link and keeps its audio file", async () => {
