@@ -3,9 +3,9 @@ import { writeFileSync } from "node:fs";
 import { promptDocument } from "@/modules/marking";
 
 /**
- * Writes docs/writing-marking-prompt.md from the code that sends the prompt (owner, 9 December
+ * Writes src/modules/marking/provider/PROMPT.md from the code that sends the prompt (owner, 9 December
  * 2026): `pnpm marking:prompt`. Run it after changing the prompt or the checklist; a test fails
  * while the document is out of date.
  */
-writeFileSync("docs/writing-marking-prompt.md", promptDocument());
-process.stdout.write("Written docs/writing-marking-prompt.md\n");
+writeFileSync("src/modules/marking/provider/PROMPT.md", promptDocument());
+process.stdout.write("Written src/modules/marking/provider/PROMPT.md\n");

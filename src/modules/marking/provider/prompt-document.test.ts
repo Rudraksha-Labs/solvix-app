@@ -6,7 +6,7 @@ import { promptDocument } from "./prompt-document";
 // is always the same as what is sent.
 describe("the Writing marking prompt document", () => {
   it("is the same as the prompt the code sends (run pnpm marking:prompt after a change)", () => {
-    expect(readFileSync("docs/writing-marking-prompt.md", "utf8")).toBe(promptDocument());
+    expect(readFileSync("src/modules/marking/provider/PROMPT.md", "utf8")).toBe(promptDocument());
   });
 
   it("holds the instructions, an example of the data, the reply's shape and both checklists", () => {

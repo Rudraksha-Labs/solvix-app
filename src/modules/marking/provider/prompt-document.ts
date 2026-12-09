@@ -10,7 +10,7 @@ import { dataBlock, INSTRUCTIONS } from "./prompt";
 
 /**
  * The Writing marking prompt as a document to review (owner, 9 December 2026):
- * `docs/writing-marking-prompt.md`, made from the code that sends it, so it can never say
+ * `src/modules/marking/provider/PROMPT.md`, made from the code that sends it, so it can never say
  * something the code does not. `pnpm marking:prompt` writes it; a test fails when it is stale.
  */
 

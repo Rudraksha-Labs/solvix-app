@@ -4,7 +4,7 @@ import type { ChecklistRequest } from "./checklist";
 
 /**
  * THE WRITING MARKING PROMPT: everything the AI Provider is told, in one place to review (ADR
- * 0006; owner, 9 December 2026). `docs/writing-marking-prompt.md` shows it as sent, with an
+ * 0006; owner, 9 December 2026). `src/modules/marking/provider/PROMPT.md` shows it as sent, with an
  * example; a test keeps that file the same as this one (`pnpm marking:prompt` writes it again).
  *
  * One call marks one answer to one task. Safe by design (Definition of Done, Secure):
