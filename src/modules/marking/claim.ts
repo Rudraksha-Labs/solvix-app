@@ -6,7 +6,7 @@ import type { Database, Executor } from "@/lib/db";
 import type { Ordinal } from "./agreement";
 import type { CriterionBand } from "./bands";
 import type { CountedFacts } from "./facts";
-import type { CriterionComment } from "./provider/checklist";
+import type { CriterionComment, OverallJudgement } from "./provider/checklist";
 import { markingRuns, markings } from "./tables";
 
 /**
@@ -101,6 +101,8 @@ export type Run = {
   readonly provider: string;
   readonly model: string;
   readonly checklistVersion: number;
+  /** The whole-answer judgement made first, under each Criterion in order. */
+  readonly overall: readonly OverallJudgement[];
   readonly answers: Readonly<Record<string, boolean>>;
   readonly bands: readonly CriterionBand[];
   readonly startedAt: Date;
@@ -127,18 +129,33 @@ export async function recordRun(db: Database, marking: Claimed, run: Run): Promi
 }
 
 const runAnswers = z.record(z.string(), z.boolean());
+const runOverall = z
+  .array(z.strictObject({ criterion: z.string(), band: z.number(), reason: z.string() }))
+  .nullable();
 
-/** The markings made so far, by order, with their checklist answers. */
-export async function runsSoFar(
-  db: Executor,
-  markingId: string,
-): Promise<readonly { readonly ordinal: number; readonly answers: Record<string, boolean> }[]> {
+/** A marking made so far: its order, checklist answers and whole-answer bands (null before v2). */
+export type RunSoFar = {
+  readonly ordinal: number;
+  readonly answers: Record<string, boolean>;
+  readonly overall: readonly number[] | null;
+};
+
+/** The markings made so far, by order, with their checklist answers and whole-answer bands. */
+export async function runsSoFar(db: Executor, markingId: string): Promise<readonly RunSoFar[]> {
   const rows = await db
-    .select({ ordinal: markingRuns.ordinal, answers: markingRuns.answers })
+    .select({
+      ordinal: markingRuns.ordinal,
+      answers: markingRuns.answers,
+      overall: markingRuns.overall,
+    })
     .from(markingRuns)
     .where(eq(markingRuns.markingId, markingId))
     .orderBy(asc(markingRuns.ordinal));
-  return rows.map((row) => ({ ordinal: row.ordinal, answers: runAnswers.parse(row.answers) }));
+  return rows.map((row) => ({
+    ordinal: row.ordinal,
+    answers: runAnswers.parse(row.answers),
+    overall: runOverall.parse(row.overall)?.map((part) => part.band) ?? null,
+  }));
 }
 
 /** Records the bands given; the Marking is Marked and waits for the Attempt's other tasks. */

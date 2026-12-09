@@ -30,6 +30,7 @@ export { askModel } from "./provider/ask";
 export type { AskOutcome } from "./provider/ask";
 export type {
   ChecklistReply,
+  OverallJudgement,
   ChecklistRequest,
   CommentPoint,
   CriterionComment,
@@ -37,6 +38,7 @@ export type {
 export { problemWords } from "./provider/problems";
 export type { ProviderProblem } from "./provider/problems";
 export { checkTwice, SAMPLE_CHECKLIST } from "./provider/check";
+export { promptDocument } from "./provider/prompt-document";
 export type { CheckLine, CheckResult } from "./provider/check";
 export { askChecklist, CONNECTION_CHECK, testConnection } from "./provider/port";
 export type { ConnectionOutcome, MarkingOutcome, ProviderDeps } from "./provider/port";
@@ -47,8 +49,11 @@ export {
   criterionBands,
   FLOOR_WORDS,
   floorBand,
+  levelBand,
+  OVERALL_PULL,
   roundBand,
   taskBand,
+  weighedBand,
   writingBand,
 } from "./bands";
 export type { ChecklistQuestion, CriterionBand } from "./bands";

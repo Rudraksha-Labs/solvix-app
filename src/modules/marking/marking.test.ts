@@ -573,6 +573,8 @@ function lexicalUpTo(levels: Readonly<Record<number, number>>): void {
 const sentSchema = z.strictObject({
   checklistVersion: z.number(),
   task: z.string(),
+  modelAnswer: z.string(),
+  criteria: z.array(z.string()),
   answer: z.string(),
   questions: z.array(z.strictObject({ id: z.string(), text: z.string() })),
   commentOn: z.array(z.string()),
@@ -1030,5 +1032,67 @@ describe("the daily random sample of recent Markings (story 251)", () => {
     await job.handle(MARKING_SAMPLE.envelope({}, CORRELATION_ID), memory.logger);
     await job.handle(MARKING_SAMPLE.envelope({}, CORRELATION_ID), memory.logger);
     expect(memory.lines().at(-1)).toMatchObject({ message: "marking sample drawn" });
+  });
+});
+
+// Owner, 9 December 2026: one call per marking sends the task, its Model Answer and the answer;
+// the provider judges the whole answer under each Criterion first, then answers the checklist.
+// Its judgement is weighed with the checklist's band and moves it one band at most.
+describe("the whole answer judged first, with the Model Answer as a reference", () => {
+  const sent = () =>
+    fake
+      .calls()
+      .map((call) =>
+        sentSchema.parse(JSON.parse(/<data>\n([\s\S]*)\n<\/data>/.exec(call.prompt)?.[1] ?? "{}")),
+      );
+
+  it("sends each task's Model Answer and its four Criteria, one call per marking", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const calls = sent();
+    expect(calls).toHaveLength(4);
+    for (const call of calls) expect(call.modelAnswer.length).toBeGreaterThan(0);
+    expect(calls.map((call) => call.criteria)).toEqual([
+      [...WRITING_CRITERIA[1]],
+      [...WRITING_CRITERIA[1]],
+      [...WRITING_CRITERIA[2]],
+      [...WRITING_CRITERIA[2]],
+    ]);
+  });
+
+  it("weighs the judgement with the checklist: a higher judgement lifts the band by a half", async () => {
+    await setProvider();
+    fake.answerWith((question) => !/-(8|9)/.test(question.id));
+    fake.judgeWith(() => 8);
+    const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const view = await attemptMarking(database().db, attemptId, at(60));
+    if (view?.state !== "ready") throw new Error("not ready");
+    // Checklist 7 and whole answer 8: 7.5. The first Criterion stays limited by length.
+    expect(view.tasks[1]?.criteria.map((item) => item.band)).toEqual([3, 7.5, 7.5, 7.5]);
+  });
+
+  it("never lets the judgement move a band more than one band from the checklist", async () => {
+    await setProvider();
+    fake.answerWith((question) => !/-(8|9)/.test(question.id));
+    fake.judgeWith(() => 0);
+    const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const view = await attemptMarking(database().db, attemptId, at(60));
+    if (view?.state !== "ready") throw new Error("not ready");
+    expect(view.tasks[1]?.criteria.map((item) => item.band)).toEqual([3, 6, 6, 6]);
+  });
+
+  it("records each marking's judgement, with its reasons", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await run(markingIds[0] ?? "");
+    const rows = await database().db.execute(sql`SELECT overall FROM marking_runs`);
+    const overall = z
+      .array(z.strictObject({ criterion: z.string(), band: z.number(), reason: z.string() }))
+      .parse(rows.rows[0]?.["overall"]);
+    expect(overall.map((part) => part.criterion)).toEqual([...WRITING_CRITERIA[1]]);
+    expect(overall.every((part) => part.reason === "A reason for the band.")).toBe(true);
   });
 });

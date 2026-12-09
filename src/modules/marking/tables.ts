@@ -89,7 +89,8 @@ export const markings = pgTable(
 
 /**
  * One marking of a Marking (spec: each marking, first, second and when needed third): who marked
- * it (provider, pinned model, checklist version), the checklist's answers, the bands they gave,
+ * it (provider, pinned model, checklist version), its whole-answer judgement, the checklist's
+ * answers, the bands they gave,
  * and its timings, so a complaint can be traced (story 248). The first and second are made for
  * every answer; a third when they disagree or the Writing band is out of line (ticket 32).
  */
@@ -105,6 +106,11 @@ export const markingRuns = pgTable(
     model: text("model").notNull(),
     checklistVersion: integer("checklist_version").notNull(),
     answers: jsonb("answers").notNull(),
+    /**
+     * The whole-answer judgement made before the checklist (checklist version 2 on; owner, 9
+     * December 2026): each Criterion's band and reason. Null for a marking made before it.
+     */
+    overall: jsonb("overall"),
     bands: jsonb("bands").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
     milliseconds: integer("milliseconds").notNull(),

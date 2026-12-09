@@ -72,7 +72,9 @@ export async function askChecklist(
 /** The tiny request "Test the connection" sends: one question about one sentence. */
 export const CONNECTION_CHECK: ChecklistRequest = {
   task: "Write one sentence about the sky.",
+  modelAnswer: "The sky is clear and blue this morning.",
   answer: "The sky is blue today.",
+  criteria: [],
   questions: [{ id: "colour", text: "Does the answer name a colour?" }],
   commentOn: [],
 };

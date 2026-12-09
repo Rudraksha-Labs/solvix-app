@@ -96,6 +96,8 @@ const givenSchema = z.array(
     criterion: z.string(),
     band: z.number(),
     checklist: z.number(),
+    /** The whole-answer judgement (checklist version 2 on). */
+    overall: z.number().optional(),
     caps: z.array(z.strictObject({ reason: z.string(), band: z.number() })),
   }),
 );

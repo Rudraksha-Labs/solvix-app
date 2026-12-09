@@ -11,3 +11,5 @@ src/modules/question-bank/format-kit.json
 src/bin/seed/demo-tests.json
 # A copy of the workspace's format folder, kept byte for byte (kit.test.ts compares them)
 docs/solvix-test-format/
+# Written by `pnpm marking:prompt`, byte for byte (prompt-document.test.ts compares them)
+docs/writing-marking-prompt.md

@@ -13,6 +13,7 @@
     "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local src/bin/seed.ts",
     "mail:test": "tsx --env-file-if-exists=.env.local src/bin/send-test-mail.ts",
     "ai:check": "tsx --env-file-if-exists=.env.local src/bin/check-ai-provider.ts",
+    "marking:prompt": "tsx --conditions=react-server src/bin/marking-prompt.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local src/bin/migrate.ts",
     "format-kit": "node scripts/format-kit.mjs",

@@ -36,7 +36,9 @@ let deps: ProviderDeps;
 
 const REQUEST: ChecklistRequest = {
   task: "Some people think cities should ban cars. Discuss both views.",
+  modelAnswer: "Cars give people freedom, yet they fill cities with noise and smoke.",
   answer: "Cars bring freedom, but they also bring noise.",
+  criteria: ["Task Response"],
   questions: [
     { id: "tr-position", text: "Does the answer give a clear position?" },
     { id: "cc-paragraphs", text: "Is the answer in paragraphs?" },
@@ -64,7 +66,11 @@ describe("asking the checklist", () => {
     fake.answerWith((question) => question.id === "tr-position");
     expect(await askChecklist(database().db, REQUEST, deps)).toEqual({
       ok: true,
-      reply: { answers: { "tr-position": true, "cc-paragraphs": false }, comments: [] },
+      reply: {
+        overall: [{ criterion: "Task Response", band: 3, reason: "A reason for the band." }],
+        answers: { "tr-position": true, "cc-paragraphs": false },
+        comments: [],
+      },
       provider: "openai",
       model: "gpt-4o-2024-08-06",
       milliseconds: 600,
@@ -353,5 +359,45 @@ describe("the local stand-in (ticket 31; AI_STAND_IN=on, this machine only)", ()
         ],
       },
     });
+  });
+});
+
+// Owner, 9 December 2026: the reply is JSON in one fixed shape, parsed and checked; a reply
+// without the whole-answer judgement, or with a band that is not one, is refused.
+describe("the whole-answer judgement in the reply", () => {
+  it.each([
+    [
+      "no judgement",
+      '{"overall":[],"answers":[{"id":"tr-position","yes":true},{"id":"cc-paragraphs","yes":true}],"comments":[]}',
+    ],
+    [
+      "a band above 9",
+      '{"overall":[{"criterion":"Task Response","band":10,"reason":"r"}],"answers":[{"id":"tr-position","yes":true},{"id":"cc-paragraphs","yes":true}],"comments":[]}',
+    ],
+    [
+      "a band not in halves",
+      '{"overall":[{"criterion":"Task Response","band":6.3,"reason":"r"}],"answers":[{"id":"tr-position","yes":true},{"id":"cc-paragraphs","yes":true}],"comments":[]}',
+    ],
+    [
+      "a Criterion not asked",
+      '{"overall":[{"criterion":"Something else","band":6,"reason":"r"}],"answers":[{"id":"tr-position","yes":true},{"id":"cc-paragraphs","yes":true}],"comments":[]}',
+    ],
+    ["words around the JSON", 'Here is my marking: {"overall":[]}'],
+  ])("refuses %s as unfit", async (_, text) => {
+    await setProvider();
+    fake.failNext({ kind: "unfit", text });
+    expect(await askChecklist(database().db, REQUEST, deps)).toEqual({
+      ok: false,
+      problem: { kind: "unfit" },
+    });
+  });
+
+  it("sends the Model Answer as data, and the instructions say to judge the whole answer first", async () => {
+    await setProvider();
+    await askChecklist(database().db, REQUEST, deps);
+    const [call] = fake.calls();
+    expect(call?.prompt).toContain('"modelAnswer":"Cars give people freedom');
+    expect(call?.system).toContain("STEP 1: JUDGE THE WHOLE ANSWER FIRST");
+    expect(call?.system).not.toContain(REQUEST.modelAnswer);
   });
 });

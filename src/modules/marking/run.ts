@@ -36,7 +36,8 @@ import { CHECKLIST_VERSION } from "./steady";
 /**
  * Marking one task (tickets 31 and 32; spec, Writing Marking; ADR 0006 and 0008): code counts the
  * facts; an answer at the floor is given its band by rule without the AI Provider; otherwise the
- * provider in Settings answers the checklist twice, in two fixed arrangements, and a third time
+ * provider in Settings, sent the task, its Model Answer and the answer, judges the whole answer
+ * and then answers the checklist (one call per marking), twice, in two fixed arrangements, and a third time
  * when the two disagree or the Writing band is out of line, each call paced to the calls-a-minute
  * Setting; code turns the answers and the facts into bands. A failed try is tried again with growing waits, six tries
  * in all (five retries); then the Marking is Failed. The Student's text never reaches a log.
@@ -80,7 +81,9 @@ function requestFor(marking: Claimed, material: Material, ordinal: Ordinal): Che
   const comment = marking.depth === "detailed" && ordinal === 1;
   return {
     task: material.task.text,
+    modelAnswer: material.task.modelAnswer,
     answer: material.answer,
+    criteria: [...WRITING_CRITERIA[marking.task]],
     questions: arrangedChecklist(marking.task, ordinal).map(({ id, text }) => ({ id, text })),
     commentOn: comment ? [...WRITING_CRITERIA[marking.task]] : [],
   };
@@ -156,7 +159,8 @@ function runOf(
 ): Run {
   return {
     ...{ ordinal: made.ordinal, provider: outcome.provider, model: outcome.model },
-    ...{ checklistVersion: CHECKLIST_VERSION, answers: outcome.reply.answers, bands: made.bands },
+    ...{ checklistVersion: CHECKLIST_VERSION, overall: outcome.reply.overall },
+    ...{ answers: outcome.reply.answers, bands: made.bands },
     ...{ startedAt: made.startedAt, milliseconds: outcome.milliseconds },
     comments:
       made.ordinal === 1 && outcome.reply.comments.length > 0 ? outcome.reply.comments : null,
@@ -182,7 +186,8 @@ async function oneMarking(
     await failedTry(deps, work.marking, outcome.problem.kind, context);
     return null;
   }
-  const bands = [...criterionBands(work.marking.task, outcome.reply.answers, work.facts)];
+  const overall = outcome.reply.overall.map((part) => part.band);
+  const bands = [...criterionBands(work.marking.task, outcome.reply.answers, work.facts, overall)];
   await recordRun(deps.db, work.marking, runOf(outcome, { ordinal, startedAt, bands }));
   return bands;
 }
@@ -203,7 +208,9 @@ async function markings(
   context: JobContext,
 ): Promise<Marked | null> {
   const made = await runsSoFar(deps.db, work.marking.id);
-  const marked = made.map((run) => criterionBands(work.marking.task, run.answers, work.facts));
+  const marked = made.map((run) =>
+    criterionBands(work.marking.task, run.answers, work.facts, run.overall),
+  );
   for (const ordinal of ORDINALS) {
     if (ordinal <= marked.length) continue;
     if (ordinal === 3 && !needsThird(work.marking, marked)) break;
