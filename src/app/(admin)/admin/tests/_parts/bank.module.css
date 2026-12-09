@@ -647,7 +647,6 @@
 
 /* The list a page at a time (owner, 8 December 2026), as the "Show all" pop-up's pages. */
 .pages {
-  margin-top: var(--sp-5);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
