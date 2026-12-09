@@ -47,7 +47,7 @@ function howBandsAreMade(): readonly string[] {
     "## How a band is made",
     "",
     "1. Code counts the words, paragraphs, sentences, linking words, word variety and spelling mistakes.",
-    "2. One call: the AI judges the whole answer under each Criterion first (a band from 0 to 9 in halves, and a reason), then answers the yes or no checklist below.",
+    "2. One call, with the task's picture attached as an image when the task has one (a Task 1 chart, table, diagram, map or process): the AI judges the whole answer under each Criterion first (a band from 0 to 9 in halves, and a reason), then answers the yes or no checklist below.",
     `3. Code turns the checklist into a band for each Criterion by best fit over every level (${CHECKLIST_LEVELS.join(", ")}): the highest level with both questions yes, less one band for each level below it with both no and a half for each with one no, and a half more when the next level up is half met. A lone yes high up among noes does not count.`,
     `4. That band and the AI's whole-answer band are averaged, rounded to the nearest half; the result is never more than ${String(OVERALL_PULL)} band from the checklist's.`,
     "5. The counted facts can only lower it (too short, one paragraph, no linking words, many spelling mistakes, very long sentences).",

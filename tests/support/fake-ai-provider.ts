@@ -36,6 +36,8 @@ export type FakeCall = {
   readonly config: ProviderConfig;
   readonly system: string;
   readonly prompt: string;
+  /** The images sent beside the text (a Writing task's picture), as their types. */
+  readonly images: readonly string[];
   readonly temperature: number | undefined;
   readonly seed: number | undefined;
 };
@@ -50,7 +52,7 @@ export type FakeAiProvider = {
   readonly failNext: (failure: FakeFailure) => void;
 };
 
-type Part = { readonly type: string; readonly text?: string };
+type Part = { readonly type: string; readonly text?: string; readonly mediaType?: string };
 type Message = { readonly role: string; readonly content: string | readonly Part[] };
 
 function textOf(messages: readonly Message[], role: string): string {
@@ -62,6 +64,17 @@ function textOf(messages: readonly Message[], role: string): string {
         : message.content.map((part) => part.text ?? "").join(""),
     )
     .join("\n");
+}
+
+/** The types of the files sent in the user's message (images arrive as file parts). */
+function imagesOf(messages: readonly Message[]): readonly string[] {
+  return messages.flatMap((message) =>
+    typeof message.content === "string"
+      ? []
+      : message.content
+          .filter((part) => part.type === "file" || part.type === "image")
+          .map((part) => part.mediaType ?? "unknown"),
+  );
 }
 
 function sentData(prompt: string): Sent {
@@ -139,7 +152,7 @@ function fakeModel(state: State, config: ProviderConfig): MockLanguageModelV4 {
       const messages: readonly Message[] = options.prompt;
       const prompt = textOf(messages, "user");
       state.calls.push({
-        ...{ config, system: textOf(messages, "system"), prompt },
+        ...{ config, system: textOf(messages, "system"), prompt, images: imagesOf(messages) },
         ...{ temperature: options.temperature, seed: options.seed },
       });
       const failure = state.failure;

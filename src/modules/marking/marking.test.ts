@@ -11,7 +11,7 @@ import { saveAnswers, startAttempt, submitAttempt } from "@/modules/attempts";
 import type { Uploader } from "@/modules/files";
 import { listNotifications } from "@/modules/notifications";
 import { recordPremiumPeriod } from "@/modules/premium";
-import { importTests, publishTest } from "@/modules/question-bank";
+import { importTests, keptPicture, publishTest } from "@/modules/question-bank";
 import { changeAiProvider, changeSetting, readSetting } from "@/modules/settings";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeAiProvider, type FakeAiProvider } from "@tests/support/fake-ai-provider";
@@ -169,6 +169,7 @@ function deps(): MarkingDeps {
       return Promise.resolve();
     },
     otherBands: () => Promise.resolve(others),
+    picture: (input) => keptPicture(database().db, store.storage, input),
     markAgain: (markingIds) => {
       again.push(...markingIds);
       return Promise.resolve();
@@ -574,6 +575,7 @@ const sentSchema = z.strictObject({
   checklistVersion: z.number(),
   task: z.string(),
   modelAnswer: z.string(),
+  pictureAttached: z.boolean(),
   criteria: z.array(z.string()),
   answer: z.string(),
   questions: z.array(z.strictObject({ id: z.string(), text: z.string() })),
@@ -1094,5 +1096,23 @@ describe("the whole answer judged first, with the Model Answer as a reference", 
       .parse(rows.rows[0]?.["overall"]);
     expect(overall.map((part) => part.criterion)).toEqual([...WRITING_CRITERIA[1]]);
     expect(overall.every((part) => part.reason === "A reason for the band.")).toBe(true);
+  });
+});
+
+// Owner, 9 December 2026: a task with a picture (a Task 1 chart) is sent with its picture, as an
+// image beside the data, so the provider can check what the answer reports.
+describe("the task's picture sent with the answer", () => {
+  it("sends Task 1's picture as an image, and says so in the data; Task 2 has none", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const calls = fake.calls();
+    expect(calls.map((call) => call.images)).toEqual([["image/png"], ["image/png"], [], []]);
+    expect(calls.map((call) => call.prompt.includes('"pictureAttached":true'))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });

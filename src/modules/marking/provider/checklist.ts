@@ -11,6 +11,8 @@ import { z } from "zod";
  */
 
 const TEXT_MAX = 20_000;
+/** A picture's most bytes: the import limit for a picture. */
+const PICTURE_MAX = 2 * 1024 * 1024;
 const QUESTIONS_MAX = 120;
 const POINTS_MAX = 5;
 
@@ -19,6 +21,18 @@ export const checklistRequest = z.strictObject({
   /** The Model Answer uploaded with the Test: a reference, never the standard to copy. */
   modelAnswer: z.string().max(TEXT_MAX),
   answer: z.string().max(TEXT_MAX),
+  /**
+   * The task's picture (a Task 1 chart, table, diagram, map or process), attached to the call as
+   * an image so the provider can check what the answer reports (owner, 9 December 2026).
+   */
+  picture: z
+    .strictObject({
+      bytes: z
+        .custom<Uint8Array>((bytes) => bytes instanceof Uint8Array)
+        .refine((bytes) => bytes.length <= PICTURE_MAX),
+      mediaType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+    })
+    .optional(),
   /** The Criteria to judge the whole answer under first, in order (empty for the connection test). */
   criteria: z.array(z.string().min(1).max(60)).max(4),
   questions: z

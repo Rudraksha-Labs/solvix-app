@@ -1,4 +1,4 @@
-import { generateText, Output, type LanguageModel } from "ai";
+import { generateText, Output, type LanguageModel, type ModelMessage } from "ai";
 
 import { SEED, TEMPERATURE } from "../steady";
 
@@ -28,11 +28,23 @@ export type AskOptions = {
   readonly now: () => number;
 };
 
+/**
+ * The user message: the data block, and the task's picture beside it as an image when it has one
+ * (owner, 9 December 2026).
+ */
+function userMessage(request: ChecklistRequest): ModelMessage[] {
+  const text = { type: "text", text: dataBlock(request) } as const;
+  const picture = request.picture;
+  if (picture === undefined) return [{ role: "user", content: [text] }];
+  const image = { type: "image", image: picture.bytes, mediaType: picture.mediaType } as const;
+  return [{ role: "user", content: [text, image] }];
+}
+
 async function generate(model: LanguageModel, request: ChecklistRequest, timeoutMs: number) {
   const { output } = await generateText({
     model,
     instructions: INSTRUCTIONS,
-    prompt: dataBlock(request),
+    messages: userMessage(request),
     output: Output.object({ schema: replyShape }),
     temperature: TEMPERATURE,
     seed: SEED,

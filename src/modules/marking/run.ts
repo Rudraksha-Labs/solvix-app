@@ -1,9 +1,7 @@
 import type { Database } from "@/lib/db";
 import type { JobContext } from "@/lib/entry";
 import { errorFields } from "@/lib/logger";
-import type { WritingTask } from "@/lib/test-format";
 import { WRITING_CRITERIA } from "@/lib/writing";
-import { finishedAttempt } from "@/modules/attempts";
 import { readSetting } from "@/modules/settings";
 
 import {
@@ -26,6 +24,7 @@ import {
   type Run,
 } from "./claim";
 import { countFacts, type CountedFacts } from "./facts";
+import { materialOf, type Material, type PictureOf } from "./material";
 import { takeSlot } from "./pace";
 import type { ChecklistRequest } from "./provider/checklist";
 import { askChecklist, type MarkingOutcome, type ProviderDeps } from "./provider/port";
@@ -55,6 +54,11 @@ export type MarkingDeps = {
   readonly mailReady: MailReady;
   /** The Student's latest Reading and Listening Module Mock bands (from Results). */
   readonly otherBands: (studentId: string) => Promise<OtherBands>;
+  /**
+   * The task's picture as kept with the Test Version, sent with the answer (owner, 9 December
+   * 2026); none when not given (a test without file storage) or not found.
+   */
+  readonly picture?: PictureOf;
   /** Queues these Markings again, for their third marking. */
   readonly markAgain: (markingIds: readonly string[], correlationId: string) => Promise<void>;
 };
@@ -67,22 +71,13 @@ export class MarkingNotYet extends Error {
   }
 }
 
-type Material = { readonly task: WritingTask; readonly answer: string; readonly title: string };
-
-async function materialOf(db: Database, marking: Claimed): Promise<Material | null> {
-  const done = await finishedAttempt(db, marking);
-  if (done?.state !== "submitted" || done.test.module !== "writing") return null;
-  const task = done.test.writing.tasks[marking.place - 1];
-  if (task === undefined) return null;
-  return { task, answer: done.answers[marking.place] ?? "", title: done.test.title };
-}
-
 function requestFor(marking: Claimed, material: Material, ordinal: Ordinal): ChecklistRequest {
   const comment = marking.depth === "detailed" && ordinal === 1;
   return {
     task: material.task.text,
     modelAnswer: material.task.modelAnswer,
     answer: material.answer,
+    ...(material.picture === null ? {} : { picture: material.picture }),
     criteria: [...WRITING_CRITERIA[marking.task]],
     questions: arrangedChecklist(marking.task, ordinal).map(({ id, text }) => ({ id, text })),
     commentOn: comment ? [...WRITING_CRITERIA[marking.task]] : [],
@@ -256,7 +251,7 @@ async function markClaimed(
   marking: Claimed,
   context: JobContext,
 ): Promise<void> {
-  const material = await materialOf(deps.db, marking);
+  const material = await materialOf(deps.db, deps.picture, marking);
   if (material === null) return failedTry(deps, marking, "no-answer", context);
   const facts = countFacts(material.answer, material.task.minWords);
   const work = { marking, material, facts };

@@ -20,6 +20,7 @@ const sentSchema = z.strictObject({
   task: z.string(),
   modelAnswer: z.string(),
   answer: z.string(),
+  pictureAttached: z.boolean(),
   criteria: z.array(z.string()),
   questions: z.array(z.strictObject({ id: z.string(), text: z.string() })),
   commentOn: z.array(z.string()),

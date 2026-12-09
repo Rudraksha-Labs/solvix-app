@@ -401,3 +401,41 @@ describe("the whole-answer judgement in the reply", () => {
     expect(call?.system).not.toContain(REQUEST.modelAnswer);
   });
 });
+
+// Owner, 9 December 2026: a task's picture goes beside the data as an image; it is checked too.
+describe("the task's picture", () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+
+  it("is sent as an image beside the data block, which says it is attached", async () => {
+    await setProvider();
+    await askChecklist(
+      database().db,
+      { ...REQUEST, picture: { bytes: PNG, mediaType: "image/png" } },
+      deps,
+    );
+    const [call] = fake.calls();
+    expect(call?.images).toEqual(["image/png"]);
+    expect(call?.prompt).toContain('"pictureAttached":true');
+  });
+
+  it("is not sent when the task has none", async () => {
+    await setProvider();
+    await askChecklist(database().db, REQUEST, deps);
+    const [call] = fake.calls();
+    expect(call?.images).toEqual([]);
+    expect(call?.prompt).toContain('"pictureAttached":false');
+  });
+
+  it("is refused over the picture limit, before asking", async () => {
+    await setProvider();
+    const big = new Uint8Array(2 * 1024 * 1024 + 1);
+    await expect(
+      askChecklist(
+        database().db,
+        { ...REQUEST, picture: { bytes: big, mediaType: "image/png" } },
+        deps,
+      ),
+    ).rejects.toThrow();
+    expect(fake.calls()).toHaveLength(0);
+  });
+});

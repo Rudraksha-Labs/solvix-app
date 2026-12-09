@@ -41,6 +41,7 @@ function asSubmitted(input: PreviewInput, { copy, bandTable }: Shown): Submitted
   const { test } = input;
   return {
     ...{ state: "submitted", attemptId: PREVIEW_ATTEMPT, testId: input.testId, test },
+    versionId: null,
     ...{ module: test.module, kind: test.kind, startedAt: input.startedAt },
     ...{ submittedAt: input.submittedAt, submittedBy: "student", answers: input.answers },
     ...{ copy, bandTable },
