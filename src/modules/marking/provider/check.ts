@@ -7,7 +7,9 @@ import type { ProviderProblem } from "./problems";
 /**
  * The hand-run check of a real adapter (ticket 30; TRD, Testing: real providers; never in CI):
  * one small sample answer asked twice, to show the same answer gets the same checklist answers
- * and the same whole-answer bands.
+ * and the same whole-answer bands; then a weak answer to the same task, which must be given a
+ * lower band on every Criterion (owner, 10 December 2026: a model that cannot tell them apart is
+ * not fit to mark, whatever provider it comes from).
  * The sample is Solvix's own writing, made for this check.
  */
 export const SAMPLE_CHECKLIST: ChecklistRequest = {
@@ -48,7 +50,13 @@ export type CheckLine = {
 };
 
 export type CheckResult =
-  | { readonly ok: true; readonly same: boolean; readonly lines: readonly CheckLine[] }
+  | {
+      readonly ok: true;
+      readonly same: boolean;
+      readonly lines: readonly CheckLine[];
+      /** The first reply's whole-answer band for each Criterion, in the sample's order. */
+      readonly bands: readonly number[];
+    }
   | { readonly ok: false; readonly problem: ProviderProblem };
 
 /** Asks twice, one after the other, and sets the two replies side by side. */
@@ -66,5 +74,19 @@ export async function checkTwice(ask: () => Promise<AskOutcome>): Promise<CheckR
     reply.overall.map((part) => part.band).join();
   const same =
     lines.every((line) => line.first === line.second) && bands(first.reply) === bands(second.reply);
-  return { ok: true, same, lines };
+  return { ok: true, same, lines, bands: first.reply.overall.map((part) => part.band) };
+}
+
+/** The sample task answered badly: short, off the point, with frequent errors. */
+export const WEAK_SAMPLE: ChecklistRequest = {
+  ...SAMPLE_CHECKLIST,
+  answer: [
+    "Library is not need now because internet have everything. I am agree. People go internet and find all thing.",
+    "Library is old and boring and people dont go. Internet is more good and more fast. So library not need.",
+  ].join("\n\n"),
+};
+
+/** Whether the weak answer was given a lower band than the sample on every Criterion. */
+export function weakIsLower(sample: readonly number[], weak: readonly number[]): boolean {
+  return sample.length > 0 && sample.every((band, index) => (weak[index] ?? band) < band);
 }

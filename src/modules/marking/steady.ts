@@ -19,3 +19,9 @@ export const TEMPERATURE = 0;
 
 /** A fixed seed, for the providers that take one. */
 export const SEED = 7;
+
+/**
+ * The longest reply a call may write, its thinking included (owner, 10 December 2026): room for
+ * a Task 2 checklist with comments, which ran out on a live marking without it.
+ */
+export const MAX_OUTPUT_TOKENS = 6000;

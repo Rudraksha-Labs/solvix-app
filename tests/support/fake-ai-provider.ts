@@ -40,6 +40,9 @@ export type FakeCall = {
   readonly images: readonly string[];
   readonly temperature: number | undefined;
   readonly seed: number | undefined;
+  readonly maxOutputTokens: number | undefined;
+  /** What was asked of Groq alone, such as how much the model thinks first. */
+  readonly groq: unknown;
 };
 
 export type FakeAiProvider = {
@@ -154,6 +157,7 @@ function fakeModel(state: State, config: ProviderConfig): MockLanguageModelV4 {
       state.calls.push({
         ...{ config, system: textOf(messages, "system"), prompt, images: imagesOf(messages) },
         ...{ temperature: options.temperature, seed: options.seed },
+        ...{ maxOutputTokens: options.maxOutputTokens, groq: options.providerOptions?.["groq"] },
       });
       const failure = state.failure;
       state.failure = null;

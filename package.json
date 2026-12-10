@@ -12,7 +12,7 @@
     "worker": "tsx --env-file-if-exists=.env.local src/bin/worker.ts",
     "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local src/bin/seed.ts",
     "mail:test": "tsx --env-file-if-exists=.env.local src/bin/send-test-mail.ts",
-    "ai:check": "tsx --env-file-if-exists=.env.local src/bin/check-ai-provider.ts",
+    "ai:check": "tsx --conditions=react-server --env-file-if-exists=.env --env-file-if-exists=.env.local src/bin/check-ai-provider.ts",
     "marking:prompt": "tsx --conditions=react-server src/bin/marking-prompt.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local src/bin/migrate.ts",
@@ -33,6 +33,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.114",
     "@ai-sdk/google": "4.0.132",
+    "@ai-sdk/groq": "4.0.94",
     "@ai-sdk/openai": "4.0.129",
     "@aws-sdk/client-s3": "3.1184.0",
     "@aws-sdk/s3-request-presigner": "3.1184.0",

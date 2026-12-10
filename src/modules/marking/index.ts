@@ -23,7 +23,7 @@
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
-export { languageModelFor } from "./provider/adapters";
+export { callOptionsFor, languageModelFor, takesPictures } from "./provider/adapters";
 export { STAND_IN_PROVIDER, standInConnect } from "./provider/stand-in";
 export type { Connect, ProviderConfig } from "./provider/adapters";
 export { askModel } from "./provider/ask";
@@ -37,12 +37,29 @@ export type {
 } from "./provider/checklist";
 export { problemWords } from "./provider/problems";
 export type { ProviderProblem } from "./provider/problems";
-export { checkTwice, SAMPLE_CHECKLIST } from "./provider/check";
+export { checkTwice, SAMPLE_CHECKLIST, WEAK_SAMPLE, weakIsLower } from "./provider/check";
 export { promptDocument } from "./provider/prompt-document";
 export type { CheckLine, CheckResult } from "./provider/check";
-export { askChecklist, CONNECTION_CHECK, testConnection } from "./provider/port";
-export type { ConnectionOutcome, MarkingOutcome, ProviderDeps } from "./provider/port";
-export { CHECKLIST_VERSION, MARKINGS_PER_ANSWER, SEED, TEMPERATURE } from "./steady";
+export {
+  askChecklist,
+  askThrough,
+  CONNECTION_CHECK,
+  providerInUse,
+  testConnection,
+} from "./provider/port";
+export type {
+  ConnectionOutcome,
+  MarkingOutcome,
+  ProviderDeps,
+  ProviderInUse,
+} from "./provider/port";
+export {
+  CHECKLIST_VERSION,
+  MARKINGS_PER_ANSWER,
+  MAX_OUTPUT_TOKENS,
+  SEED,
+  TEMPERATURE,
+} from "./steady";
 export {
   CHECKLIST_LEVELS,
   checklistFor,
@@ -74,7 +91,7 @@ export { askForMarking } from "./request";
 export { queueMarking } from "./queue";
 export type { MarkingAsk } from "./request";
 export { MARK_WRITING, markWritingJob } from "./job";
-export { MARKING_MAX_TRIES } from "./run";
+export { busyWaitSeconds, MARKING_MAX_TRIES } from "./run";
 export type { MarkingDeps } from "./run";
 export type { MailReady } from "./ready";
 export { attemptMarking } from "./read";

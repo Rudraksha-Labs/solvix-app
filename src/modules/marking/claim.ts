@@ -66,11 +66,20 @@ export async function claimMarking(db: Executor, id: string, now: Date): Promise
   return row === undefined ? null : claimedRow.parse(row);
 }
 
-/** Lets the Marking go after a failed try, to be tried again; the problem's kind is kept. */
-export async function releaseMarking(db: Executor, id: string, problem: string): Promise<void> {
+/**
+ * Lets the Marking go after a failed try, to be tried again; the problem's kind is kept. A try
+ * given back (the provider was busy) is not counted.
+ */
+export async function releaseMarking(
+  db: Executor,
+  id: string,
+  problem: string,
+  options: { readonly giveBackTry?: boolean } = {},
+): Promise<void> {
+  const tries = options.giveBackTry === true ? sql`${markings.tries} - 1` : markings.tries;
   await db
     .update(markings)
-    .set({ claimedUntil: null, lastProblem: problem })
+    .set({ claimedUntil: null, lastProblem: problem, tries })
     .where(and(eq(markings.id, id), eq(markings.state, "waiting")));
 }
 

@@ -66,6 +66,10 @@ async function arriveAsNewStudent(page: Page, request: Parameters<typeof codeFor
   return email;
 }
 
+// These journeys go through the Admin pages and the Student pages several times; on a local
+// database with many Students they can take longer than the default 30 s.
+test.describe.configure({ timeout: 60_000 });
+
 test("the sign-up page asks for no Partner Code (decision 120)", async ({ page }) => {
   await page.goto("/signup");
   await expect(page.getByLabel("Your name")).toBeVisible();

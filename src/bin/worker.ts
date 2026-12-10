@@ -1,7 +1,7 @@
 // The worker process (ADR 0008): the same image as the application, started with
 // `node dist/worker.cjs`. It runs the background jobs from the queue in PostgreSQL.
 import { connectDatabase, type Database } from "@/lib/db";
-import { getEnv, type Env } from "@/lib/env";
+import { getEnv, serverAiProvider, type Env } from "@/lib/env";
 import { sealingKey } from "@/lib/security";
 import {
   HEARTBEAT_CRON,
@@ -186,7 +186,11 @@ async function startMarking(queue: Queue, db: Database, logger: Logger): Promise
   const storage = fileStorage();
   const job = markWritingJob({
     db,
-    provider: { connect, sealingKey: sealingKey(env.SETTINGS_ENCRYPTION_KEY) },
+    provider: {
+      connect,
+      sealingKey: sealingKey(env.SETTINGS_ENCRYPTION_KEY),
+      fromServer: serverAiProvider(env),
+    },
     now: () => new Date(),
     sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     mailReady: mailReady(queue, db),
@@ -195,6 +199,9 @@ async function startMarking(queue: Queue, db: Database, logger: Logger): Promise
     markAgain: async (markingIds, correlationId) => {
       for (const markingId of markingIds)
         await sendJob(queue, MARK_WRITING, { markingId }, correlationId);
+    },
+    markLater: async (later, seconds, correlationId) => {
+      await sendJob(queue, MARK_WRITING, later, correlationId, seconds);
     },
   });
   await workOn(queue, job, logger);

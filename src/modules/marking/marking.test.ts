@@ -24,6 +24,7 @@ import { zipFiles } from "@/lib/zip";
 import {
   askForMarking,
   attemptMarking,
+  busyWaitSeconds,
   CHECKLIST_VERSION,
   arrangedChecklist,
   changeBand,
@@ -460,7 +461,7 @@ describe("tries, waits and failures", () => {
     expect(rows.rows).toEqual([{ state: "waiting", tries: 1, last_problem: "timeout" }]);
   });
 
-  it(`is Failed after ${String(MARKING_MAX_TRIES)} tries (the first and five retries)`, async () => {
+  it(`is Failed after ${String(MARKING_MAX_TRIES)} tries (the first and four retries)`, async () => {
     const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
     const id = markingIds[0] ?? "";
     for (let tried = 1; tried < MARKING_MAX_TRIES; tried += 1)
@@ -688,6 +689,59 @@ describe("marking every answer twice", () => {
     expect((await attemptMarking(database().db, attemptId, at(60)))?.state).toBe("ready");
   });
 });
+
+it("waits a minute for a busy provider, then twice the wait before, at most 15 minutes", () => {
+  expect([0, 1, 2, 3, 4, 9].map(busyWaitSeconds)).toEqual([60, 120, 240, 480, 900, 900]);
+});
+
+// Owner, 10 December 2026: a busy provider (too many calls a minute or a day) never uses up a
+// try; the Marking waits and is queued again until the provider has room, so none is lost.
+describe("a busy provider", () => {
+  it("queues the Marking again for later without using a try, and it is marked then", async () => {
+    await setProvider();
+    const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    const id = markingIds[0] ?? "";
+    const later = await busyRounds(id, 8);
+    expect(later).toEqual([60, 120, 240, 480, 900, 900, 900, 900]);
+    const row = await database().db.execute<{ tries: number; state: string }>(
+      sql`SELECT tries, state FROM markings WHERE id = ${id}`,
+    );
+    expect(row.rows[0]).toEqual({ tries: 0, state: "waiting" });
+    await runAll(markingIds);
+    expect((await attemptMarking(database().db, attemptId, at(60)))?.state).toBe("ready");
+  });
+
+  it("logs each call's tokens, never the answer", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await run(markingIds[0] ?? "");
+    const made = memory.lines().filter((line) => line["message"] === "marking call made");
+    expect(made.length).toBeGreaterThanOrEqual(2);
+    expect(made[0]).toMatchObject({ inputTokens: 10, outputTokens: 10 });
+  });
+});
+
+/** Runs the Marking this many times with the provider busy; the waits it was queued again for. */
+async function busyRounds(markingId: string, rounds: number): Promise<number[]> {
+  const later: number[] = [];
+  let job = { markingId, busyWaits: 0 };
+  const busyDeps: MarkingDeps = {
+    ...deps(),
+    markLater: (queued, seconds) => {
+      later.push(seconds);
+      job = { ...queued };
+      return Promise.resolve();
+    },
+  };
+  for (let round = 0; round < rounds; round += 1) {
+    fake.failNext({ kind: "status", status: 429 });
+    await markWritingJob(busyDeps).handle(
+      MARK_WRITING.envelope(job, CORRELATION_ID),
+      memory.logger,
+    );
+  }
+  return later;
+}
 
 /** The fake provider, but the second call fails (as a provider error would). */
 function failingSecond(provider: FakeAiProvider): FakeAiProvider["connect"] {

@@ -13,10 +13,15 @@ import {
   askModel,
   CHECKLIST_VERSION,
   checkTwice,
+  callOptionsFor,
+  WEAK_SAMPLE,
+  weakIsLower,
   languageModelFor,
+  takesPictures,
   standInConnect,
   SAMPLE_CHECKLIST,
   SEED,
+  MAX_OUTPUT_TOKENS,
   TEMPERATURE,
   testConnection,
   type ChecklistRequest,
@@ -74,6 +79,7 @@ describe("asking the checklist", () => {
       provider: "openai",
       model: "gpt-4o-2024-08-06",
       milliseconds: 600,
+      tokens: { input: 10, output: 10 },
     });
   });
 
@@ -88,6 +94,30 @@ describe("asking the checklist", () => {
       }),
     ]);
     expect(TEMPERATURE).toBe(0);
+  });
+
+  // Owner, 10 December 2026: a live Task 2 marking ran out of room; every reply may now be 6000
+  // tokens long, and Groq's models think briefly before answering, to fit the plan's minute.
+  it("leaves room for the whole reply, and asks Groq's models to think briefly", async () => {
+    await setProvider("groq", "openai/gpt-oss-120b");
+    await askChecklist(database().db, REQUEST, deps);
+    expect(fake.calls()).toEqual([
+      expect.objectContaining({
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        groq: { reasoningEffort: "low" },
+      }),
+    ]);
+    expect(MAX_OUTPUT_TOKENS).toBe(6000);
+  });
+
+  it.each([
+    ["groq", "llama-3.3-70b-versatile"],
+    ["openai", "gpt-4o-2024-08-06"],
+    ["anthropic", "claude-sonnet-4-5-20250929"],
+  ] as const)("sends no thinking option to %s's %s", async (provider, model) => {
+    await setProvider(provider, model);
+    await askChecklist(database().db, REQUEST, deps);
+    expect(fake.calls()[0]?.groq).toBeUndefined();
   });
 
   it("uses a changed provider from the next call on (ticket 30: never re-marks)", async () => {
@@ -290,9 +320,43 @@ describe("the real adapters (never called here)", () => {
     ["google", "gemini-2.0-flash-001"],
     ["openai", "gpt-4o-2024-08-06"],
     ["anthropic", "claude-sonnet-4-5-20250929"],
+    ["groq", "openai/gpt-oss-120b"],
   ] as const)("make a %s model of the pinned id without calling it", (provider, model) => {
     const made = languageModelFor({ provider, model, apiKey: KEY });
     expect(typeof made === "string" ? made : made.modelId).toBe(model);
+  });
+});
+
+// Owner, 10 December 2026: what is true of one provider alone sits in its own file (llm/).
+describe("each provider's own file in the LLM factory", () => {
+  it("knows which models can see a picture", () => {
+    expect(takesPictures({ provider: "openai", model: "gpt-4o-2024-08-06" })).toBe(true);
+    expect(takesPictures({ provider: "groq", model: "openai/gpt-oss-120b" })).toBe(false);
+    expect(takesPictures({ provider: "groq", model: "qwen/qwen3.8-27b" })).toBe(true);
+  });
+
+  it("gives options of its own only where the model has them", () => {
+    expect(callOptionsFor({ provider: "groq", model: "openai/gpt-oss-20b" })).toEqual({
+      groq: { reasoningEffort: "low" },
+    });
+    expect(callOptionsFor({ provider: "groq", model: "llama-3.3-70b-versatile" })).toEqual({});
+    expect(callOptionsFor({ provider: "google", model: "gemini-2.0-flash-001" })).toEqual({});
+  });
+});
+
+// Owner, 10 December 2026: after switching provider, model or key, a weak answer must be marked
+// lower than the sample on every Criterion, or the model is not fit to mark.
+describe("the weak answer in the hand-run check", () => {
+  it("passes only when every Criterion is lower", () => {
+    expect(weakIsLower([6.5, 6, 5.5, 6], [2, 2, 2, 2])).toBe(true);
+    expect(weakIsLower([6.5, 6, 5.5, 6], [2, 6, 2, 2])).toBe(false);
+    expect(weakIsLower([6.5, 6, 5.5, 6], [7, 7, 7, 7])).toBe(false);
+    expect(weakIsLower([], [])).toBe(false);
+  });
+
+  it("is the sample's task, answered badly", () => {
+    expect(WEAK_SAMPLE.task).toBe(SAMPLE_CHECKLIST.task);
+    expect(WEAK_SAMPLE.answer).not.toBe(SAMPLE_CHECKLIST.answer);
   });
 });
 
@@ -437,5 +501,23 @@ describe("the task's picture", () => {
       ),
     ).rejects.toThrow();
     expect(fake.calls()).toHaveLength(0);
+  });
+});
+
+// Owner, 10 December 2026: Groq's text-only models are sent no picture; the Model Answer still
+// says what it shows.
+describe("a provider that cannot see pictures", () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+
+  it("is sent the task without its picture on Groq's openai/gpt-oss-20b", async () => {
+    await setProvider("groq", "openai/gpt-oss-20b");
+    await askChecklist(
+      database().db,
+      { ...REQUEST, picture: { bytes: PNG, mediaType: "image/png" } },
+      deps,
+    );
+    const [call] = fake.calls();
+    expect(call?.images).toEqual([]);
+    expect(call?.prompt).toContain('"pictureAttached":false');
   });
 });
