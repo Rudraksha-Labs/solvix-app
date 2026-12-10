@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+import {
+  AI_PROVIDERS,
+  API_KEY_MAX,
+  API_KEY_MIN,
+  CALLS_PER_MINUTE_MAX,
+  MODEL_MAX,
+  modelProblem,
+} from "@/lib/forms/ai-models";
+
 /**
  * The environment, checked with Zod at start-up (ADR 0010): the application and the worker
  * refuse to start with a missing or wrong value. Only this file reads process.env.
@@ -15,9 +24,33 @@ const MIN_SESSION_SECRET_LENGTH = 32;
 const httpUrl = z.url({ protocol: /^https?$/ });
 
 const SMTP_LOGIN = ["SMTP_USER", "SMTP_PASSWORD"] as const;
+/** The AI Provider set by the server (owner, 10 December 2026); the first two are needed. */
+const AI_FROM_ENV = ["PROVIDER", "API_KEY", "MODEL", "TEMPERATURE", "CALLS_PER_MINUTE"] as const;
+const TEMPERATURE_MAX = 2;
 
 /** Where the site runs when it runs on this machine. */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+type AiFromEnv = Readonly<
+  Partial<Record<(typeof AI_FROM_ENV)[number], string | number | undefined>>
+>;
+
+/** The server's AI Provider: none of it, or at least the provider and key, with a pinned model. */
+function aiFromEnvRule(env: AiFromEnv, context: z.RefinementCtx): void {
+  const given = AI_FROM_ENV.filter((name) => env[name] !== undefined);
+  if (given.length === 0) return;
+  for (const name of ["PROVIDER", "API_KEY"] as const)
+    if (env[name] === undefined)
+      context.addIssue({
+        code: "custom",
+        path: [name],
+        message: "Needed with the other AI Provider values.",
+      });
+  const provider = AI_PROVIDERS.find((one) => one === env.PROVIDER);
+  const model = env.MODEL;
+  if (provider !== undefined && typeof model === "string" && modelProblem(provider, model) !== null)
+    context.addIssue({ code: "custom", path: ["MODEL"], message: "Not a pinned model." });
+}
 
 export const envSchema = z
   .strictObject({
@@ -65,6 +98,22 @@ export const envSchema = z
      * when the site runs on this machine; never in production.
      */
     AI_STAND_IN: z.enum(["on", "off"]).default("off"),
+    /**
+     * The AI Provider set by the server (owner, 10 December 2026; ADR 0003 revised): when
+     * PROVIDER and API_KEY are given, Marking uses them and not the Setting, and the
+     * Settings page shows them without the key. MODEL and CALLS_PER_MINUTE default to the
+     * provider's suggestion; TEMPERATURE to 0 (randomness off).
+     */
+    PROVIDER: z.enum(AI_PROVIDERS).optional(),
+    API_KEY: z
+      .string()
+      .min(API_KEY_MIN)
+      .max(API_KEY_MAX)
+      .regex(/^[\x21-\x7e]+$/)
+      .optional(),
+    MODEL: z.string().max(MODEL_MAX).optional(),
+    TEMPERATURE: z.coerce.number().min(0).max(TEMPERATURE_MAX).optional(),
+    CALLS_PER_MINUTE: z.coerce.number().int().min(1).max(CALLS_PER_MINUTE_MAX).optional(),
     /** Signs the session cookies (Better Auth's secret); a deploy value, never in the repository. */
     SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH).max(256),
     /**
@@ -80,6 +129,7 @@ export const envSchema = z
      */
     SEED_STUDENT_PASSWORD: z.string().optional(),
   })
+  .superRefine(aiFromEnvRule)
   .superRefine((env, context) => {
     if (env.AI_STAND_IN === "on" && !LOCAL_HOSTS.has(new URL(env.APP_URL).hostname))
       context.addIssue({ code: "custom", path: ["AI_STAND_IN"], message: "Only on this machine." });

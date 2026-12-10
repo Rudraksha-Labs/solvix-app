@@ -320,6 +320,34 @@ describe("the Results lists (ticket 34)", () => {
     expect((await list(student, "express", { page: -3 })).page).toBe(1);
   });
 
+  it("show as many as asked for a box, newest first (decision 186)", async () => {
+    const student = await addStudent(null);
+    for (let minutes = 0; minutes < 70; minutes += 10)
+      await take(student, ids.express, minutes, []);
+    const box = await list(student, "express", { size: 5 });
+    expect(box).toMatchObject({ total: 7, page: 1, pages: 2 });
+    expect(box.rows.map((row) => row.submittedAt)).toEqual([62, 52, 42, 32, 22].map(at));
+  });
+
+  it("search by the Test's title, any case, as text only, a page at a time (decision 186)", async () => {
+    const student = await addStudent(null);
+    await take(student, ids.express, 0, []);
+    await take(student, ids.writingExpress, 10, [{ number: 1, value: TASK_1 }]);
+    await take(student, ids.express, 20, []);
+    const titles = async (query: string, size = 10, page = 1) =>
+      (await list(student, "express", { query, size, page })).rows.map((row) => row.title);
+    expect(await titles("ROOFTOP")).toEqual(["Rooftop gardens", "Rooftop gardens"]);
+    expect(await titles("rivers")).toEqual(["Two rivers"]);
+    expect(await titles("  ")).toHaveLength(3);
+    expect(await titles("rooftop", 1, 2)).toEqual(["Rooftop gardens"]);
+    expect(await list(student, "express", { query: "rooftop", size: 1 })).toMatchObject({
+      total: 2,
+      pages: 2,
+    });
+    for (const odd of ["%", "_", ".*", "' OR 1=1 --", "<script>"])
+      expect(await titles(odd)).toEqual([]);
+  });
+
   it("list both kinds together for an Admin's view of a Student (ticket 40, story 184)", async () => {
     const student = await addStudent(1);
     await take(student, ids.express, 0, []);

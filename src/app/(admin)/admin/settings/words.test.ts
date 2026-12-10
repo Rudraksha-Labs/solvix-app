@@ -7,6 +7,7 @@ import {
   tierFieldsOf,
   trialFieldsOf,
   premiumFieldsOf,
+  withProvider as switchProvider,
 } from "./words";
 
 describe("what the Settings page says (prototype: Admin, Settings)", () => {
@@ -58,5 +59,27 @@ describe("what the Settings page says (prototype: Admin, Settings)", () => {
       defaultPeriodMonths: "1",
     });
     expect(trialFieldsOf(STARTING_SETTINGS.trial)).toEqual({ tierRank: "1", days: "3" });
+  });
+});
+
+// Owner, 10 December 2026: picking a provider fills in its suggested model and calls a minute.
+describe("the AI Provider form's defaults", () => {
+  const blank = { provider: "google", model: "", callsPerMinute: "30", newKey: "" } as const;
+
+  it("fills in the new provider's model and calls a minute", () => {
+    expect(switchProvider(blank, "groq")).toEqual({
+      provider: "groq",
+      model: "openai/gpt-oss-120b",
+      callsPerMinute: "10",
+      newKey: "",
+    });
+  });
+
+  it("keeps a model and calls the Admin typed", () => {
+    const typed = { ...blank, model: "gemini-2.5-pro-002", callsPerMinute: "12" };
+    expect(switchProvider(typed, "groq")).toMatchObject({
+      model: "gemini-2.5-pro-002",
+      callsPerMinute: "12",
+    });
   });
 });

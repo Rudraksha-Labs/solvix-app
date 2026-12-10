@@ -1,10 +1,7 @@
 import type { Database } from "@/lib/db";
 import type { JobContext } from "@/lib/entry";
 import { errorFields } from "@/lib/logger";
-import type { WritingTask } from "@/lib/test-format";
 import { WRITING_CRITERIA } from "@/lib/writing";
-import { finishedAttempt } from "@/modules/attempts";
-import { readSetting } from "@/modules/settings";
 
 import {
   arrangedChecklist,
@@ -16,19 +13,24 @@ import {
 import { criterionBands, floorBand, taskBand, type CriterionBand, type FloorBand } from "./bands";
 import {
   claimMarking,
-  failMarking,
   markMarking,
   recordRun,
-  releaseMarking,
   runsSoFar,
   type Claimed,
   type Given,
   type Run,
 } from "./claim";
 import { countFacts, type CountedFacts } from "./facts";
+import { materialOf, type Material, type PictureOf } from "./material";
 import { takeSlot } from "./pace";
+import { busyWait, failedTry, fieldsOf, MarkingNotYet, type ClaimedTry } from "./tries";
 import type { ChecklistRequest } from "./provider/checklist";
-import { askChecklist, type MarkingOutcome, type ProviderDeps } from "./provider/port";
+import {
+  askChecklist,
+  providerInUse,
+  type MarkingOutcome,
+  type ProviderDeps,
+} from "./provider/port";
 import { tellReady, type MailReady } from "./ready";
 import { settleAttempt } from "./settle";
 import { CHECKLIST_VERSION } from "./steady";
@@ -36,14 +38,18 @@ import { CHECKLIST_VERSION } from "./steady";
 /**
  * Marking one task (tickets 31 and 32; spec, Writing Marking; ADR 0006 and 0008): code counts the
  * facts; an answer at the floor is given its band by rule without the AI Provider; otherwise the
- * provider in Settings answers the checklist twice, in two fixed arrangements, and a third time
+ * provider in Settings, sent the task, its Model Answer and the answer, judges the whole answer
+ * and then answers the checklist (one call per marking), twice, in two fixed arrangements, and a third time
  * when the two disagree or the Writing band is out of line, each call paced to the calls-a-minute
- * Setting; code turns the answers and the facts into bands. A failed try is tried again with growing waits, six tries
- * in all (five retries); then the Marking is Failed. The Student's text never reaches a log.
+ * Setting; code turns the answers and the facts into bands. A failed try is tried again with growing waits, five tries
+ * in all (four retries); then the Marking is Failed. A busy provider uses no try: the Marking waits
+ * and is queued again, as often as it takes (owner, 10 December 2026). Each call's tokens are logged. The Student's text never reaches a log.
  */
 
-/** The first try and five retries. */
-export const MARKING_MAX_TRIES = 6;
+export { busyWaitSeconds, MARKING_MAX_TRIES, MarkingNotYet } from "./tries";
+
+/** The Marking queued again after a busy provider, with how many times it has waited so far. */
+export type MarkLater = { readonly markingId: string; readonly busyWaits: number };
 
 export type MarkingDeps = {
   readonly db: Database;
@@ -54,43 +60,38 @@ export type MarkingDeps = {
   readonly mailReady: MailReady;
   /** The Student's latest Reading and Listening Module Mock bands (from Results). */
   readonly otherBands: (studentId: string) => Promise<OtherBands>;
+  /**
+   * The task's picture as kept with the Test Version, sent with the answer (owner, 9 December
+   * 2026); none when not given (a test without file storage) or not found.
+   */
+  readonly picture?: PictureOf;
   /** Queues these Markings again, for their third marking. */
   readonly markAgain: (markingIds: readonly string[], correlationId: string) => Promise<void>;
+  /**
+   * Queues this Marking again to start after so many seconds, when the provider was busy; without
+   * it a busy provider counts as a failed try.
+   */
+  readonly markLater?: (job: MarkLater, seconds: number, correlationId: string) => Promise<void>;
 };
-
-/** Thrown so the queue tries again later; it says nothing about the answer or the provider. */
-export class MarkingNotYet extends Error {
-  constructor() {
-    super("The Marking could not be made; it will be tried again.");
-    this.name = "MarkingNotYet";
-  }
-}
-
-type Material = { readonly task: WritingTask; readonly answer: string; readonly title: string };
-
-async function materialOf(db: Database, marking: Claimed): Promise<Material | null> {
-  const done = await finishedAttempt(db, marking);
-  if (done?.state !== "submitted" || done.test.module !== "writing") return null;
-  const task = done.test.writing.tasks[marking.place - 1];
-  if (task === undefined) return null;
-  return { task, answer: done.answers[marking.place] ?? "", title: done.test.title };
-}
 
 function requestFor(marking: Claimed, material: Material, ordinal: Ordinal): ChecklistRequest {
   const comment = marking.depth === "detailed" && ordinal === 1;
   return {
     task: material.task.text,
+    modelAnswer: material.task.modelAnswer,
     answer: material.answer,
+    ...(material.picture === null ? {} : { picture: material.picture }),
+    criteria: [...WRITING_CRITERIA[marking.task]],
     questions: arrangedChecklist(marking.task, ordinal).map(({ id, text }) => ({ id, text })),
     commentOn: comment ? [...WRITING_CRITERIA[marking.task]] : [],
   };
 }
 
 async function askPaced(deps: MarkingDeps, request: ChecklistRequest): Promise<MarkingOutcome> {
-  const setting = await readSetting(deps.db, "aiProvider");
-  if (setting === null) return { ok: false, problem: { kind: "not-set" } };
+  const inUse = await providerInUse(deps.db, deps.provider);
+  if (!inUse.ok) return inUse;
   const now = deps.now();
-  const slot = await takeSlot(deps.db, setting.callsPerMinute, now);
+  const slot = await takeSlot(deps.db, inUse.callsPerMinute, now);
   const wait = slot.getTime() - now.getTime();
   if (wait > 0) await deps.sleep(wait);
   return askChecklist(deps.db, request, deps.provider);
@@ -125,30 +126,6 @@ function markedGiven(facts: CountedFacts, marked: Marked): Given {
   return { facts, bands, taskBand: taskBand(given), floor: null, disagreed };
 }
 
-type Fields = Readonly<Record<string, string | number>>;
-
-const fieldsOf = (marking: Claimed): Fields => ({
-  ...{ markingId: marking.id, attemptId: marking.attemptId },
-  ...{ place: marking.place, tries: marking.tries },
-});
-
-/** A try that failed: let go to be tried again (thrown), or Failed after the last try. */
-async function failedTry(
-  deps: MarkingDeps,
-  marking: Claimed,
-  problem: string,
-  context: JobContext,
-): Promise<void> {
-  const fields = { ...fieldsOf(marking), problem };
-  if (marking.tries < MARKING_MAX_TRIES) {
-    await releaseMarking(deps.db, marking.id, problem);
-    context.logger.warn("marking not made, will try again", fields);
-    throw new MarkingNotYet();
-  }
-  await failMarking(deps.db, marking.id, problem, deps.now());
-  context.logger.error("marking failed after every try", fields);
-}
-
 /** The provider's marking as it is recorded: who marked it, its answers and its timings. */
 function runOf(
   outcome: Extract<MarkingOutcome, { ok: true }>,
@@ -156,7 +133,8 @@ function runOf(
 ): Run {
   return {
     ...{ ordinal: made.ordinal, provider: outcome.provider, model: outcome.model },
-    ...{ checklistVersion: CHECKLIST_VERSION, answers: outcome.reply.answers, bands: made.bands },
+    ...{ checklistVersion: CHECKLIST_VERSION, overall: outcome.reply.overall },
+    ...{ answers: outcome.reply.answers, bands: made.bands },
     ...{ startedAt: made.startedAt, milliseconds: outcome.milliseconds },
     comments:
       made.ordinal === 1 && outcome.reply.comments.length > 0 ? outcome.reply.comments : null,
@@ -164,7 +142,7 @@ function runOf(
 }
 
 type Work = {
-  readonly marking: Claimed;
+  readonly marking: ClaimedTry;
   readonly material: Material;
   readonly facts: CountedFacts;
 };
@@ -179,10 +157,17 @@ async function oneMarking(
   const startedAt = deps.now();
   const outcome = await askPaced(deps, requestFor(work.marking, work.material, ordinal));
   if (!outcome.ok) {
-    await failedTry(deps, work.marking, outcome.problem.kind, context);
+    if (outcome.problem.kind === "busy") await busyWait(deps, work.marking, context);
+    else await failedTry(deps, work.marking, outcome.problem.kind, context);
     return null;
   }
-  const bands = [...criterionBands(work.marking.task, outcome.reply.answers, work.facts)];
+  context.logger.info("marking call made", {
+    ...fieldsOf(work.marking),
+    ...{ ordinal, model: outcome.model, milliseconds: outcome.milliseconds },
+    ...{ inputTokens: outcome.tokens.input, outputTokens: outcome.tokens.output },
+  });
+  const overall = outcome.reply.overall.map((part) => part.band);
+  const bands = [...criterionBands(work.marking.task, outcome.reply.answers, work.facts, overall)];
   await recordRun(deps.db, work.marking, runOf(outcome, { ordinal, startedAt, bands }));
   return bands;
 }
@@ -203,7 +188,9 @@ async function markings(
   context: JobContext,
 ): Promise<Marked | null> {
   const made = await runsSoFar(deps.db, work.marking.id);
-  const marked = made.map((run) => criterionBands(work.marking.task, run.answers, work.facts));
+  const marked = made.map((run) =>
+    criterionBands(work.marking.task, run.answers, work.facts, run.overall),
+  );
   for (const ordinal of ORDINALS) {
     if (ordinal <= marked.length) continue;
     if (ordinal === 3 && !needsThird(work.marking, marked)) break;
@@ -246,10 +233,10 @@ async function settle(deps: MarkingDeps, work: Work, context: JobContext): Promi
 
 async function markClaimed(
   deps: MarkingDeps,
-  marking: Claimed,
+  marking: ClaimedTry,
   context: JobContext,
 ): Promise<void> {
-  const material = await materialOf(deps.db, marking);
+  const material = await materialOf(deps.db, deps.picture, marking);
   if (material === null) return failedTry(deps, marking, "no-answer", context);
   const facts = countFacts(material.answer, material.task.minWords);
   const work = { marking, material, facts };
@@ -259,14 +246,16 @@ async function markClaimed(
 /** Runs one try of one Marking; nothing when it is done, failed or being tried elsewhere. */
 export async function markWriting(
   deps: MarkingDeps,
-  markingId: string,
+  job: { readonly markingId: string; readonly busyWaits?: number | undefined },
   context: JobContext,
 ): Promise<void> {
-  const marking = await claimMarking(deps.db, markingId, deps.now());
-  if (marking === null) {
+  const { markingId } = job;
+  const claimed = await claimMarking(deps.db, markingId, deps.now());
+  if (claimed === null) {
     context.logger.info("marking already handled", { markingId });
     return;
   }
+  const marking = { ...claimed, busyWaits: job.busyWaits ?? 0 };
   try {
     await markClaimed(deps, marking, context);
   } catch (error) {

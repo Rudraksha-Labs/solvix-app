@@ -51,6 +51,9 @@
  * Ticket 43: `unplayableTests`, the published Listening Tests the last checks found cannot be
  * played, for the admin Overview; `bankCounts` gives its published figure.
  *
+ * Work of 8 December 2026 (decision 184): `noteTestOpened` keeps a Student's first opening of a
+ * Test's start page and `openedTests` reads them, so a Test is "New" only until opened.
+ *
  * Its tables live in `tables.ts` here and are used by no other module
  * (`solvix/module-boundaries`).
  */
@@ -59,6 +62,8 @@ export type { ImportInput } from "./import";
 export type { ImportedTest, ImportOutcome, ImportReport } from "./report";
 export { addMissingFile } from "./media";
 export type { AddFileInput, AddFileResult } from "./media";
+export { BANK_PAGE_SIZE, bankPage } from "./bank-page";
+export type { BankPage } from "./bank-page";
 export { bankCounts, bankFilterSchema, listTests, TEST_STATES } from "./reads";
 export type { BankFilter, BankRow, TestFileState, TestState } from "./reads";
 export { testForAdmin } from "./admin-test";
@@ -70,8 +75,11 @@ export type { FormatDownload } from "./kit";
 export { copyTest, deleteTest } from "./copies";
 export type { CopyResult, DeleteResult } from "./copies";
 export type { ChangeInput } from "./changes";
-export { exportTest } from "./export";
+export { exportTest, keptPicture } from "./export";
+export type { KeptPicture } from "./export";
 export { hideTest, publishTest, readNewTestsNews } from "./states";
+export { noteTestOpened, openedTests } from "./opened";
+export type { Opening } from "./opened";
 export type { HideResult, PublishResult } from "./states";
 export {
   publishedTest,
@@ -82,8 +90,8 @@ export {
   versionFile,
 } from "./versions";
 export type { HeldVersion, SaveContentInput, SaveContentResult, StartedVersion } from "./versions";
-export { publishedTests } from "./published";
-export type { ListedTest } from "./published";
+export { detailsFor, publishedIndex, publishedTests } from "./published";
+export type { IndexedTest, ListedTest } from "./published";
 export { NEW_TESTS_MAIL, newTestsMailJob } from "./announce";
 export type { NewTestsMailDeps, NewTestsMailRequest } from "./announce";
 export { checkTestRecordings } from "./checks";

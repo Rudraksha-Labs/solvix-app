@@ -13,6 +13,10 @@ export const TYPE_NAMES: Readonly<Record<FormType, string>> = {
   matching_headings: QUESTION_TYPE_NAMES.matching_headings,
   sentence_completion: QUESTION_TYPE_NAMES.sentence_completion,
   summary_completion: QUESTION_TYPE_NAMES.summary_completion,
+  matching_information: QUESTION_TYPE_NAMES.matching_information,
+  matching_features: QUESTION_TYPE_NAMES.matching_features,
+  short_answer: QUESTION_TYPE_NAMES.short_answer,
+  diagram_label_completion: QUESTION_TYPE_NAMES.diagram_label_completion,
 };
 
 /** The Question Types each Module may use (README section 7). */
@@ -24,8 +28,19 @@ export const TYPES_FOR: Readonly<Record<"reading" | "listening", readonly FormTy
     "matching_headings",
     "sentence_completion",
     "summary_completion",
+    "matching_information",
+    "matching_features",
+    "diagram_label_completion",
+    "short_answer",
   ],
-  listening: ["multiple_choice", "sentence_completion", "summary_completion"],
+  listening: [
+    "multiple_choice",
+    "sentence_completion",
+    "summary_completion",
+    "matching_features",
+    "diagram_label_completion",
+    "short_answer",
+  ],
 };
 
 /** "Add a question", or what a question of this type is. */
@@ -36,6 +51,10 @@ export const ADD_QUESTION: Readonly<Record<FormType, string>> = {
   matching_headings: "Add a paragraph to match",
   sentence_completion: "Add a sentence",
   summary_completion: "Add a gap",
+  matching_information: "Add a piece of information",
+  matching_features: "Add a statement",
+  short_answer: "Add a question",
+  diagram_label_completion: "Add a label",
 };
 
 export const SECTION_WORD: Readonly<Record<FormModule, string>> = {

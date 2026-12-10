@@ -2,6 +2,15 @@ import { z } from "zod";
 
 import { defineForm } from "@/lib/entry";
 
+import {
+  AI_PROVIDERS,
+  API_KEY_MAX,
+  API_KEY_MIN,
+  CALLS_PER_MINUTE_MAX,
+  MODEL_MAX,
+  modelProblem,
+  type AiProvider,
+} from "./ai-models";
 import { jsonField, wholeNumber } from "./settings";
 
 /**
@@ -12,51 +21,21 @@ import { jsonField, wholeNumber } from "./settings";
  * plain. Safe in the browser.
  */
 
-/** The providers Solvix has an adapter for (the Vercel AI SDK's). Which one is used is a Setting. */
-export const AI_PROVIDERS = ["google", "openai", "anthropic"] as const;
-export type AiProvider = (typeof AI_PROVIDERS)[number];
+export {
+  AI_PROVIDER_DEFAULTS,
+  AI_PROVIDER_WORDS,
+  AI_PROVIDERS,
+  API_KEY_MAX,
+  API_KEY_MIN,
+  CALLS_PER_MINUTE_MAX,
+  MODEL_MAX,
+  modelExample,
+  modelProblem,
+} from "./ai-models";
+export type { AiProvider } from "./ai-models";
 
-export const AI_PROVIDER_WORDS: Readonly<Record<AiProvider, string>> = {
-  google: "Google Gemini",
-  openai: "OpenAI",
-  anthropic: "Anthropic",
-};
-
-/**
- * What a pinned model id looks like for each provider: it ends in a version number or a date, so
- * it never points to a newer model later. A name without one is an alias and is refused.
- */
-const PINNED: Readonly<Record<AiProvider, { readonly pattern: RegExp; readonly example: string }>> =
-  {
-    google: {
-      pattern: /^gemini-[a-z0-9.-]+-(?:\d{3}|\d{2}-\d{2}|\d{2}-\d{4})$/,
-      example: "gemini-2.0-flash-001",
-    },
-    openai: { pattern: /^[a-z][a-z0-9.-]*-\d{4}-\d{2}-\d{2}$/, example: "gpt-4o-2024-08-06" },
-    anthropic: { pattern: /^claude-[a-z0-9.-]+-\d{8}$/, example: "claude-sonnet-4-5-20250929" },
-  };
-
-export function modelExample(provider: AiProvider): string {
-  return PINNED[provider].example;
-}
-
-export const MODEL_MAX = 100;
-export const CALLS_PER_MINUTE_MAX = 600;
-export const API_KEY_MIN = 12;
-export const API_KEY_MAX = 300;
 const SEALED_MAX = 1000;
 const ENDING_LENGTH = 4;
-
-/** Why a model id cannot be used with this provider, or null when it is pinned. */
-export function modelProblem(provider: AiProvider, model: string): string | null {
-  const { pattern, example } = PINNED[provider];
-  if (model === "") return `Give the model's exact name, such as ${example}.`;
-  if (!/^[a-z0-9][a-z0-9.-]*$/.test(model))
-    return `Use the model's id as the provider writes it, such as ${example}.`;
-  if (model.includes("latest") || !pattern.test(model))
-    return `That name can point to a newer model later, so Marking could change. Give the exact, pinned version, such as ${example}.`;
-  return null;
-}
 
 const providerField = z.enum(AI_PROVIDERS, "Choose the AI Provider.");
 const modelField = z

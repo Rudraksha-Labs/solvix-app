@@ -1,4 +1,4 @@
-/* 13.1 The admin frame: plainer and denser than the Student side, with no visible scrollbars. */
+/* 13.1 The admin frame: plainer and denser than the Student side, with Solvix's own scrollbar (DS-19). */
 .frame {
   --d: var(--d-2);
   --r: var(--r-sm);
@@ -277,11 +277,6 @@
     padding: var(--sp-3);
     border-right: var(--border) solid var(--line);
     background: var(--surface);
-    scrollbar-width: none;
-  }
-
-  .side::-webkit-scrollbar {
-    display: none;
   }
 
   .bar {

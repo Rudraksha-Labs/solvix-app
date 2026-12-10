@@ -6,14 +6,14 @@ import { ComingSoon } from "@/components/ui/coming-soon";
 import { Bow } from "@/components/ui/wrapped-piece";
 import { stagger } from "@/lib/motion";
 
-import { KIND_NAMES } from "../_words/test-words";
 import styles from "../tests.module.css";
 import type { TestCardView } from "./view";
 import { givesWords, lockedLabel, lockWords, scoreLine, takenWords, TESTS } from "./words";
 
 /**
  * A Test card (design system 10.6 and 10.12; stories 63, 64 and 67; prototype: Tests): its Test
- * Kind, title, length and size, and its state as a word with a mark (never colour alone): "New",
+ * Kind, title, length and size, and its state as a word with a mark (never colour alone): "New"
+ * until the Student first opens it (decision 184),
  * "Taken" with the last and best score, "None left this month", "Coming soon", or wrapped like a
  * present when the Tier does not include it, as a link to the Tiers page.
  */
@@ -51,6 +51,7 @@ function Badge({ card }: Readonly<{ card: TestCardView }>): ReactNode {
         {takenWords(card.taken.times)}
       </span>
     );
+  if (!card.isNew) return null;
   return (
     <span className={styles["tag"]} data-tag="new">
       <Sparkles {...ICON} />
@@ -78,12 +79,11 @@ function Scores({ card }: Readonly<{ card: TestCardView }>): ReactNode {
 function Head({ card }: Readonly<{ card: TestCardView }>): ReactNode {
   return (
     <div className={styles["chead"]}>
-      <span className={styles["tags"]}>
-        <span className={styles["tag"]} data-tag="m">
-          {KIND_NAMES[card.kind]}
+      {card.offer.state === "locked" ? null : (
+        <span className={styles["tags"]}>
+          <Badge card={card} />
         </span>
-        {card.offer.state === "locked" ? null : <Badge card={card} />}
-      </span>
+      )}
       <h3>{card.title}</h3>
     </div>
   );

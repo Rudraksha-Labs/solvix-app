@@ -18,6 +18,7 @@ import { Tools, TextBox, TextInput } from "./bits";
 import { choicesOf, FixedChoices, FixedReasons, OptionReasons, OptionsField } from "./choices";
 import { useForm } from "./form-context";
 import styles from "./form.module.css";
+import { LetterAnswer, LetterReasons, lettersOf } from "./matching";
 
 /**
  * One question as a row of its group (stories 216 to 218): its number, whether it is complete,
@@ -44,6 +45,10 @@ const PROMPT_NAME: Readonly<Record<WorkGroup["type"], string>> = {
   matching_headings: "The paragraph",
   sentence_completion: "The sentence",
   summary_completion: "",
+  matching_information: "The information",
+  matching_features: "The statement",
+  short_answer: "The question",
+  diagram_label_completion: "The label",
 };
 
 const PROMPT_LABEL: Readonly<Record<WorkGroup["type"], string>> = {
@@ -53,7 +58,16 @@ const PROMPT_LABEL: Readonly<Record<WorkGroup["type"], string>> = {
   matching_headings: "Paragraph",
   sentence_completion: "Sentence, with ____ where the gap is",
   summary_completion: "",
+  matching_information: "Information to find in a paragraph",
+  matching_features: "Statement",
+  short_answer: "Question",
+  diagram_label_completion: "Label beside the answer box",
 };
+
+/** What the field shows while it is empty. */
+function placeholderOf(type: WorkGroup["type"], number: number): string | undefined {
+  return type === "diagram_label_completion" ? `Label ${String(number)}` : undefined;
+}
 
 function Prompt({ at, group, question, number }: Readonly<QuestionRowProps>): ReactNode {
   const { edit } = useForm();
@@ -63,6 +77,7 @@ function Prompt({ at, group, question, number }: Readonly<QuestionRowProps>): Re
       label={PROMPT_LABEL[group.type]}
       aria-label={`${PROMPT_NAME[group.type]} of question ${String(number)}`}
       rows={1}
+      placeholder={placeholderOf(group.type, number)}
       value={question.prompt}
       onText={(prompt) => {
         edit((work) => changeQuestionFields(work, at, { prompt }));
@@ -70,6 +85,9 @@ function Prompt({ at, group, question, number }: Readonly<QuestionRowProps>): Re
     />
   );
 }
+
+/** Matching Information and Matching Features: answered by a letter, with reasons by letter. */
+const LETTERED = new Set<WorkGroup["type"]>(["matching_information", "matching_features"]);
 
 function OwnFields(props: Readonly<QuestionRowProps>): ReactNode {
   const { group } = props;
@@ -80,6 +98,8 @@ function OwnFields(props: Readonly<QuestionRowProps>): ReactNode {
     return (
       <HeadingAnswer {...props} paragraphs={props.paragraphs} headings={group.headings.length} />
     );
+  if (LETTERED.has(group.type))
+    return <LetterAnswer {...props} letters={lettersOf(group, props.paragraphs)} />;
   return <AcceptedAnswers {...props} />;
 }
 
@@ -90,11 +110,27 @@ function hasReasons(question: WorkQuestion): boolean {
   );
 }
 
-/** Why the other choices are wrong: folded, open when one is written (README 7.2). */
+/** The reasons by the Question Type: by option, by fixed choice, or by letter. */
+function Reasons(props: Readonly<QuestionRowProps>): ReactNode {
+  const { group } = props;
+  if (group.type === "multiple_choice") return <OptionReasons {...props} />;
+  if (LETTERED.has(group.type))
+    return <LetterReasons {...props} letters={lettersOf(group, props.paragraphs)} />;
+  return <FixedReasons {...props} choices={choicesOf(group.type)} />;
+}
+
+const REASONED = new Set<WorkGroup["type"]>([
+  "multiple_choice",
+  "true_false_not_given",
+  "yes_no_not_given",
+  "matching_information",
+  "matching_features",
+]);
+
+/** Why the other choices are wrong: folded, open when one is written (README 7.2, 7.5, 7.6). */
 function WhyNot(props: Readonly<QuestionRowProps>): ReactNode {
   const { group, question } = props;
-  const fixed = group.type === "true_false_not_given" || group.type === "yes_no_not_given";
-  if (group.type !== "multiple_choice" && !fixed) return null;
+  if (!REASONED.has(group.type)) return null;
   return (
     <details className={styles["fold"]} open={hasReasons(question)}>
       <summary>
@@ -102,11 +138,7 @@ function WhyNot(props: Readonly<QuestionRowProps>): ReactNode {
         <span className={styles["hint"]}>(optional, shown to Max)</span>
       </summary>
       <div className={styles["foldBody"]}>
-        {fixed ? (
-          <FixedReasons {...props} choices={choicesOf(group.type)} />
-        ) : (
-          <OptionReasons {...props} />
-        )}
+        <Reasons {...props} />
       </div>
     </details>
   );

@@ -52,7 +52,7 @@ const BASE = {
 
 const NOT_OPTIONS = '"options" on a question belongs only to multiple_choice';
 const NOT_WHY_NOT =
-  '"whyNot" on a question belongs only to true_false_not_given and yes_no_not_given; for options put it on each wrong option';
+  '"whyNot" on a question belongs only to true_false_not_given, yes_no_not_given, matching_information and matching_features; for options put it on each wrong option';
 const ELSEWHERE: Misplaced = { options: NOT_OPTIONS, whyNot: NOT_WHY_NOT };
 
 /** Every field a question may have, whatever its type, as the checker names them. */
@@ -70,6 +70,20 @@ const QUESTION_FIELDS = [
 export const promptQuestion = strict(
   { ...BASE, prompt: text("prompt") },
   { misplaced: ELSEWHERE, allowed: QUESTION_FIELDS },
+);
+
+/**
+ * Matching Information and Matching Features (7.5, 7.6; decision 188): `whyNot` maps a wrong
+ * letter to why it is wrong. Which letters are offered is known only to the group or the
+ * passage, so they check its keys (`group-rules.ts`, `reasonsFromIds`).
+ */
+export const letterQuestion = strict(
+  {
+    ...BASE,
+    prompt: text("prompt"),
+    whyNot: z.record(z.string(), text("whyNot"), { error: '"whyNot" must be a map' }).optional(),
+  },
+  { misplaced: { options: NOT_OPTIONS }, allowed: QUESTION_FIELDS },
 );
 
 /** Matching Headings (7.4): `source`, the paragraph's letter, is needed. */
@@ -150,6 +164,7 @@ export const tableQuestion = gapQuestion("table_completion");
 export const flowChartQuestion = gapQuestion("flow_chart_completion");
 
 export type PromptQuestion = z.infer<typeof promptQuestion>;
+export type LetterQuestion = z.infer<typeof letterQuestion>;
 export type ChoiceQuestion = z.infer<typeof choiceQuestion>;
 export type FixedQuestion = z.infer<typeof trueFalseQuestion>;
 export type GapQuestion = z.infer<typeof summaryQuestion>;

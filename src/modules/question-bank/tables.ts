@@ -182,3 +182,20 @@ export const testWorkMedia = pgTable(
     check("test_work_media_kind", sql`${table.kind} in ('image', 'audio')`),
   ],
 );
+
+/**
+ * A Student's first opening of a Test's start page (decision 184): a Test is "New" to that
+ * Student until then. One row per Student and Test, never changed; gone with the Test.
+ */
+export const testOpenings = pgTable(
+  "test_openings",
+  {
+    /** The Student (Accounts' user). */
+    studentId: uuid("student_id").notNull(),
+    testId: uuid("test_id")
+      .notNull()
+      .references(() => tests.id, { onDelete: "cascade" }),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ name: "test_openings_pk", columns: [table.studentId, table.testId] })],
+);

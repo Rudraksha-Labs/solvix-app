@@ -30,6 +30,9 @@ const HEADINGS: SheetGroup = {
     { id: "iv", text: "Homes move further from work" },
   ],
   wordList: null,
+  letters: null,
+  lettersReusable: false,
+  image: null,
   questions: ["A", "B", "C"].map((letter, index) => ({
     number: index + 1,
     prompt: `Paragraph ${letter}`,

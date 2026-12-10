@@ -2,16 +2,26 @@ import { groupsOf, wordCount, type QuestionGroup, type TestFile } from "@/lib/te
 
 /**
  * Marking Reading and Listening by fixed rules (spec, Marking Reading and Listening; no AI). An
- * answer is right when, trimmed, with spaces collapsed, in lower case and without one final full
- * stop, it equals one of the accepted answers treated the same way. An accepted answer may mark
+ * answer is right when, trimmed, with spaces collapsed, in lower case, with curly apostrophes and
+ * quotes made straight and without one final full stop, it equals one of the accepted answers treated the same way. An accepted answer may mark
  * optional words in brackets, "(the) library", so both forms are accepted. A gap answer with more
  * words than its group's limit is wrong, even if it would match, and keeps that reason for the
  * Result on every Tier and kind (story 126). No other reason is worked out (decision 104).
  */
 
-/** An answer as it is compared: trimmed, spaces collapsed, lower case, no final full stop. */
+/**
+ * An answer as it is compared: trimmed, spaces collapsed, lower case, curly apostrophes and quotes
+ * made straight (a phone types "Broca’s"), no final full stop.
+ */
 export function normalisedAnswer(text: string): string {
-  return text.trim().replace(/\s+/g, " ").toLowerCase().replace(/\.$/, "").trim();
+  return text
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\.$/, "")
+    .trim();
 }
 
 const OPTIONAL = /\(([^()]*)\)/;

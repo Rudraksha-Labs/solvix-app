@@ -32,6 +32,18 @@ const DAY = 24 * 60 * 60 * 1000;
 /** 10 December 2026, 11:45 in Kathmandu. */
 const NOW = new Date("2026-12-10T06:00:00Z");
 const days = (n: number): Date => new Date(NOW.getTime() + n * DAY);
+const HOUR = 60 * 60 * 1000;
+
+// A Student asks an hour before the Admin decides at NOW: the "sent for approval" notice is
+// stamped with the clock, so it must come before the decision's, whatever today's date is.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(NOW.getTime() - HOUR));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 let counter = 0;
 

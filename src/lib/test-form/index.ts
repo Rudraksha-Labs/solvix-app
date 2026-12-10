@@ -8,14 +8,17 @@ export { checkWork, formWords, problemSection, workCount } from "./check";
 export type { WorkCheck, WorkCount } from "./check";
 export {
   addGroup,
+  addGroupOption,
   addHeading,
   changeGroup,
   changeGroupFields,
+  changeGroupOption,
   changeGroupType,
   changeHeading,
   copyGroup,
   moveGroup,
   removeGroup,
+  removeGroupOption,
   removeHeading,
 } from "./edit-groups";
 export type { GroupAt, GroupFields } from "./edit-groups";

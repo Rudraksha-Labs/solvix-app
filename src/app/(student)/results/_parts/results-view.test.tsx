@@ -4,11 +4,14 @@ import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 import type { ResultRow, ResultsPage } from "@/modules/results";
 
 import { ResultsView } from "./results-view";
-import type { ResultsView as View } from "./view";
+import { resultsView, type Asked, type BoxesRead } from "./view";
 
-// Ticket 34 (stories 137, 139 and 270; decision 131; prototype: Results): two boxes, each row
-// opening its own Result with its figure in words, Band Scores labelled an estimate, Marking
-// being prepared shown as such, pages, and an invitation when there is nothing yet.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+
+// Ticket 34 (stories 137, 139 and 270; decisions 131 and 186; prototype: Results): each Module's
+// two boxes, each row opening its own Result with its figure in words, Band Scores labelled an
+// estimate, Marking being prepared shown as such, "Show all" and its pop-up, and an invitation
+// when there is nothing yet.
 
 const NOW = new Date("2026-12-10T06:00:00Z");
 
@@ -24,9 +27,25 @@ const page = (rows: readonly ResultRow[], more: Partial<ResultsPage> = {}): Resu
   ...more,
 });
 
-const view = (express: ResultsPage, moduleMocks: ResultsPage, filter: View["filter"] = "all") => (
-  <ResultsView view={{ filter, boxes: { express, module: moduleMocks }, now: NOW }} />
-);
+const EMPTY = page([]);
+
+/** The page with these Results in one Module (Reading unless said), as the server reads it. */
+const view = (
+  express: ResultsPage,
+  moduleMocks: ResultsPage,
+  filter: Asked["filter"] = "all",
+  show: Asked["show"] = null,
+  showAll: ResultsPage | null = null,
+) => {
+  const shownIn = filter === "all" ? "reading" : filter;
+  const boxes: BoxesRead = new Map(
+    (["reading", "listening", "writing"] as const).map((name) => [
+      name,
+      name === shownIn ? { express, module: moduleMocks } : { express: EMPTY, module: EMPTY },
+    ]),
+  );
+  return <ResultsView view={resultsView({ filter, show }, { boxes, showAll, now: NOW })} />;
+};
 
 const box = (name: RegExp) => screen.getByRole("region", { name });
 
@@ -83,7 +102,7 @@ describe("the Results page (ticket 34)", () => {
   });
 
   it("keeps the filter in the address, and says when a box has none in that Module", () => {
-    render(view(page([]), page([row("m1", { kind: "module" })]), "writing"));
+    render(view(page([]), page([row("m1", { kind: "module", module: "writing" })]), "writing"));
     expect(screen.getByRole("link", { name: "Writing" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Reading" })).toHaveAttribute(
       "href",
@@ -91,41 +110,71 @@ describe("the Results page (ticket 34)", () => {
     );
     expect(screen.getByRole("link", { name: "All" })).toHaveAttribute("href", "/results");
     expect(screen.getByRole("status")).toHaveTextContent("1 Result in Writing");
-    expect(
-      within(box(/Express Mocks/)).getByText("No Express Mocks in Writing yet."),
-    ).toBeVisible();
+    expect(within(box(/Express Mocks/)).getByText("No Writing Express Mocks yet.")).toBeVisible();
   });
 
-  it("pages each box on its own, keeping the filter and the other box's page", () => {
-    const rows = [row("a1")];
+  it("shows each Module with Results in its own section, under All (decision 186)", () => {
+    render(view(page([row("a1")]), EMPTY));
+    expect(screen.getByRole("region", { name: "Reading" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Writing" })).toBeNull();
+  });
+
+  it("offers Show all, with no number, only when a box has more (decision 186)", () => {
+    const five = ["a", "b", "c", "d", "e"].map((id) => row(id));
+    render(view(page(five, { total: 12, pages: 3 }), page([row("m1", { kind: "module" })])));
+    const link = within(box(/Express Mocks/)).getByRole("link", {
+      name: "Show all: Reading Express Mocks",
+    });
+    expect(link).toHaveTextContent(/^Show all$/);
+    expect(link).toHaveAttribute("href", "/results?show=reading-express");
+    expect(within(box(/Module Mocks/)).queryByRole("link", { name: /Show all/ })).toBeNull();
+  });
+
+  it("opens the Show all pop-up with a page of Results and its pages (decision 186)", () => {
+    const shown = page([row("p1", { title: "Night trains" })], { total: 25, page: 2, pages: 3 });
     render(
       view(
-        page(rows, { total: 25, page: 2, pages: 3 }),
-        page([row("m1", { kind: "module" })], { total: 12, page: 2, pages: 2 }),
+        page([row("a1")]),
+        EMPTY,
         "reading",
+        {
+          module: "reading",
+          kind: "express",
+          query: "night",
+          page: 2,
+        },
+        shown,
       ),
     );
-    const express = within(screen.getByRole("navigation", { name: "Express Mocks, pages" }));
-    expect(express.getByText("Page 2 of 3")).toBeInTheDocument();
-    expect(express.getByRole("link", { name: "Newer" })).toHaveAttribute(
+    const dialog = within(screen.getByRole("dialog", { name: "Reading Express Mocks" }));
+    expect(dialog.getByRole("link", { name: /Night trains/ })).toHaveAttribute(
       "href",
-      "/results?module=reading&module-page=2",
+      "/results/p1",
     );
-    expect(express.getByRole("link", { name: "Older" })).toHaveAttribute(
+    expect(dialog.getByText("Page 2 of 3")).toBeInTheDocument();
+    expect(dialog.getByRole("link", { name: "Next" })).toHaveAttribute(
       "href",
-      "/results?module=reading&express-page=3&module-page=2",
+      "/results?module=reading&show=reading-express&q=night&page=3",
     );
-    const modules = within(screen.getByRole("navigation", { name: "Module Mocks, pages" }));
-    expect(modules.queryByRole("link", { name: "Older" })).toBeNull();
-    expect(modules.getByRole("link", { name: "Newer" })).toHaveAttribute(
-      "href",
-      "/results?module=reading&express-page=2",
-    );
+    expect(dialog.getByRole("searchbox")).toHaveValue("night");
   });
 
-  it("shows no pages when a box fits on one", () => {
-    render(view(page([row("a1")]), page([])));
-    expect(screen.queryByRole("navigation", { name: /pages/ })).toBeNull();
+  it("says when no Result matches the search (decision 186)", () => {
+    render(
+      view(
+        page([row("a1")]),
+        EMPTY,
+        "all",
+        {
+          module: "reading",
+          kind: "express",
+          query: "boats",
+          page: 1,
+        },
+        page([]),
+      ),
+    );
+    expect(within(screen.getByRole("dialog")).getByText("No Results match")).toBeInTheDocument();
   });
 
   it("invites a first test when there are no Results at all", () => {

@@ -34,6 +34,9 @@ describe("a gap answer against its accepted answers and word limit", () => {
     // within the limit
     ["well-known writers", ["well-known writers"], 2, true],
     ["don't stop", ["don't stop"], 2, true],
+    // a curly apostrophe or quote is the same as a straight one
+    ["Broca’s area", ["Broca's area"], 2, true],
+    ["Broca's area", ["Broca’s area"], 2, true],
     // nothing given
     ["", ["neighbours"], 2, false],
     ["   ", ["neighbours"], 2, false],

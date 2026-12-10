@@ -12,6 +12,8 @@ import type {
  * field by field from what the screen shows, so accepted answers, explanations, `whyNot` reasons,
  * the paragraph where an answer is found (`source`) and Model Answers are never in it. Only the
  * Release 1 Question Types' fields are carried: a Test using a later one is never published.
+ * A matching group (ticket 07) carries the letters to choose from and whether they may be used
+ * again; a wrong letter's reason (`whyNot`) never leaves the server.
  * A Matching Headings question names the paragraph it is about (ticket 22): its own prompt already
  * says it ("Paragraph C"), so it gives nothing away, and the screen uses it to find the paragraph.
  * A Listening part carries its recording (ticket 25): an audio file by a short-lived address the
@@ -40,6 +42,18 @@ export type SheetGroup = {
   /** A summary's text with its gaps written as {n}. */
   readonly text: string | null;
   readonly headings: readonly SheetChoice[] | null;
+  /**
+   * The letters a matching group's questions choose from (ticket 07): a Matching Features
+   * group's options, or the passage's paragraph letters for Matching Information; null otherwise.
+   */
+  readonly letters: readonly SheetChoice[] | null;
+  /** Whether a letter may be chosen for more than one question. */
+  readonly lettersReusable: boolean;
+  /**
+   * A Diagram Label Completion group's picture (ticket 09), by a short-lived address signed for
+   * this Attempt; null for other groups, or when it cannot be had.
+   */
+  readonly image: string | null;
   readonly wordList: readonly SheetChoice[] | null;
   readonly questions: readonly SheetQuestion[];
 };
@@ -117,20 +131,47 @@ function sheetQuestions(group: QuestionGroup): readonly SheetQuestion[] {
   return group.questions.map((question) => sheetQuestion(question, null));
 }
 
-function sheetGroup(group: QuestionGroup): SheetGroup {
+type Paragraphs = ReadingTest["reading"]["passages"][number]["paragraphs"];
+
+/** "Paragraph C" for each lettered paragraph of the passage. */
+function paragraphLetters(paragraphs: Paragraphs): readonly SheetChoice[] {
+  return paragraphs.flatMap((item) =>
+    item.letter === undefined ? [] : [{ id: item.letter, text: `Paragraph ${item.letter}` }],
+  );
+}
+
+function lettersOf(group: QuestionGroup, paragraphs: Paragraphs): readonly SheetChoice[] | null {
+  if (group.type === "matching_information") return paragraphLetters(paragraphs);
+  if (group.type === "matching_features") return choices(group.options);
+  return null;
+}
+
+/** A file's short-lived address by its name in the Test folder; null when it cannot be had. */
+export type AddressOf = (name: string | undefined) => string | null;
+
+const NO_ADDRESS: AddressOf = () => null;
+
+function sheetGroup(
+  group: QuestionGroup,
+  paragraphs: Paragraphs = [],
+  addressOf: AddressOf = NO_ADDRESS,
+): SheetGroup {
   return {
     type: group.type,
     instruction: group.instruction,
     wordLimit: "wordLimit" in group ? (group.wordLimit ?? null) : null,
     text: "text" in group ? group.text : null,
     headings: "headings" in group ? choices(group.headings) : null,
+    letters: lettersOf(group, paragraphs),
+    lettersReusable: "optionsReusable" in group && group.optionsReusable === true,
+    image: group.type === "diagram_label_completion" ? addressOf(group.image) : null,
     wordList: "wordList" in group ? choices(group.wordList) : null,
     questions: sheetQuestions(group),
   };
 }
 
 /** A Reading Test as the browser may see it while the Attempt runs. */
-export function readingSheet(test: ReadingTest): ReadingSheet {
+export function readingSheet(test: ReadingTest, addressOf: AddressOf = NO_ADDRESS): ReadingSheet {
   return {
     module: "reading",
     passages: test.reading.passages.map((passage) => ({
@@ -139,7 +180,7 @@ export function readingSheet(test: ReadingTest): ReadingSheet {
         letter: item.letter ?? null,
         text: item.text,
       })),
-      groups: passage.groups.map(sheetGroup),
+      groups: passage.groups.map((group) => sheetGroup(group, passage.paragraphs, addressOf)),
     })),
   };
 }
@@ -151,6 +192,7 @@ export function readingSheet(test: ReadingTest): ReadingSheet {
 export function listeningSheet(
   test: ListeningTest,
   addresses: readonly (string | null)[],
+  addressOf: AddressOf = NO_ADDRESS,
 ): ListeningSheet {
   return {
     module: "listening",
@@ -160,7 +202,7 @@ export function listeningSheet(
         part.recording.youtube === undefined
           ? { kind: "audio", url: addresses[index] ?? null }
           : { kind: "youtube", videoId: part.recording.youtube },
-      groups: part.groups.map(sheetGroup),
+      groups: part.groups.map((group) => sheetGroup(group, [], addressOf)),
     })),
   };
 }
@@ -190,15 +232,13 @@ export function writingSheet(
  * Any Test's sheet from its files' addresses by name (ticket 29, story 225: an Admin's preview
  * shows the very sheet a Student gets). Null for a Module not taken in this Release.
  */
-export function sheetFor(
-  test: TestFile,
-  addressOf: (name: string | undefined) => string | null,
-): TestSheet | null {
-  if (test.module === "reading") return readingSheet(test);
+export function sheetFor(test: TestFile, addressOf: AddressOf): TestSheet | null {
+  if (test.module === "reading") return readingSheet(test, addressOf);
   if (test.module === "listening")
     return listeningSheet(
       test,
       test.listening.parts.map((part) => addressOf(part.recording.audio)),
+      addressOf,
     );
   if (test.module === "writing")
     return writingSheet(

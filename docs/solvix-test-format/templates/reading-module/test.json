@@ -485,6 +485,9 @@
                   "B"
                 ],
                 "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "whyNot": {
+                  "A": "WHY A IS WRONG (OPTIONAL: ONE FOR EACH TEMPTING WRONG LETTER)"
+                },
                 "source": "B"
               }
             ]
@@ -515,6 +518,9 @@
                   "A"
                 ],
                 "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "whyNot": {
+                  "B": "WHY B IS WRONG (OPTIONAL: ONE FOR EACH TEMPTING WRONG LETTER)"
+                },
                 "source": "C"
               }
             ]

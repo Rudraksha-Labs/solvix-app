@@ -5,6 +5,19 @@
   gap: var(--sp-6);
 }
 
+/* The Standard Test Format: one column in the middle of the page, its text left-aligned (owner, 8 December 2026). */
+.formatPage {
+  display: grid;
+  gap: var(--sp-6);
+  width: 100%;
+  max-width: var(--bank-format-w);
+  margin-inline: auto;
+}
+
+.formatPage .prose {
+  max-width: none;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -33,6 +46,9 @@
 }
 
 /* 10.20 the admin filter bar: state tabs at the left, selects at the right. */
+/* The filter row (owner, 8 December 2026): the Module tabs, then the state and Test Kind
+   selects, on one line; on a narrow screen the selects wrap below the tabs. */
+/* 10.20 the admin filter bar: the Support page's status tabs at the left, its selects at the right. */
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -75,6 +91,22 @@
 .seg a[aria-current="true"]::before {
   content: "✓ ";
   white-space: pre;
+}
+
+.filterRow {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.filterRow > nav {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 0;
+  padding-bottom: var(--sp-half);
 }
 
 .selects {
@@ -193,6 +225,35 @@
 
 .number {
   font-variant-numeric: tabular-nums;
+}
+
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+/* A row's Test Kind (owner, 8 December 2026): a bolt for Express, layers for Module. */
+.kindMark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+.kindMark[data-kind="module"] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.kindMark svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 .name {
@@ -525,6 +586,7 @@
 
 /* The format page's tables (13.2): a table from 1100 px; below, each row a plain block. */
 .table {
+  grid-column: 1 / -1;
   width: 100%;
   border-collapse: collapse;
 }
@@ -581,4 +643,24 @@
     color: var(--ink-2);
     font-weight: 600;
   }
+}
+
+/* The list a page at a time (owner, 8 December 2026), as the "Show all" pop-up's pages. */
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.pages > span:empty {
+  display: none;
+}
+
+.pageNo {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
 }

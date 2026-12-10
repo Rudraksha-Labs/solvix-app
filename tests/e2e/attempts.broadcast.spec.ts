@@ -256,7 +256,7 @@ test("another Student's Attempt and an unknown Test are not found", async ({
   ]) {
     await other.goto(address);
     await sentTo(other, "/");
-    await expect(other.getByText("Night markets")).toHaveCount(0);
+    await expect(other.getByText("Night markets open after dark")).toHaveCount(0);
   }
   await other.context().close();
 

@@ -86,9 +86,12 @@ test.describe(() => {
     await expect(page.getByText("Added", { exact: true })).toBeVisible();
 
     await page.goto("/admin/tests");
-    await page.getByLabel("Module").selectOption("listening");
+    await page
+      .getByRole("navigation", { name: "Module" })
+      .getByRole("link", { name: "Listening" })
+      .click();
     await expect(page).toHaveURL(/module=listening/);
-    await page.getByRole("link", { name: "Draft", exact: true }).click();
+    await page.getByLabel("State").selectOption("draft");
     await expect(page).toHaveURL(/state=draft/);
     await expect(page.getByRole("link", { name: title })).toBeVisible();
     await expectFits(page);

@@ -2,11 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-import { MarkLoader, MarkShapes } from "./solvix-mark";
+import { LOADER_WORDS, MarkLoader, MarkShapes } from "./solvix-mark";
 import styles from "./solvix-mark.module.css";
-
-/** How long a page may take before its placeholder gives way to the loader (owner, 7 December 2026). */
-export const SLOW_AFTER_MS = 1000;
 
 /** How long the loader shows when the whole site is loaded or reloaded (owner, 7 December 2026). */
 export const SPLASH_MS = 2000;
@@ -26,11 +23,11 @@ function useAfter(ms: number): boolean {
 }
 
 /**
- * A page that is coming, opened from inside Solvix (DS-20): its placeholder shapes at first; if it
- * is still not there after a second, the Solvix loader in the middle of the screen instead.
+ * A page that is coming, opened from inside Solvix (DS-20): the Solvix loader in the middle of the
+ * screen at once, with no wait (owner, 8 December 2026, decision 192; was after a second).
  */
-export function PageLoading({ children }: Readonly<{ children: ReactNode }>): ReactNode {
-  return useAfter(SLOW_AFTER_MS) ? <MarkLoader /> : children;
+export function PageLoading(): ReactNode {
+  return <MarkLoader />;
 }
 
 /**
@@ -43,7 +40,7 @@ export function Splash(): ReactNode {
   return (
     <div className={styles["splash"]} aria-hidden="true" data-testid="splash">
       <MarkShapes moving="always" />
-      <span>Loading</span>
+      <span>{LOADER_WORDS}</span>
     </div>
   );
 }

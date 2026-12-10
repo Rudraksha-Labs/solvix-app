@@ -5,16 +5,12 @@ import { Fragment, type ReactNode } from "react";
 
 import { Button } from "@/components/form/button";
 import {
-  addHeading,
   addQuestion,
   changeGroupFields,
   changeGroupType,
-  changeHeading,
   copyGroup,
   moveGroup,
   removeGroup,
-  removeHeading,
-  romanAt,
   textWithNumbers,
   textWithOwnGaps,
   type GroupAt,
@@ -22,16 +18,20 @@ import {
   type WorkGroup,
 } from "@/lib/test-form";
 
-import { IconButton, Select, TextBox, Tools } from "./bits";
+import { Select, TextBox, Tools } from "./bits";
 import { useForm } from "./form-context";
+import { DiagramPicture } from "./diagram";
 import { ADD_QUESTION, plural, rangeWords, TYPE_NAMES, TYPES_FOR } from "./form-words";
 import styles from "./form.module.css";
+import { Headings } from "./headings";
+import { MatchingList, ReusableLetters } from "./matching";
 import { QuestionRow } from "./question";
 
 /**
  * A question group (stories 216 to 218; design system "The Test form"): one box with an ink rule
- * at its left; its Question Type, instruction and, for completion, the word limit; a summary's
- * text with its gaps, or the list of headings; then its questions as rows.
+ * at its left; its Question Type, instruction and, where answers are typed, the word limit; a
+ * summary's text with its gaps, the list of headings, a Matching Features list and whether a
+ * letter may be used again, or a diagram; then its questions as rows.
  */
 
 export type GroupProps = {
@@ -43,7 +43,13 @@ export type GroupProps = {
   readonly problems: readonly string[];
 };
 
-const COMPLETION = new Set<WorkGroup["type"]>(["sentence_completion", "summary_completion"]);
+/** The Question Types whose answers are typed, within a word limit. */
+const LIMITED = new Set<WorkGroup["type"]>([
+  "sentence_completion",
+  "summary_completion",
+  "short_answer",
+  "diagram_label_completion",
+]);
 
 function TypeAndLimit({ at, group }: Readonly<GroupProps>): ReactNode {
   const { work, edit } = useForm();
@@ -60,7 +66,7 @@ function TypeAndLimit({ at, group }: Readonly<GroupProps>): ReactNode {
           if (type !== undefined) edit((now) => changeGroupType(now, at, type));
         }}
       />
-      {COMPLETION.has(group.type) ? (
+      {LIMITED.has(group.type) ? (
         <Select
           label="Word limit"
           hint="How many words an answer may have, as the instruction says."
@@ -124,78 +130,6 @@ function SummaryText({ at, group, range }: Readonly<GroupProps>): ReactNode {
   );
 }
 
-function HeadingRow({
-  at,
-  index,
-  text,
-  count,
-}: Readonly<{ at: GroupAt; index: number; text: string; count: number }>): ReactNode {
-  const { edit } = useForm();
-  return (
-    <div className={styles["row"]}>
-      <b className={styles["letter"]} aria-hidden="true">
-        {romanAt(index)}
-      </b>
-      <input
-        className={styles["input"]}
-        aria-label={`Heading ${romanAt(index)}`}
-        autoComplete="off"
-        value={text}
-        onChange={(event) => {
-          const typed = event.target.value;
-          edit((now) => changeHeading(now, at, index, typed));
-        }}
-      />
-      <IconButton
-        icon="cross"
-        label={`Remove heading ${romanAt(index)}`}
-        danger
-        disabled={count <= 2}
-        onClick={() => {
-          edit((now) => removeHeading(now, at, index));
-        }}
-      />
-    </div>
-  );
-}
-
-function Headings({ at, group }: Readonly<GroupProps>): ReactNode {
-  const { edit } = useForm();
-  const extra = group.headings.length - group.questions.length;
-  return (
-    <fieldset className={styles["choices"]}>
-      <legend>List of headings</legend>
-      {group.headings.map((heading, index) => (
-        <HeadingRow
-          key={romanAt(index)}
-          at={at}
-          index={index}
-          text={heading}
-          count={group.headings.length}
-        />
-      ))}
-      <Button
-        variant="ghost"
-        small
-        className={styles["add"]}
-        onClick={() => {
-          edit((now) => addHeading(now, at));
-        }}
-      >
-        <Plus aria-hidden="true" />
-        Add a heading
-      </Button>
-      <span className={extra > 0 ? styles["hint"] : styles["warn"]}>
-        {plural(group.headings.length, "heading")} for {plural(group.questions.length, "paragraph")}
-        .{" "}
-        {extra > 0
-          ? "The extra ones are as the exam has them."
-          : "Give more headings than paragraphs."}
-      </span>
-    </fieldset>
-  );
-}
-
 function problemsOf(problems: readonly string[], number: number): readonly string[] {
   return problems.filter((problem) => problem.startsWith(`Question ${String(number)}:`));
 }
@@ -245,6 +179,22 @@ function GroupHead({ at, group, range, count }: Readonly<GroupProps>): ReactNode
   );
 }
 
+/** What a group of this Question Type has besides its instruction and questions. */
+function OwnParts(props: Readonly<GroupProps>): ReactNode {
+  const { type } = props.group;
+  if (type === "summary_completion") return <SummaryText {...props} />;
+  if (type === "matching_headings") return <Headings {...props} />;
+  if (type === "diagram_label_completion") return <DiagramPicture {...props} />;
+  if (type === "matching_information") return <ReusableLetters {...props} />;
+  if (type !== "matching_features") return null;
+  return (
+    <>
+      <MatchingList {...props} />
+      <ReusableLetters {...props} />
+    </>
+  );
+}
+
 export function GroupBox(props: Readonly<GroupProps>): ReactNode {
   const { edit } = useForm();
   const { at, group, range } = props;
@@ -264,8 +214,7 @@ export function GroupBox(props: Readonly<GroupProps>): ReactNode {
           edit((now) => changeGroupFields(now, at, { instruction }));
         }}
       />
-      {group.type === "summary_completion" ? <SummaryText {...props} /> : null}
-      {group.type === "matching_headings" ? <Headings {...props} /> : null}
+      <OwnParts {...props} />
       <Questions {...props} />
       <Button
         variant="ghost"

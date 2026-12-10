@@ -16,6 +16,7 @@ import {
   addMissingFile,
   bankCounts,
   importTests,
+  bankPage,
   listTests,
   recentImports,
   testForAdmin,
@@ -522,6 +523,23 @@ describe("the Question Bank list (stories 209 and 210)", () => {
     ]);
     expect(await listTests(db, { state: "published" })).toEqual([]);
     expect(await bankCounts(db)).toEqual({ all: 3, published: 0 });
+  });
+
+  it("reads one page at a time, newest first, with the page and the total; past the end is the last", async () => {
+    const db = database().db;
+    const all = (await listTests(db, {})).map((row) => row.id);
+    const first = await bankPage(db, {}, 2);
+    expect(first).toMatchObject({ page: 1, pages: 2, total: 3 });
+    expect(first.rows.map((row) => row.id)).toEqual(all.slice(0, 2));
+    const last = await bankPage(db, { page: 9 }, 2);
+    expect(last).toMatchObject({ page: 2, pages: 2, total: 3 });
+    expect(last.rows.map((row) => row.id)).toEqual(all.slice(2));
+    expect(await bankPage(db, { state: "published" }, 2)).toEqual({
+      rows: [],
+      page: 1,
+      pages: 1,
+      total: 0,
+    });
   });
 
   it("says why a Test of a later Release cannot be published yet", async () => {

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { LinkPending } from "@/components/brand/link-pending";
 import { MarkShapes } from "@/components/brand/solvix-mark";
 import { ModuleGlyph } from "@/components/brand/module-glyph";
 
 import { MODULE_NAMES } from "../_words/test-words";
 import styles from "../tests.module.css";
-import { PAGE_MODULES, type Filter } from "./view";
+import { filterHref, PAGE_MODULES, type Filter } from "./view";
 import { TESTS } from "./words";
 
 /**
@@ -15,9 +16,7 @@ import { TESTS } from "./words";
  * tiles open it, and going back keeps it. The Results page uses the same filters (story 139).
  */
 
-export function filterHref(filter: Filter, base = "/tests"): string {
-  return filter === "all" ? base : `${base}?module=${filter}`;
-}
+export { filterHref };
 
 function FilterLink({
   filter,
@@ -34,6 +33,7 @@ function FilterLink({
       scroll={false}
     >
       {children}
+      <LinkPending />
     </Link>
   );
 }

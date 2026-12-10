@@ -14,14 +14,19 @@ import { PremiumSection } from "./premium-section";
 import styles from "./settings.module.css";
 import { TiersSection } from "./tiers-section";
 import { TrialSection } from "./trial-section";
-import type { AiProviderShown } from "./words";
+import type { AiProviderShown, ServerAiShown } from "./words";
 
 export type SettingsShown = {
   readonly tiers: TiersSetting;
   readonly premium: PremiumSetting;
   readonly trial: TrialSetting;
   readonly bandTables: BandTablesSetting;
-  readonly ai: { readonly shown: AiProviderShown; readonly checklistVersion: number };
+  readonly ai: {
+    readonly shown: AiProviderShown;
+    readonly checklistVersion: number;
+    /** The AI Provider the server's environment sets, used instead of the Setting. */
+    readonly server?: ServerAiShown;
+  };
   readonly history: readonly SettingHistoryLine[];
 };
 
@@ -56,7 +61,11 @@ function body(id: SectionId, shown: SettingsShown): ReactNode {
       return <BandsSection tables={shown.bandTables} />;
     case "ai":
       return (
-        <AiProviderSection shown={shown.ai.shown} checklistVersion={shown.ai.checklistVersion} />
+        <AiProviderSection
+          shown={shown.ai.shown}
+          checklistVersion={shown.ai.checklistVersion}
+          server={shown.ai.server ?? null}
+        />
       );
     case "history":
       return <HistorySection history={shown.history} />;

@@ -1,4 +1,4 @@
-import { MODULES, TEST_KINDS, type TestKind, type TestModule } from "@/lib/test-format";
+import { TEST_KINDS, type TestKind, type TestModule } from "@/lib/test-format";
 import type { BankFilter, ImportOutcome, TestState } from "@/modules/question-bank";
 
 /**
@@ -35,18 +35,18 @@ export function bankHead(published: number): string {
   return published === 0 ? "No Tests published yet" : `${tests(published)} published`;
 }
 
-export function countLine(shown: number, all: number): string {
-  return `${String(shown)} of ${String(all)} shown`;
-}
-
-/** The list's address with one filter changed; the others are kept. */
+/**
+ * The list's address with one filter changed; the others are kept. A changed filter starts again
+ * from page one; only a page link names a page (page one is never written).
+ */
 export function bankHref(filter: BankFilter, change: BankFilter): string {
-  const next = { ...filter, ...change };
+  const next: BankFilter = { ...filter, page: undefined, ...change };
   const search = new URLSearchParams();
   (["state", "module", "kind"] as const).forEach((key) => {
     const value = next[key];
     if (value !== undefined) search.set(key, value);
   });
+  if (next.page !== undefined && next.page > 1) search.set("page", String(next.page));
   const query = search.toString();
   return query === "" ? "/admin/tests" : `/admin/tests?${query}`;
 }
@@ -55,14 +55,6 @@ export function whyHead(state: TestState): string {
   return state === "hidden"
     ? "Hidden, and cannot be published again yet:"
     : "Cannot be published yet:";
-}
-
-const SHOWN_REASONS = 4;
-
-export function whyLine(problems: readonly string[]): string {
-  const shown = problems.slice(0, SHOWN_REASONS).join("; ");
-  const more = problems.length - SHOWN_REASONS;
-  return more > 0 ? `${shown}; and ${String(more)} more.` : `${shown}.`;
 }
 
 /** A problem's place ("Question 3") and the rest, so the place can be bold; "" when it has none. */
@@ -120,19 +112,22 @@ export function laterReleaseLine(parts: readonly string[]): string {
 }
 
 type BankSelect = {
-  readonly key: "module" | "kind";
+  readonly key: "state" | "kind";
   readonly label: string;
   readonly options: readonly (readonly [string, string])[];
   readonly change: (value: string) => BankFilter;
 };
 
-/** The filter bar's two selects: the Module and the Test Kind, "" for all. */
+/** The filter row's two selects: the state and the Test Kind, "" for all (owner, 8 December 2026). */
 export const BANK_SELECTS: readonly BankSelect[] = [
   {
-    key: "module",
-    label: "Module",
-    options: [["", "All Modules"], ...MODULES.map((item) => [item, MODULE_WORDS[item]] as const)],
-    change: (value) => ({ module: MODULES.find((item) => item === value) }),
+    key: "state",
+    label: "State",
+    options: [
+      ["", "Every state"],
+      ...STATE_ORDER.map((item) => [item, STATE_WORDS[item]] as const),
+    ],
+    change: (value) => ({ state: STATE_ORDER.find((item) => item === value) }),
   },
   {
     key: "kind",

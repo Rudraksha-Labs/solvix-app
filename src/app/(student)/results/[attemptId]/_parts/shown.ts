@@ -1,3 +1,4 @@
+import type { ResultDiagram } from "@/modules/attempts";
 import type { ReadingResult } from "@/modules/results";
 
 /**
@@ -8,6 +9,8 @@ export type ResultShown = {
   readonly result: ReadingResult;
   readonly target: number | null;
   readonly comesWith: { readonly band: string | null; readonly explanations: string | null };
+  /** The Test's diagrams, shown again above the answers (ticket 09; story 73). */
+  readonly diagrams?: readonly ResultDiagram[];
 };
 
 /** At most 14 rows are staggered; the rest come with the last (prototype: a Result's rows). */

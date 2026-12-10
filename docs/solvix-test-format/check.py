@@ -19,7 +19,9 @@ import zipfile
 MODULES = ("reading", "listening", "writing", "speaking")
 KINDS = ("express", "module")
 FIXED = {"true_false_not_given": ("TRUE", "FALSE", "NOT GIVEN"), "yes_no_not_given": ("YES", "NO", "NOT GIVEN")}
-# Question Type -> (Modules that may use it, the Release from which Solvix can publish it)
+# Question Type -> (Modules that may use it, the Release from which Solvix can publish it).
+# Matching information, matching features, diagram label completion and short answer were
+# brought forward to Release 1 on 8 December 2026 (decision 187).
 TYPES = {
     "multiple_choice": (("reading", "listening"), 1),
     "true_false_not_given": (("reading",), 1),
@@ -27,18 +29,20 @@ TYPES = {
     "matching_headings": (("reading",), 1),
     "sentence_completion": (("reading", "listening"), 1),
     "summary_completion": (("reading", "listening"), 1),
-    "matching_information": (("reading",), 3),
-    "matching_features": (("reading", "listening"), 3),
+    "matching_information": (("reading",), 1),
+    "matching_features": (("reading", "listening"), 1),
     "matching_sentence_endings": (("reading",), 3),
     "table_completion": (("reading", "listening"), 3),
     "flow_chart_completion": (("reading", "listening"), 3),
-    "diagram_label_completion": (("reading", "listening"), 3),
+    "diagram_label_completion": (("reading", "listening"), 1),
     "map_labelling": (("listening",), 3),
-    "short_answer": (("reading", "listening"), 3),
+    "short_answer": (("reading", "listening"), 1),
 }
 TYPED = ("sentence_completion", "summary_completion", "table_completion", "flow_chart_completion", "diagram_label_completion", "short_answer")
 GAPS_IN_BODY = ("summary_completion", "table_completion", "flow_chart_completion")
 WITH_OPTIONS = ("matching_features", "matching_sentence_endings", "map_labelling")
+# Question Types whose questions may give "whyNot": a reason for each wrong letter (decision 188)
+LETTER_REASONS = ("matching_information", "matching_features")
 GAP = "____"
 # What an upload accepts: extension -> (kind, size limit in bytes)
 ALLOWED = {".json": ("json", 2_000_000), ".png": ("image", 2_000_000), ".jpg": ("image", 2_000_000), ".jpeg": ("image", 2_000_000),
@@ -256,8 +260,14 @@ class Test:
                             self.err(qw, f'"whyNot" must give, for a wrong choice ({", ".join(FIXED[t])}), why it is wrong, as text')
                         elif answers and answers[0] in wn:
                             self.err(qw, f'"whyNot" gives a reason for "{answers[0]}", which is the correct answer')
+                elif t in LETTER_REASONS and "whyNot" in q:
+                    wn = q.get("whyNot")
+                    if not isinstance(wn, dict) or not all(k in ids and isinstance(v, str) and v.strip() for k, v in wn.items()):
+                        self.err(qw, f'"whyNot" must give, for a wrong letter ({", ".join(ids)}), why it is wrong, as text')
+                    elif answers and answers[0] in wn:
+                        self.err(qw, f'"whyNot" gives a reason for "{answers[0]}", which is the correct answer')
                 elif "whyNot" in q:
-                    self.err(qw, '"whyNot" on a question belongs only to true_false_not_given and yes_no_not_given; for options put it on each wrong option')
+                    self.err(qw, '"whyNot" on a question belongs only to true_false_not_given, yes_no_not_given, matching_information and matching_features; for options put it on each wrong option')
                 if ids:
                     if len(answers) != 1:
                         self.err(qw, "this question has exactly one answer: the id of the right item")

@@ -1,0 +1,8 @@
+/* The section below a page's tabs: the loader is drawn inside it while a tab switches. */
+.section {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit; /* the page's own spacing between what it holds (owner, 9 December 2026) */
+  min-height: 12rem;
+}

@@ -128,6 +128,10 @@ async function expectTrialOver(page: Page): Promise<void> {
   await expect(page.getByRole("main").getByText(/Trial has ended/)).toHaveCount(0);
 }
 
+// These journeys go through the Admin pages and the Student pages several times; on a local
+// database with many Students they can take longer than the default 30 s.
+test.describe.configure({ timeout: 60_000 });
+
 test("a new Student's link is approved, the Trial runs with Module Mocks open, then ends and they are told", async ({
   page,
   browser,

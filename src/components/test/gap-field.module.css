@@ -21,6 +21,13 @@
   scroll-margin: var(--sp-16);
 }
 
+/* A box of its own under its question: the whole width of the question, still 44 px high. */
+.gap[data-wide] {
+  display: block;
+  width: 100%;
+  margin: var(--sp-1) 0 0;
+}
+
 .gap::placeholder {
   color: var(--ink-2);
   font-family: var(--display);

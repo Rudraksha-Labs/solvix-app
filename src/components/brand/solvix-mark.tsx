@@ -66,15 +66,25 @@ export function MarkShapes({
   );
 }
 
+/** The words under the loader (owner, 8 December 2026); screen readers hear "Loading". */
+export const LOADER_WORDS = "Getting it ready…";
+
 /**
  * A page that is coming (story 265; DS-20; owner, 7 December 2026): the mark's corner chase and
- * the word "Loading", in the middle of the space the page will take. Never a blank screen.
+ * the words "Getting it ready…", in the middle of the space the page will take. Never a blank screen. With
+ * `cover`, it covers the page on the paper colour (a tab switching, decision 192).
  */
-export function MarkLoader(): ReactNode {
+export function MarkLoader({ section = false }: Readonly<{ section?: boolean }>): ReactNode {
   return (
-    <div className={styles["loader"]} role="status" aria-busy="true" aria-label="Loading">
+    <div
+      className={styles["loader"]}
+      role="status"
+      aria-busy="true"
+      aria-label="Loading"
+      data-section={section ? "true" : undefined}
+    >
       <MarkShapes moving="always" />
-      <span>Loading</span>
+      <span>{LOADER_WORDS}</span>
     </div>
   );
 }

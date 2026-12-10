@@ -7,11 +7,12 @@ import { zipFiles } from "@/lib/zip";
 import { codeFor, expect, newEmail, signUp, test } from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
 import { giveTrial } from "./support/premium";
+import { readingCard } from "./support/tests-page";
 
 // Ticket 24 (stories 56, 60 to 69; prototype: Tests, under All and under one Module): a Student
 // opens Tests, filters by Module (kept in the address and on going back), sees new Tests marked
-// "New" and Module Mocks locked on Basic with a way to the Tiers, takes a Test and sees it
-// "Taken" with its last score under "Taken before". During a Trial the Module Mocks open. Every
+// "New" until opened (decision 184) and Module Mocks locked on Basic with a way to the Tiers, takes a Test and sees it
+// "Taken" with its last score, finding it by "Show all" and a search (decision 186). During a Trial the Module Mocks open. Every
 // width fits in light and dark; with less motion nothing moves. Publishing tells every Student,
 // so this runs with the other broadcast journeys.
 
@@ -97,8 +98,6 @@ async function confirmedStudent(page: Page, request: APIRequestContext): Promise
 }
 
 const filters = (page: Page) => page.getByRole("navigation", { name: "Show Tests for" });
-const card = (page: Page, title: string) => page.getByRole("link", { name: title });
-
 /** Take the Express Test: question 1 right, then submit, and land on its Result. */
 async function takeExpress(page: Page, testId: string): Promise<void> {
   await page.goto(`/tests/${testId}`);
@@ -143,6 +142,13 @@ async function fits(page: Page): Promise<void> {
   }
 }
 
+/** Opened, not taken: no longer "New" and not "Taken" (decision 184). */
+async function openedNotNew(page: Page, title: string): Promise<void> {
+  const opened = await readingCard(page, "Express Mocks", title);
+  await expect(opened).not.toContainText("New");
+  await expect(opened).not.toContainText("Taken");
+}
+
 /** Under All: the filters, each Module's section, and Speaking and the Full Mock to come. */
 async function seeAll(page: Page): Promise<void> {
   await page.goto("/tests");
@@ -152,7 +158,8 @@ async function seeAll(page: Page): Promise<void> {
     "page",
   );
   const reading = page.getByRole("region", { name: "Reading" });
-  await expect(reading.getByRole("link", { name: /^See all \d+ Tests?$/ })).toBeVisible();
+  await expect(reading.getByRole("region", { name: /Express Mocks/ })).toBeVisible();
+  await expect(reading.getByRole("region", { name: /Module Mocks/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Speaking" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Full Mock" })).toBeVisible();
 }
@@ -171,28 +178,33 @@ test("a Basic Student filters by Module, sees New and locked Tests, and a Test t
 
   await filters(page).getByRole("link", { name: "Reading" }).click();
   await expect(page).toHaveURL(/\/tests\?module=reading$/);
-  await expect(card(page, express.title)).toContainText("New");
-  const locked = card(page, `${mock.title}, Module Mock, locked: comes with`);
+  const locked = await readingCard(
+    page,
+    "Module Mocks",
+    mock.title,
+    `${mock.title}, Module Mock, locked`,
+  );
   await expect(locked).toHaveAttribute("href", "/tiers");
   await expect(locked).toContainText(/With .+/);
+  await page.goto("/tests?module=reading");
 
-  await card(page, express.title).click();
+  const fresh = await readingCard(page, "Express Mocks", express.title);
+  await expect(fresh).toContainText("New");
+  await fresh.click();
   await page.waitForURL(
     (url) => url.pathname === `/tests/${express.id}` && url.search === "?from=reading",
   );
+  await expect(page.getByRole("heading", { name: express.title, level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "All Tests" }).click();
   await expect(page).toHaveURL(/\/tests\?module=reading$/);
-  await card(page, express.title).click();
-  await expect(page.getByRole("heading", { name: express.title, level: 1 })).toBeVisible();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/tests\?module=reading$/);
+  await openedNotNew(page, express.title);
 
   await takeExpress(page, express.id);
   await page.goto("/tests?module=reading");
-  const taken = card(page, express.title);
-  await expect(taken).toContainText("Taken");
-  await expect(taken).toContainText("Last score 1 of 3");
-  await expect(page.getByRole("heading", { name: "Taken before" })).toBeVisible();
+  await expect(await readingCard(page, "Express Mocks", express.title)).toContainText(
+    /Taken.*Last score 1 of 3/,
+  );
+  await page.goto("/tests?module=reading");
   await fits(page);
   if (size !== null) await page.setViewportSize(size);
 });
@@ -208,7 +220,7 @@ test("during a Trial the Module Mocks open; with less motion nothing moves", asy
   const mock = await published(browser, baseURL, "module");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tests?module=reading");
-  const open = card(page, mock.title);
+  const open = await readingCard(page, "Module Mocks", mock.title);
   await expect(open).toHaveAttribute("href", `/tests/${mock.id}?from=reading`);
   await expect(open).toContainText("New");
   await expect(open).toContainText("60 min");

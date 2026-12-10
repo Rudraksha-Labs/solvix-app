@@ -28,6 +28,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   wordLimit: "the word limit",
   headings: "the headings",
   options: "the options",
+  optionsReusable: "whether a letter may be used again",
+  whyNot: "why a wrong choice is wrong",
 };
 
 /** The format's longer sentences, said as the form would. */
@@ -40,8 +42,14 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/^"source" is needed.*$/, "choose the paragraph"],
   [/^this question asks for 1 option.*$/, "choose the correct option"],
   [/^the answer must be exactly one of .*$/, "choose the correct answer"],
-  [/^this question has exactly one answer: the id.*$/, "choose its heading"],
+  [/^this question has exactly one answer: the id.*$/, "choose the correct answer"],
+  [/^the answer ".*" is not one of the ids.*$/, "choose the correct answer"],
+  [
+    /^"whyNot" must give, for a wrong letter.*$/,
+    "a reason is written for a letter that is not offered",
+  ],
   [/^the audio file must be a file name$/, "choose the audio file"],
+  [/^the image must be a file name$/, "upload the picture"],
   [/^the YouTube value must be.*$/, "paste the YouTube link and check it"],
   [/^"recording" must be exactly one of.*$/, "give the recording"],
 ];

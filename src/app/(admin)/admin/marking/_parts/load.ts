@@ -2,6 +2,7 @@ import "server-only";
 
 import type { TierShown } from "@/components/ui/tier-badge";
 import type { Executor } from "@/lib/db";
+import { getEnv, serverAiProvider } from "@/lib/env";
 import { AI_PROVIDER_WORDS } from "@/lib/forms/ai-provider";
 import { adminNamesByIds, studentsByIds } from "@/modules/accounts";
 import { tierNames } from "@/modules/entitlements";
@@ -77,8 +78,13 @@ async function namesFor(
   };
 }
 
+/** The AI Provider Marking uses: the server's when its environment sets one, else the Setting. */
 async function providerShown(db: Executor): Promise<ProviderShown> {
-  const shown = aiProviderShownOf(await readSetting(db, "aiProvider"));
+  const server = serverAiProvider(getEnv());
+  const shown =
+    server === null
+      ? aiProviderShownOf(await readSetting(db, "aiProvider"))
+      : { ...server, keyEnding: "" };
   if (shown === null) return null;
   const { model, callsPerMinute } = shown;
   const provider = AI_PROVIDER_WORDS[shown.provider];

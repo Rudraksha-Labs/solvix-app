@@ -33,11 +33,17 @@ import { unfinishedProblems, worksOf } from "./work-rows";
 export const TEST_STATES = ["draft", "published", "hidden"] as const;
 export type TestState = (typeof TEST_STATES)[number];
 
-/** The list's filters, as the page's address holds them (story 210). */
+/** The list's filters and page, as the page's address holds them (story 210). */
 export const bankFilterSchema = z.strictObject({
   module: z.enum(MODULES).optional(),
   kind: z.enum(TEST_KINDS).optional(),
   state: z.enum(TEST_STATES).optional(),
+  page: z
+    .string()
+    .regex(/^[1-9]\d{0,4}$/)
+    .transform(Number)
+    .or(z.number().int().min(1).max(99_999))
+    .optional(),
 });
 export type BankFilter = z.infer<typeof bankFilterSchema>;
 
@@ -138,7 +144,7 @@ async function timesTakenOf(
   return new Map(rows.map((row) => [row.testId, row.taken]));
 }
 
-function whereOf(filter: BankFilter): SQL | undefined {
+export function whereOf(filter: BankFilter): SQL | undefined {
   return and(
     filter.module === undefined ? undefined : eq(tests.module, filter.module),
     filter.kind === undefined ? undefined : eq(tests.kind, filter.kind),
@@ -205,32 +211,40 @@ function bankRow(row: Row, found: Shown | undefined, work: Work | undefined, tim
 
 /** The Question Bank's Tests, newest first, filtered by Module, Test Kind and state. */
 export async function listTests(db: Executor, filter: BankFilter): Promise<readonly BankRow[]> {
-  const rows = (
-    await db.select().from(tests).where(whereOf(filter)).orderBy(desc(tests.createdAt))
-  ).map(rowOf);
-  const [latest, taken, works] = await Promise.all([
-    latestVersions(
-      db,
-      rows.map((row) => row.id),
-    ),
-    timesTakenOf(
-      db,
-      rows.map((row) => row.id),
-    ),
-    worksOf(
-      db,
-      rows.map((row) => row.id),
-    ),
-  ]);
-  const shown = await shownOf(db, [...latest.values()]);
+  return rowsOf(
+    db,
+    await db.select().from(tests).where(whereOf(filter)).orderBy(desc(tests.createdAt), tests.id),
+  );
+}
+
+/** Rows of the list for these Tests, their newest versions read for just them. */
+export async function rowsOf(
+  db: Executor,
+  selected: readonly (typeof tests.$inferSelect)[],
+): Promise<readonly BankRow[]> {
+  const rows = selected.map(rowOf);
+  const read = await readsFor(
+    db,
+    rows.map((row) => row.id),
+  );
   return rows.flatMap((row) =>
     bankRow(
       row,
-      shown.get(latest.get(row.id)?.versionId ?? ""),
-      works.get(row.id),
-      taken.get(row.id) ?? 0,
+      read.shown.get(read.latest.get(row.id)?.versionId ?? ""),
+      read.works.get(row.id),
+      read.taken.get(row.id) ?? 0,
     ),
   );
+}
+
+/** What the list needs beside each Test: newest version, what it shows, its works and times taken. */
+async function readsFor(db: Executor, ids: readonly string[]) {
+  const [latest, taken, works] = await Promise.all([
+    latestVersions(db, ids),
+    timesTakenOf(db, ids),
+    worksOf(db, ids),
+  ]);
+  return { latest, taken, works, shown: await shownOf(db, [...latest.values()]) };
 }
 
 /** How many Tests there are in all, and how many are published. */

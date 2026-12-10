@@ -278,6 +278,7 @@ test("a Student takes a Reading Module Mock on the Reading screen", async ({
   await afterReload(page);
   await stripToPassageThree(page);
   await page.waitForTimeout(1200);
+  await expect(page.getByTestId("splash")).toHaveCount(0);
   await calmAndViolet(page);
   await fits(page);
   if (size !== null) await page.setViewportSize(size);

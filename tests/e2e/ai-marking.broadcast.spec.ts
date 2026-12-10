@@ -24,7 +24,7 @@ test.describe.configure({ timeout: 240_000 });
 const LOOKS = ["light", "dark"].flatMap((theme) =>
   [1440, 1024, 820, 390, 360].map((width) => ({ theme, width })),
 );
-const EXAMPLES = path.resolve(import.meta.dirname, "../../../docs/solvix-test-format/examples");
+const EXAMPLES = path.resolve(import.meta.dirname, "../../docs/solvix-test-format/examples");
 
 const TASK_1_ANSWER =
   "The chart compares how many households in three districts used buses, cars and bicycles in 2010 and 2020. Overall, car use rose in every district, while bus travel fell sharply in the north.";

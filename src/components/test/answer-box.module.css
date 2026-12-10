@@ -1,0 +1,12 @@
+/* The line under a typed answer over its word limit: plain words in --ink-2 with a small
+   warning weight; never red (DS-10), and empty (no space taken) until it is needed. */
+.over {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.over:empty {
+  display: none;
+}

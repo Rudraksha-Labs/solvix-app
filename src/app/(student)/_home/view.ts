@@ -1,7 +1,7 @@
 import type { TestKind, TestModule } from "@/lib/test-format";
 import type { KindOffer, TierAbove, TierOutlook } from "@/modules/entitlements";
 import type { ModuleStanding, StandingModule } from "@/modules/progress";
-import type { ListedTest } from "@/modules/question-bank";
+import type { IndexedTest, ListedTest } from "@/modules/question-bank";
 import { nextTest, type Taken } from "@/modules/results";
 
 import { MODULE_NAMES } from "../tests/_words/test-words";
@@ -88,8 +88,9 @@ function modulesInOrder(modules: readonly ModuleStanding[]): readonly Ordered[] 
   ];
 }
 
-export type PickInput = {
-  readonly tests: readonly ListedTest[];
+/** Chosen from the light index of published Tests; the chosen one's details are read after. */
+export type PickInput<T extends IndexedTest = IndexedTest> = {
+  readonly tests: readonly T[];
   readonly taken: ReadonlyMap<string, Taken>;
   readonly modules: readonly ModuleStanding[];
   readonly offers: Readonly<Record<TestKind, KindOffer>>;
@@ -97,7 +98,10 @@ export type PickInput = {
   readonly takeable: (module: TestModule) => boolean;
 };
 
-export type PickView = { readonly test: ListedTest; readonly why: string | null };
+export type PickView<T extends IndexedTest = ListedTest> = {
+  readonly test: T;
+  readonly why: string | null;
+};
 
 const WHY: Readonly<Record<"new" | "lowest", (module: StandingModule) => string>> = {
   new: (module) => `You have not tried ${MODULE_NAMES[module]} yet.`,
@@ -109,7 +113,11 @@ function openKinds(offers: PickInput["offers"]): readonly TestKind[] {
   return (["module", "express"] as const).filter((kind) => offers[kind].state === "open");
 }
 
-function testsOf(input: PickInput, module: StandingModule, kind: TestKind): readonly ListedTest[] {
+function testsOf<T extends IndexedTest>(
+  input: PickInput<T>,
+  module: StandingModule,
+  kind: TestKind,
+): readonly T[] {
   return input.tests.filter((test) => test.module === module && test.kind === kind);
 }
 
@@ -118,7 +126,7 @@ function testsOf(input: PickInput, module: StandingModule, kind: TestKind): read
  * Module not yet tried, otherwise the weakest; a Module Mock before an Express Mock. When every
  * one has been taken, the first again (the Tests page's rule). Null when none can be started.
  */
-export function pickOf(input: PickInput): PickView | null {
+export function pickOf<T extends IndexedTest>(input: PickInput<T>): PickView<T> | null {
   const order = modulesInOrder(input.modules).filter((item) => input.takeable(item.module));
   const kinds = openKinds(input.offers);
   return (
@@ -128,7 +136,11 @@ export function pickOf(input: PickInput): PickView | null {
 }
 
 /** The first Module in order with a Test of this kind not yet taken, and that Test. */
-function untakenPick(input: PickInput, order: readonly Ordered[], kind: TestKind): PickView | null {
+function untakenPick<T extends IndexedTest>(
+  input: PickInput<T>,
+  order: readonly Ordered[],
+  kind: TestKind,
+): PickView<T> | null {
   const found = order.find((item) =>
     testsOf(input, item.module, kind).some((test) => !input.taken.has(test.id)),
   );
@@ -138,21 +150,21 @@ function untakenPick(input: PickInput, order: readonly Ordered[], kind: TestKind
 }
 
 /** Every Test has been taken: the first again, in the first Module in order. */
-function againPick(
-  input: PickInput,
+function againPick<T extends IndexedTest>(
+  input: PickInput<T>,
   order: readonly Ordered[],
   kind: TestKind | undefined,
-): PickView | null {
+): PickView<T> | null {
   const [first] = order;
   const again = kind && first ? nextTest(testsOf(input, first.module, kind), input.taken) : null;
   return again === null ? null : { test: again, why: null };
 }
 
 /** The first Express Mock offered to a Student with no Results (story 40), or null for none. */
-export function firstMockOf(
-  tests: readonly ListedTest[],
+export function firstMockOf<T extends IndexedTest>(
+  tests: readonly T[],
   takeable: PickInput["takeable"],
-): ListedTest | null {
+): T | null {
   const modules = TILE_MODULES.filter((module) => takeable(module));
   const express = tests.filter((test) => test.kind === "express");
   return modules.flatMap((module) => express.filter((test) => test.module === module))[0] ?? null;

@@ -26,6 +26,9 @@ function group(type: SheetGroup["type"], numbers: readonly number[]): SheetGroup
     text: null,
     headings: null,
     wordList: null,
+    letters: null,
+    lettersReusable: false,
+    image: null,
     questions: numbers.map((number) => ({
       number,
       prompt: `Statement ${String(number)}`,

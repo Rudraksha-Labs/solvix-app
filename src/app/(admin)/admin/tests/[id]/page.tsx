@@ -145,12 +145,12 @@ function Files({ test }: Readonly<{ test: AdminTest }>): ReactNode {
   );
 }
 
-/** Short-lived addresses for the Test's recordings and, for a Writing Test, its pictures. */
+/** Short-lived addresses for the Test's recordings and pictures (a task's, a diagram's). */
 async function mediaAddresses(db: Executor, test: AdminTest) {
   const at = new Date();
   const [addresses, pictures] = await Promise.all([
     recordingAddresses(db, fileStorage(), { parts: test.recordings, at }),
-    test.module === "writing" ? pictureAddresses(db, fileStorage(), { testId: test.id, at }) : [],
+    pictureAddresses(db, fileStorage(), { testId: test.id, at }),
   ]);
   return { addresses, pictures };
 }

@@ -229,6 +229,9 @@
                   "B"
                 ],
                 "explanation": "WHY THE CORRECT ANSWER IS RIGHT (ONE OR TWO SENTENCES)",
+                "whyNot": {
+                  "A": "WHY A IS WRONG (OPTIONAL: ONE FOR EACH TEMPTING WRONG LETTER)"
+                },
                 "source": "2:15"
               }
             ]

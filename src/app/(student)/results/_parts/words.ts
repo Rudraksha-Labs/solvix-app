@@ -1,4 +1,4 @@
-import type { TestKind } from "@/lib/test-format";
+import type { TestKind, TestModule } from "@/lib/test-format";
 import { bandText } from "@/lib/forms/band-tables";
 import { whenWords } from "@/lib/time/nepal";
 import type { ListFigure, ResultRow } from "@/modules/results";
@@ -23,8 +23,8 @@ export const RESULTS = {
   preparing: "Marking in progress",
   delayed: "Taking longer than usual",
   modelAnswer: "Model Answer",
-  newer: "Newer",
-  older: "Older",
+  showAll: "Show all",
+  noMatch: "No Results match",
 } as const;
 
 const moduleWords = (filter: Filter): string =>
@@ -35,14 +35,9 @@ export function countWords(total: number, filter: Filter): string {
   return `${plural(total, "Result", "Results")}${moduleWords(filter)}`;
 }
 
-/** "No Express Mocks yet.", "No Module Mocks in Writing yet." */
-export function noneInBoxWords(kind: TestKind, filter: Filter): string {
-  return `No ${KIND_PLURALS[kind]}${moduleWords(filter)} yet.`;
-}
-
-/** "Page 2 of 3". */
-export function pageWords(page: number, pages: number): string {
-  return `Page ${String(page)} of ${String(pages)}`;
+/** A Module's empty box: "No Reading Express Mocks yet." (decision 186). */
+export function noneInBoxWords(kind: TestKind, module: TestModule): string {
+  return `No ${MODULE_NAMES[module]} ${KIND_PLURALS[kind]} yet.`;
 }
 
 /** "attempt 2 of 3" (ticket 35; story 137). */

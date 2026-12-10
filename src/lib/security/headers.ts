@@ -10,6 +10,13 @@ export const NONCE_HEADER = "x-nonce";
 const YOUTUBE_FRAMES = "https://www.youtube-nocookie.com https://www.youtube.com";
 const TWO_YEARS_SECONDS = 63_072_000;
 
+/**
+ * The one style attribute React writes itself: a part of a page streamed late inside an SVG
+ * waits in `<svg aria-hidden="true" style="display:none">` (an HTML part uses `hidden`). Only
+ * this exact value is allowed, by its hash; no other inline style is (decision 191).
+ */
+const REACT_STREAMED_SVG = "'unsafe-hashes' 'sha256-aqNNdDLnnrDOnTNdkJpYlAxKVJtLt9CtFLklmInuUAE='";
+
 export type PolicyOptions = {
   nonce: string;
   /** The file store's origin (R2, or MinIO locally): signed uploads and downloads go there. */
@@ -26,7 +33,7 @@ export function contentSecurityPolicy(options: PolicyOptions): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${options.nonce}' 'strict-dynamic'${evalInDev}`,
-    `style-src 'self' 'nonce-${options.nonce}'`,
+    `style-src 'self' 'nonce-${options.nonce}' ${REACT_STREAMED_SVG}`,
     `img-src 'self' blob: data: ${store}`,
     `media-src 'self' blob: ${store}`,
     `connect-src 'self' ${store}`,

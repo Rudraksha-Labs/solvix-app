@@ -10,7 +10,7 @@ import styles from "./requests.module.css";
 /**
  * The waiting requests past the six oldest (owner, 6 December 2026): "See N more" at the top
  * right of the list,
- * opening a pop-up with their cards. Choosing one closes the pop-up; its review then opens in a
+ * opening a wide pop-up with their cards in three columns. Choosing one closes the pop-up; its review then opens in a
  * pop-up of its own, with Approve and Reject (the page decides that, from the address).
  */
 export function OthersPopup({
@@ -32,7 +32,7 @@ export function OthersPopup({
       >
         See {String(count)} more
       </Button>
-      <Dialog open={open} onOpenChange={setOpen} title="Other waiting requests">
+      <Dialog open={open} onOpenChange={setOpen} title="Other waiting requests" wide>
         <div className={styles["others"]} onClickCapture={chosen}>
           {children}
         </div>

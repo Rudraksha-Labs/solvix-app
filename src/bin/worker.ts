@@ -1,7 +1,7 @@
 // The worker process (ADR 0008): the same image as the application, started with
 // `node dist/worker.cjs`. It runs the background jobs from the queue in PostgreSQL.
 import { connectDatabase, type Database } from "@/lib/db";
-import { getEnv, type Env } from "@/lib/env";
+import { getEnv, serverAiProvider, type Env } from "@/lib/env";
 import { sealingKey } from "@/lib/security";
 import {
   HEARTBEAT_CRON,
@@ -50,6 +50,7 @@ import {
 } from "@/modules/premium";
 import { latestModuleBands } from "@/modules/results";
 import {
+  keptPicture,
   newTestsMailJob,
   RECORDING_CHECKS_CRON,
   RECORDING_CHECKS_TIME_ZONE,
@@ -174,23 +175,33 @@ function mailReady(queue: Queue, db: Database): MailReady {
 
 /**
  * Mark each Writing task queued after a submit (tickets 31 and 32; ADR 0006 and 0008): the
- * provider in Settings, or the local stand-in when AI_STAND_IN is on (this machine only), paced
+ * provider in Settings, or the local stand-in when AI_STAND_IN is on (this machine only), with the
+ * task's picture when it has one, paced
  * and retried; twice, a third time when needed, compared with the Student's latest Reading and
  * Listening bands (Results).
  */
 async function startMarking(queue: Queue, db: Database, logger: Logger): Promise<void> {
   const env = getEnv();
   const connect = env.AI_STAND_IN === "on" ? standInConnect : languageModelFor;
+  const storage = fileStorage();
   const job = markWritingJob({
     db,
-    provider: { connect, sealingKey: sealingKey(env.SETTINGS_ENCRYPTION_KEY) },
+    provider: {
+      connect,
+      sealingKey: sealingKey(env.SETTINGS_ENCRYPTION_KEY),
+      fromServer: serverAiProvider(env),
+    },
     now: () => new Date(),
     sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     mailReady: mailReady(queue, db),
     otherBands: (studentId) => latestModuleBands(db, studentId),
+    picture: (input) => keptPicture(db, storage, input),
     markAgain: async (markingIds, correlationId) => {
       for (const markingId of markingIds)
         await sendJob(queue, MARK_WRITING, { markingId }, correlationId);
+    },
+    markLater: async (later, seconds, correlationId) => {
+      await sendJob(queue, MARK_WRITING, later, correlationId, seconds);
     },
   });
   await workOn(queue, job, logger);

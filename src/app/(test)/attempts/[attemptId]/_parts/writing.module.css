@@ -30,7 +30,6 @@
   padding: var(--sp-3) var(--sp-4);
   border-bottom: var(--border) solid var(--line);
   background: var(--paper);
-  scrollbar-width: none;
 }
 
 .brief[data-more] {
@@ -67,12 +66,14 @@
 }
 
 /* 10.10 `.t-note`: the minimum, quiet, on the sunk ground. */
+/* "Write at least 150 words." (owner, 8 December 2026): as large as the task's words, in ink. */
 .note {
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-sm);
   background: var(--sunk);
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  font-weight: 700;
 }
 
 /* 10.10 `.tbtn`. */
@@ -109,28 +110,18 @@
   height: var(--icon-sm);
 }
 
-/* 10.10 `.figbox`: the task's picture, which can be enlarged. */
+/* 10.10 the task's picture (owner, 8 December 2026): centred under the task's words, with room
+   above and below; only the picture is outlined, never empty space beside it. */
 .picture {
+  --picture-max: 34rem;
   display: grid;
-  justify-items: start;
-  gap: var(--sp-2);
-  padding: var(--sp-3);
+  justify-items: center;
+  margin: var(--sp-5) 0;
+}
+
+.picture img {
   border: var(--border) solid var(--line);
-  border-radius: var(--r-md);
   background: var(--surface);
-}
-
-.picture img,
-.large img {
-  display: block;
-  width: 100%;
-  max-width: var(--picture-max);
-  height: auto;
-  border-radius: var(--r-xs);
-}
-
-.large img {
-  max-width: 100%;
 }
 
 .edit {
@@ -141,14 +132,17 @@
 }
 
 /* 10.5 `.seg`: a Writing task's tabs, full width on a phone, in the bar from 760 px. */
+/* The Task 1 and Task 2 switch (owner, 8 December 2026): it stands out at the top right, so a
+   Student does not forget the other task. The task shown is filled in ink; the other is in the
+   Writing colour, with a dot while it has no words. */
 .tabs {
   display: flex;
   flex-basis: 100%;
   gap: var(--sp-1);
   padding: var(--sp-1);
-  border: var(--border) solid var(--line);
+  border: var(--border-thick) solid var(--writing-edge);
   border-radius: var(--r-sm);
-  background: var(--sunk);
+  background: var(--writing-soft);
 }
 
 .tabs button {
@@ -158,16 +152,28 @@
   border: var(--border) solid transparent;
   border-radius: var(--r-xs);
   background: none;
-  color: var(--ink-2);
-  font-weight: 600;
+  color: var(--writing-ink);
+  font-size: var(--fs-md);
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .tabs button[aria-selected="true"] {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.tabs button[data-empty]:not([aria-selected="true"])::after {
+  content: "";
+  display: inline-block;
+  width: var(--sp-2);
+  height: var(--sp-2);
+  margin-left: var(--sp-2);
+  border-radius: 50%;
+  background: var(--writing-edge);
+  vertical-align: middle;
 }
 
 .foot {

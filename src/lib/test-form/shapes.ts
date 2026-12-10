@@ -43,9 +43,25 @@ export const INSTRUCTIONS: Readonly<Record<FormType, string>> = {
     "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
   summary_completion:
     "Complete the summary below. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+  matching_information:
+    "Which paragraph contains the following information? Write the correct letter. You may use any letter more than once.",
+  matching_features:
+    "Match each statement with the correct item from the list. You may use any letter more than once.",
+  short_answer:
+    "Answer the questions below. Choose NO MORE THAN THREE WORDS from the passage for each answer.",
+  diagram_label_completion:
+    "Label the diagram below. Choose ONE WORD ONLY from the passage for each answer.",
 };
 
-const COMPLETION: readonly FormType[] = ["sentence_completion", "summary_completion"];
+/** The word limit a new group starts with, as its instruction says; null where it has none. */
+const WORD_LIMITS: Readonly<Partial<Record<FormType, number>>> = {
+  sentence_completion: 2,
+  summary_completion: 2,
+  short_answer: 3,
+  diagram_label_completion: 1,
+};
+
+const MATCHING: readonly FormType[] = ["matching_information", "matching_features"];
 
 /** A new question of this type: a Multiple Choice question starts with four empty options. */
 export function newQuestion(type: FormType): WorkQuestion {
@@ -60,14 +76,20 @@ export function newQuestion(type: FormType): WorkQuestion {
   };
 }
 
-/** A new group of this type, with one question (a summary starts with its text and no gaps). */
+/**
+ * A new group of this type, with one question (a summary starts with its text and no gaps); a
+ * Matching Features group with a list of three, and matching letters that may be used again.
+ */
 export function newGroup(type: FormType): WorkGroup {
   return {
     type,
     instruction: INSTRUCTIONS[type],
-    wordLimit: COMPLETION.includes(type) ? 2 : null,
+    wordLimit: WORD_LIMITS[type] ?? null,
     text: "",
     headings: type === "matching_headings" ? ["", "", "", ""] : [],
+    options: type === "matching_features" ? ["", "", ""] : [],
+    optionsReusable: MATCHING.includes(type) ? true : null,
+    image: "",
     questions: type === "summary_completion" ? [] : [newQuestion(type)],
   };
 }

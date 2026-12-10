@@ -10,13 +10,16 @@ import styles from "./settings.module.css";
 export function Steady({
   model,
   checklistVersion,
-}: Readonly<{ model: string | null; checklistVersion: number }>): ReactNode {
+  temperature = 0,
+}: Readonly<{ model: string | null; checklistVersion: number; temperature?: number }>): ReactNode {
   return (
     <Group title="How Marking is kept steady">
       <dl className={styles["facts"]}>
         <div>
           <dt>Randomness</dt>
-          <dd>Off</dd>
+          <dd>
+            {temperature === 0 ? "Off" : `Temperature ${String(temperature)}, set by the server`}
+          </dd>
         </div>
         <div>
           <dt>Model</dt>
