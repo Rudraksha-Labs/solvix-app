@@ -30,47 +30,58 @@ export function freeStem(base: string, taken: readonly string[], own: string): s
   return place === 1 ? base : `${base}-${String(place)}`;
 }
 
-type DiagramProps = { readonly at: GroupAt; readonly group: WorkGroup };
+type DiagramProps = {
+  readonly at: GroupAt;
+  readonly group: WorkGroup;
+  /** What the picture is: a diagram to label, or a map or plan (ticket 08). */
+  readonly noun?: "diagram" | "map";
+};
+
+const NO_PICTURE = {
+  diagram: "No diagram yet. Print the question numbers on it where the labels go.",
+  map: "No map yet. Print a letter at each place Students choose from.",
+} as const;
 
 function Preview({
   group,
   url,
+  noun,
   onRemove,
 }: Readonly<{
   group: WorkGroup;
   url: string | null;
+  noun: "diagram" | "map";
   onRemove: () => void;
 }>): ReactNode {
-  if (group.image === "")
-    return (
-      <span className={styles["hint"]}>
-        No diagram yet. Print the question numbers on it where the labels go.
-      </span>
-    );
+  if (group.image === "") return <span className={styles["hint"]}>{NO_PICTURE[noun]}</span>;
   return (
     <figure className={styles["figure"]}>
       {url === null ? null : (
-        <BrowserImage src={url} alt="The diagram to label" unoptimized {...PICTURE_SIZE} />
+        <BrowserImage src={url} alt={`The ${noun} to label`} unoptimized {...PICTURE_SIZE} />
       )}
       <figcaption className={styles["addAnswer"]}>
         <span className={styles["hint"]}>{group.image}: what Students label.</span>
         <Button variant="ghost" small onClick={onRemove}>
-          Remove the diagram
+          Remove the {noun}
         </Button>
       </figcaption>
     </figure>
   );
 }
 
-export function DiagramPicture({ at, group }: Readonly<DiagramProps>): ReactNode {
+export function DiagramPicture({ at, group, noun = "diagram" }: Readonly<DiagramProps>): ReactNode {
   const { work, edit, files } = useForm();
   const word = work.module === "listening" ? "part" : "passage";
-  const base = `${word}-${String(at.section + 1)}-diagram`;
+  const base = `${word}-${String(at.section + 1)}-${noun}`;
   return (
     <div className={styles["fields"]}>
       <UploadField
-        label="The diagram"
-        hint="PNG, JPG or WebP, with the question numbers printed where the labels go."
+        label={`The ${noun}`}
+        hint={
+          noun === "map"
+            ? "PNG, JPG or WebP, with a letter printed at each place to choose from."
+            : "PNG, JPG or WebP, with the question numbers printed where the labels go."
+        }
         accept="image/png,image/jpeg,image/webp"
         stem={freeStem(base, Object.keys(files), group.image)}
         onAdded={(image) => {
@@ -79,6 +90,7 @@ export function DiagramPicture({ at, group }: Readonly<DiagramProps>): ReactNode
       />
       <Preview
         group={group}
+        noun={noun}
         url={group.image === "" ? null : (files[group.image] ?? null)}
         onRemove={() => {
           edit((now) => changeGroupFields(now, at, { image: "" }));

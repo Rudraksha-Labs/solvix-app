@@ -33,6 +33,10 @@ export async function keptWork(db: Executor, testId: string): Promise<Work | nul
   return (await worksOf(db, [testId])).get(testId) ?? null;
 }
 
+/** Whether a Listening Test's Test Kind is still to be chosen at the end (decision 204). */
+export const kindIsOpen = (work: Work | null): boolean =>
+  work?.module === "listening" && work.kindOpen === true;
+
 /** What stops unfinished work being a Test: null when it is a whole value of the format. */
 export function unfinishedProblems(work: Work): readonly string[] | null {
   const checked = checkWork(work, new Set());

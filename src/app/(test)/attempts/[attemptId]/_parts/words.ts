@@ -31,7 +31,9 @@ export function sheetGroups(sheet: TestSheet): readonly SheetGroup[] {
 
 /** Every question number on the sheet, in order. */
 export function sheetNumbers(sheet: TestSheet): readonly number[] {
-  return sheetGroups(sheet).flatMap((group) => group.questions.map((question) => question.number));
+  return sheetGroups(sheet).flatMap((group) =>
+    group.questions.flatMap((question) => question.numbers),
+  );
 }
 
 /** The questions not answered yet, in order. */

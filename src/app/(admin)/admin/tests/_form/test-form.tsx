@@ -12,6 +12,7 @@ import { Asking, type Open } from "../_parts/action-dialogs";
 import { useTestAction } from "../_parts/use-test-action";
 import { Actions, Bar, type BarActions } from "./bar";
 import { Details } from "./details";
+import { KindChoice } from "./kind-choice";
 import { FormProvider, type FormShared } from "./form-context";
 import { plural, type LinkState } from "./form-words";
 import styles from "./form.module.css";
@@ -232,6 +233,7 @@ function Body(parts: Readonly<Parts>): ReactNode {
         <div className={styles["main"]}>
           <Details state={start.state} />
           <Sections tab={place.tab} setTab={place.setTab} problems={problems} />
+          <KindChoice flush={save.flush} />
         </div>
       </div>
       <OutlineSheet {...parts} />

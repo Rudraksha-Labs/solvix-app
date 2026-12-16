@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { Button } from "@/components/form/button";
 import {
+  numbersPerQuestion,
   addQuestion,
   changeGroupFields,
   changeGroupType,
@@ -24,6 +25,7 @@ import { DiagramPicture } from "./diagram";
 import { ADD_QUESTION, plural, rangeWords, TYPE_NAMES, TYPES_FOR } from "./form-words";
 import styles from "./form.module.css";
 import { Headings } from "./headings";
+import { ChooseCount, StepsEditor, TableEditor, WordListEditor } from "./later-parts";
 import { MatchingList, ReusableLetters } from "./matching";
 import { QuestionRow } from "./question";
 
@@ -49,9 +51,12 @@ const LIMITED = new Set<WorkGroup["type"]>([
   "summary_completion",
   "short_answer",
   "diagram_label_completion",
+  "table_completion",
+  "flow_chart_completion",
 ]);
 
-function TypeAndLimit({ at, group }: Readonly<GroupProps>): ReactNode {
+function TypeAndLimit(props: Readonly<GroupProps>): ReactNode {
+  const { at, group } = props;
   const { work, edit } = useForm();
   const types = TYPES_FOR[work.module === "listening" ? "listening" : "reading"];
   return (
@@ -81,6 +86,7 @@ function TypeAndLimit({ at, group }: Readonly<GroupProps>): ReactNode {
           }}
         />
       ) : null}
+      {group.type === "multiple_choice" ? <ChooseCount {...props} /> : null}
     </div>
   );
 }
@@ -136,6 +142,7 @@ function problemsOf(problems: readonly string[], number: number): readonly strin
 
 function Questions(props: Readonly<GroupProps>): ReactNode {
   const { at, group, range } = props;
+  const step = numbersPerQuestion(group);
   return (
     <div className={styles["questions"]}>
       {group.questions.map((question, index) => (
@@ -144,9 +151,9 @@ function Questions(props: Readonly<GroupProps>): ReactNode {
           at={{ ...at, question: index }}
           group={group}
           question={question}
-          number={range.from + index}
+          number={range.from + index * step}
           paragraphs={props.paragraphs}
-          problems={problemsOf(props.problems, range.from + index)}
+          problems={problemsOf(props.problems, range.from + index * step)}
         />
       ))}
     </div>
@@ -179,13 +186,41 @@ function GroupHead({ at, group, range, count }: Readonly<GroupProps>): ReactNode
   );
 }
 
+/** A table, a flow chart or a summary, then its word list (tickets 06 and 07). */
+function GapText(props: Readonly<GroupProps>): ReactNode {
+  const { type } = props.group;
+  return (
+    <>
+      {type === "summary_completion" ? <SummaryText {...props} /> : null}
+      {type === "table_completion" ? <TableEditor {...props} /> : null}
+      {type === "flow_chart_completion" ? <StepsEditor {...props} /> : null}
+      <WordListEditor {...props} />
+    </>
+  );
+}
+
+const GAP_TEXT = new Set<WorkGroup["type"]>([
+  "sentence_completion",
+  "summary_completion",
+  "table_completion",
+  "flow_chart_completion",
+]);
+
 /** What a group of this Question Type has besides its instruction and questions. */
 function OwnParts(props: Readonly<GroupProps>): ReactNode {
   const { type } = props.group;
-  if (type === "summary_completion") return <SummaryText {...props} />;
+  if (GAP_TEXT.has(type)) return <GapText {...props} />;
   if (type === "matching_headings") return <Headings {...props} />;
   if (type === "diagram_label_completion") return <DiagramPicture {...props} />;
   if (type === "matching_information") return <ReusableLetters {...props} />;
+  if (type === "map_labelling")
+    return (
+      <>
+        <DiagramPicture {...props} noun="map" />
+        <MatchingList {...props} />
+        <ReusableLetters {...props} />
+      </>
+    );
   if (type !== "matching_features") return null;
   return (
     <>

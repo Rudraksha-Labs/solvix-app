@@ -114,3 +114,24 @@
   color: var(--m-ink);
   font-weight: 700;
 }
+
+/* "Choose two" (ticket 05): the same faces with a square box, since more than one is picked. */
+.many .face::before {
+  border-radius: var(--r-sm);
+}
+
+.many input:checked + .face::before {
+  background: var(--m-ink);
+  box-shadow: inset 0 0 0 var(--d-2) var(--m-soft);
+}
+
+.many input:disabled + .face {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.picked {
+  margin: 0 0 var(--sp-1);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}

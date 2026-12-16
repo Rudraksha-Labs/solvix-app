@@ -8,6 +8,7 @@ import { z } from "zod";
 import { zipFiles } from "@/lib/zip";
 
 import { ADMIN_SESSION, importZip } from "./support/admin";
+import { silentMp3 } from "./support/audio";
 import { expect, test } from "./support/accounts";
 
 // Ticket 26: Listening Tests in the Question Bank (stories 209, 220, 222 and 233), at 1440 and
@@ -17,20 +18,26 @@ import { expect, test } from "./support/accounts";
 
 const EXAMPLES = path.resolve(import.meta.dirname, "../../docs/solvix-test-format/examples");
 const LIBRARY = "listening-express-joining-the-library";
-const MP3 = readFileSync(path.resolve(import.meta.dirname, "../fixtures/files/silence.mp3"));
 const STORE = "http://localhost:9100";
 
 const LOOKS = ["light", "dark"].flatMap((theme) =>
   [1440, 1024, 820, 390, 360].map((width) => ({ theme, width })),
 );
 
-/** The example's test.json alone, its title made this run's own. */
+/**
+ * The example's test.json alone, its title made this run's own and its one recording an audio
+ * file not yet added (decision 204).
+ */
 function draftZip(title: string): Buffer {
   const folder = path.join(EXAMPLES, LIBRARY);
   const json = z
     .record(z.string(), z.unknown())
     .parse(JSON.parse(readFileSync(path.join(folder, "test.json"), "utf8")));
-  const bytes = new TextEncoder().encode(JSON.stringify({ ...json, title }));
+  const listening = {
+    ...z.record(z.string(), z.unknown()).parse(json["listening"]),
+    recording: { audio: "library.mp3" },
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...json, title, listening }));
   return Buffer.from(zipFiles([{ name: `${LIBRARY}/test.json`, bytes }]));
 }
 
@@ -80,7 +87,7 @@ test.describe(() => {
     await expect(recordings).toContainText("No file yet: add it under Pictures and recordings");
     await page
       .getByLabel("Add library.mp3")
-      .setInputFiles({ name: "library.mp3", mimeType: "audio/mpeg", buffer: MP3 });
+      .setInputFiles({ name: "library.mp3", mimeType: "audio/mpeg", buffer: silentMp3() });
     await expect(page.getByText("Added", { exact: true })).toBeVisible();
     await expect(recordings.getByText("Plays", { exact: true })).toBeVisible();
     await expect(recordings.locator("audio")).toHaveCount(0);

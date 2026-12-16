@@ -141,7 +141,13 @@ function SectionBody({
   if (work.module === "listening") {
     const part = work.parts[tab];
     return part === undefined ? null : (
-      <PartEditor section={tab} part={part} ranges={ranges} problems={problems} />
+      <PartEditor
+        section={tab}
+        part={part}
+        ranges={ranges}
+        problems={problems}
+        recording={work.recording}
+      />
     );
   }
   const task = work.tasks[tab];

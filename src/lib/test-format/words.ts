@@ -25,10 +25,10 @@ export const QUESTION_TYPES = {
   matching_information: { modules: ["reading"], release: 1 },
   matching_features: { modules: ["reading", "listening"], release: 1 },
   matching_sentence_endings: { modules: ["reading"], release: 3 },
-  table_completion: { modules: ["reading", "listening"], release: 3 },
-  flow_chart_completion: { modules: ["reading", "listening"], release: 3 },
+  table_completion: { modules: ["reading", "listening"], release: 1 },
+  flow_chart_completion: { modules: ["reading", "listening"], release: 1 },
   diagram_label_completion: { modules: ["reading", "listening"], release: 1 },
-  map_labelling: { modules: ["listening"], release: 3 },
+  map_labelling: { modules: ["listening"], release: 1 },
   short_answer: { modules: ["reading", "listening"], release: 1 },
 } as const satisfies Record<
   string,

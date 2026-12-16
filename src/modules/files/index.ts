@@ -18,6 +18,7 @@
  * Its table lives in `tables.ts` here and is used by no other module
  * (`solvix/module-boundaries`).
  */
+export { contentDigest, fileDigests, filesWithDigest } from "./digests";
 export { finishUpload, requestUpload, storeStream } from "./files";
 export { UPLOAD_LIMITS } from "./limits";
 export type { RequestUploadResult, StoreRefusal, StoreResult, UploadAddress } from "./files";

@@ -86,30 +86,29 @@ function choiceGroup(from: number, count: number): unknown {
 
 type Recording = { readonly audio: string } | { readonly youtube: string };
 
-/** A Listening Module Test with these four recordings, ten questions each. */
-function moduleTest(recordings: readonly Recording[], title = "Listening in full"): unknown {
+/**
+ * A Listening Module Test of one recording (decision 204), four parts of it, ten questions
+ * each; `parts` leaves some off.
+ */
+function moduleTest(recording: Recording, title = "Listening in full", parts = 4): unknown {
   return {
     format: 2,
     module: "listening",
     kind: "module",
     title,
-    minutes: 40,
     listening: {
-      checkMinutes: 2,
-      parts: recordings.map((recording, index) => ({
-        recording,
+      recording,
+      parts: Array.from({ length: parts }, (_, index) => ({
+        from: `${String(index * 9)}:00`,
+        to: `${String(index * 9 + 9)}:00`,
         groups: [choiceGroup(index * 10 + 1, 10)],
       })),
     },
   };
 }
 
-const MIXED: readonly Recording[] = [
-  { audio: "part-1.mp3" },
-  { youtube: "abcdefghijk" },
-  { audio: "part-3.mp3" },
-  { youtube: "Zyxwvutsrqp" },
-];
+const VIDEO: Recording = { youtube: "abcdefghijk" };
+const AUDIO_FILE: Recording = { audio: "listening.mp3" };
 
 async function imported(json: unknown, audio: readonly string[]): Promise<string> {
   const folder = `t-${randomUUID()}`;
@@ -153,81 +152,87 @@ const deps = (at = NOW) => ({
   at,
 });
 
-describe("importing a Listening Test with its recordings (stories 211, 220 and 222)", () => {
-  it("keeps the audio files, checks each YouTube video once, and says each part plays", async () => {
-    const testId = await imported(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
-    expect(videos.asked()).toEqual(["abcdefghijk", "Zyxwvutsrqp"]);
+const BROKEN = "The recording: the YouTube video is private or removed";
+
+describe("importing a Listening Test with its one recording (stories 211, 220 and 222; decision 204)", () => {
+  it("checks the YouTube video once and says it plays", async () => {
+    const testId = await imported(moduleTest(VIDEO), []);
+    expect(videos.asked()).toEqual(["abcdefghijk"]);
     const test = await adminTest(testId);
     expect(test.recordings).toMatchObject([
-      { part: 1, source: "audio", ref: "part-1.mp3", state: "plays" },
       {
-        part: 2,
+        part: 1,
         source: "youtube",
         ref: "abcdefghijk",
         state: "plays",
-        seconds: 252,
+        seconds: 3600,
         listed: "unlisted",
       },
-      { part: 3, source: "audio", ref: "part-3.mp3", state: "plays" },
-      { part: 4, source: "youtube", ref: "Zyxwvutsrqp", state: "plays" },
     ]);
     expect(test.problems).toEqual([]);
     expect((await rowOf(testId))?.recording).toBe("plays");
   });
 
-  it("never asks YouTube about the template's placeholder", async () => {
-    const recordings = [...MIXED.slice(0, 3), { youtube: "REPLACE_WITH_VIDEO_ID" }];
-    const testId = await imported(moduleTest(recordings), ["part-1.mp3", "part-3.mp3"]);
-    expect(videos.asked()).toEqual(["abcdefghijk"]);
-    expect((await adminTest(testId)).recordings[3]?.state).toBe("missing");
+  it("keeps an audio file instead, and says it plays", async () => {
+    const testId = await imported(moduleTest(AUDIO_FILE), ["listening.mp3"]);
+    expect(videos.asked()).toEqual([]);
+    expect((await adminTest(testId)).recordings).toMatchObject([
+      { part: 1, source: "audio", ref: "listening.mp3", state: "plays" },
+    ]);
   });
 
-  it("says a broken video cannot be played, and publishing is refused with the part named", async () => {
-    videos.set("Zyxwvutsrqp", GONE);
-    const testId = await imported(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
+  it("never asks YouTube about the template's placeholder", async () => {
+    const testId = await imported(moduleTest({ youtube: "REPLACE_WITH_VIDEO_ID" }), []);
+    expect(videos.asked()).toEqual([]);
+    expect((await adminTest(testId)).recordings[0]?.state).toBe("missing");
+  });
+
+  it("says a broken video cannot be played, and publishing is refused saying so", async () => {
+    videos.set("abcdefghijk", GONE);
+    const testId = await imported(moduleTest(VIDEO), []);
     const test = await adminTest(testId);
-    expect(test.recordings[3]).toMatchObject({ state: "broken", problem: GONE.problem });
-    expect(test.problems).toEqual(["Part 4: the YouTube video is private or removed"]);
+    expect(test.recordings[0]).toMatchObject({ state: "broken", problem: GONE.problem });
+    expect(test.problems).toEqual([BROKEN]);
     expect((await rowOf(testId))?.recording).toBe("broken");
     expect(await publishTest(database().db, { adminId: admin.userId, testId, at: NOW })).toEqual({
       ok: false,
       reason: "incomplete",
-      problems: ["Part 4: the YouTube video is private or removed"],
+      problems: [BROKEN],
     });
   });
 
   it("cannot publish a video YouTube could not be asked about, until it is checked again", async () => {
     videos.set("abcdefghijk", { state: "unknown" });
-    const testId = await imported(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
+    const testId = await imported(moduleTest(VIDEO), []);
     expect((await adminTest(testId)).problems).toEqual([
-      "Part 2: the YouTube video has not been checked yet",
+      "The recording: the YouTube video has not been checked yet",
     ]);
     expect((await rowOf(testId))?.recording).toBe("unchecked");
     const by = { adminId: admin.userId, testId, at: NOW };
     expect(await publishTest(database().db, by)).toMatchObject({ ok: false });
     videos.set("abcdefghijk", PLAYING);
     const parts = await checkTestRecordings(deps(), testId);
-    expect(parts?.map((part) => part.state)).toEqual(["plays", "plays", "plays", "plays"]);
+    expect(parts?.map((part) => part.state)).toEqual(["plays"]);
     expect(await publishTest(database().db, by)).toMatchObject({ ok: true });
   });
 
   it("keeps what was last known when YouTube cannot be asked", async () => {
-    const testId = await imported(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
+    const testId = await imported(moduleTest(VIDEO), []);
     videos.set("abcdefghijk", { state: "unknown" });
     await checkTestRecordings(deps(), testId);
-    expect((await adminTest(testId)).recordings[1]?.state).toBe("plays");
+    expect((await adminTest(testId)).recordings[0]?.state).toBe("plays");
   });
 
   it("lists a missing audio file, which can be added from the Test's page", async () => {
-    const testId = await imported(moduleTest(MIXED), ["part-1.mp3"]);
+    const testId = await imported(moduleTest(AUDIO_FILE), []);
     const test = await adminTest(testId);
-    expect(test.recordings[2]).toMatchObject({ state: "missing", fileId: null });
-    expect(test.files).toContainEqual({ name: "part-3.mp3", kind: "audio", present: false });
+    expect(test.recordings[0]).toMatchObject({ state: "missing", fileId: null });
+    expect(test.files).toContainEqual({ name: "listening.mp3", kind: "audio", present: false });
     expect((await rowOf(testId))?.recording).toBe("missing");
     const added = await addMissingFile(database().db, store.storage, {
       admin,
       testId,
-      name: "part-3.mp3",
+      name: "listening.mp3",
       stream: (async function* () {
         await Promise.resolve();
         yield AUDIO.mp3;
@@ -239,7 +244,7 @@ describe("importing a Listening Test with its recordings (stories 211, 220 and 2
   });
 
   it("still needs four parts and 40 questions for a Module Test", async () => {
-    const testId = await imported(moduleTest(MIXED.slice(0, 3)), ["part-1.mp3", "part-3.mp3"]);
+    const testId = await imported(moduleTest(VIDEO, "Short", 3), []);
     expect((await adminTest(testId)).problems).toEqual([
       "a Listening Module Test has 4 parts (this has 3)",
       "it has 40 questions (this has 30)",
@@ -252,18 +257,67 @@ describe("importing a Listening Test with its recordings (stories 211, 220 and 2
   });
 });
 
-describe("playing a recording from the Test's page (story 220)", () => {
-  it("gives a short-lived address for each kept audio file; a YouTube part plays from YouTube", async () => {
-    const testId = await imported(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
+// Ticket 03 (spec story 31): a part ending after the recording's end cannot be played.
+describe("a part ending after the recording's end", () => {
+  const SHORT: VideoFacts = { state: "plays", seconds: 30 * 60, listed: "unlisted" };
+  const PAST = "The recording: part 4 ends at 36:00, after the recording's end (30:00)";
+
+  it("is said on the Test's page, and publishing is refused saying so", async () => {
+    videos.set("abcdefghijk", SHORT);
+    const testId = await imported(moduleTest(VIDEO), []);
     const test = await adminTest(testId);
+    expect(test.recordings[0]).toMatchObject({ state: "broken", problem: PAST.slice(15) });
+    expect(test.problems).toEqual([PAST]);
+    const result = await publishTest(database().db, { adminId: admin.userId, testId, at: NOW });
+    expect("problems" in result ? result.problems : []).toEqual([PAST]);
+  });
+
+  it("is found by the daily check when the video is shortened later", async () => {
+    const testId = await published(moduleTest(VIDEO), []);
+    videos.set("abcdefghijk", SHORT);
+    await recordingChecksJob({
+      db: database().db,
+      storage: store.storage,
+      checkVideo: videos.check,
+      now: () => NEXT_DAY,
+      adminEmails: () => activeAdminEmails(database().db),
+      sendMail: () => Promise.resolve(),
+    }).handle({ correlationId: randomUUID(), data: {} }, memoryLogger().logger);
+    expect((await rowOf(testId))?.recording).toBe("broken");
+    expect(await startVersion(database().db, testId)).toBeNull();
+  });
+
+  it("names every part that ends after it, not only the first", async () => {
+    videos.set("abcdefghijk", { state: "plays", seconds: 20 * 60, listed: "unlisted" });
+    const testId = await imported(moduleTest(VIDEO), []);
+    expect((await adminTest(testId)).problems).toEqual([
+      "The recording: part 3 ends at 27:00 and part 4 ends at 36:00, after the recording's end (20:00)",
+    ]);
+  });
+
+  it("says nothing while the length is not known", async () => {
+    videos.set("abcdefghijk", { state: "plays", seconds: null, listed: null });
+    const testId = await imported(moduleTest(VIDEO), []);
+    expect((await adminTest(testId)).problems).toEqual([]);
+  });
+});
+
+describe("playing a recording from the Test's page (story 220)", () => {
+  it("gives a short-lived address for the kept audio file; a video plays from YouTube", async () => {
+    const audioTest = await adminTest(await imported(moduleTest(AUDIO_FILE), ["listening.mp3"]));
     const addresses = await recordingAddresses(database().db, store.storage, {
-      parts: test.recordings,
+      parts: audioTest.recordings,
       at: NOW,
     });
-    expect(addresses.map((item) => item.part)).toEqual([1, 3]);
-    addresses.forEach((item) => {
-      expect(item.url).toMatch(/^https:\/\/store\.test\/read\/files\/.+type=audio%2Fmpeg/);
-    });
+    expect(addresses.map((item) => item.part)).toEqual([1]);
+    expect(addresses[0]?.url).toMatch(/^https:\/\/store\.test\/read\/files\/.+type=audio%2Fmpeg/);
+    const videoTest = await adminTest(await imported(moduleTest(VIDEO), []));
+    expect(
+      await recordingAddresses(database().db, store.storage, {
+        parts: videoTest.recordings,
+        at: NOW,
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -295,32 +349,24 @@ describe("the daily check of every published Listening Test (story 233)", () => 
   });
 
   it("checks only published Listening Tests, and tells nobody when every recording plays", async () => {
-    const live = await published(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
-    await imported(moduleTest([...MIXED.slice(0, 3), { youtube: "Draft000001" }]), [
-      "part-1.mp3",
-      "part-3.mp3",
-    ]);
+    const live = await published(moduleTest(VIDEO), []);
+    await imported(moduleTest({ youtube: "Draft000001" }), []);
     const before = videos.asked().length;
     const { sent, log } = await run();
-    expect(videos.asked().slice(before).sort()).toEqual(["Zyxwvutsrqp", "abcdefghijk"]);
+    expect(videos.asked().slice(before)).toEqual(["abcdefghijk"]);
     expect(sent).toEqual([]);
     expect(log).toContain("listening recordings checked");
     expect((await rowOf(live))?.recording).toBe("plays");
   });
 
   it("marks a removed video in the list, stops new Attempts and emails every active Admin", async () => {
-    const testId = await published(moduleTest(MIXED, "<b>Listening</b> 5"), [
-      "part-1.mp3",
-      "part-3.mp3",
-    ]);
+    const testId = await published(moduleTest(VIDEO, "<b>Listening</b> 5"), []);
     await person("admin", false);
     await person("student");
-    videos.set("Zyxwvutsrqp", GONE);
+    videos.set("abcdefghijk", GONE);
     const { sent, log } = await run();
     expect((await rowOf(testId))?.recording).toBe("broken");
-    expect((await adminTest(testId)).problems).toEqual([
-      "Part 4: the YouTube video is private or removed",
-    ]);
+    expect((await adminTest(testId)).problems).toEqual([BROKEN]);
     expect(await publishedTests(database().db)).toEqual([]);
     expect(await startVersion(database().db, testId)).toBeNull();
     expect(sent.map((item) => item.request.to)).toEqual(await activeAdminEmails(database().db));
@@ -330,7 +376,7 @@ describe("the daily check of every published Listening Test (story 233)", () => 
         tests: [
           {
             title: "<b>Listening</b> 5",
-            problems: ["Part 4: the YouTube video is private or removed"],
+            problems: [BROKEN],
           },
         ],
       },
@@ -340,7 +386,7 @@ describe("the daily check of every published Listening Test (story 233)", () => 
   });
 
   it("emails again each morning until it is fixed, then the Test is back for Students", async () => {
-    const testId = await published(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
+    const testId = await published(moduleTest(VIDEO), []);
     videos.set("abcdefghijk", GONE);
     expect((await run()).sent).toHaveLength(1);
     expect((await run()).sent).toHaveLength(1);
@@ -350,14 +396,14 @@ describe("the daily check of every published Listening Test (story 233)", () => 
   });
 
   it("lists the published Tests that cannot be played for the admin Overview, without asking YouTube (story 181)", async () => {
-    const testId = await published(moduleTest(MIXED, "Listening 9"), ["part-1.mp3", "part-3.mp3"]);
+    const testId = await published(moduleTest(VIDEO, "Listening 9"), []);
     videos.set("abcdefghijk", GONE);
     await run();
     const before = videos.asked().length;
     expect(await unplayableTests(database().db)).toContainEqual({
       testId,
       title: "Listening 9",
-      problems: ["Part 2: the YouTube video is private or removed"],
+      problems: [BROKEN],
     });
     expect(videos.asked()).toHaveLength(before);
     videos.set("abcdefghijk", PLAYING);
@@ -367,14 +413,14 @@ describe("the daily check of every published Listening Test (story 233)", () => 
   });
 
   it("finds an audio file gone from the store; adding it again makes it play", async () => {
-    const testId = await published(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
+    const testId = await published(moduleTest(AUDIO_FILE), ["listening.mp3"]);
     store.lose(store.keys().find((item) => item.startsWith("files/")) ?? "");
     const { sent } = await run();
     const test = await adminTest(testId);
     const lost = test.recordings.find((part) => part.state === "broken");
     expect(lost?.problem).toBe("the audio file is no longer in storage: add it again");
     expect(sent[0]?.request.message.data.tests[0]?.problems).toEqual([
-      `Part ${String(lost?.part)}: the audio file is no longer in storage: add it again`,
+      "The recording: the audio file is no longer in storage: add it again",
     ]);
     expect(test.files.filter((file) => !file.present).map((file) => file.name)).toEqual([
       lost?.ref,
@@ -395,7 +441,7 @@ describe("the daily check of every published Listening Test (story 233)", () => 
   });
 
   it("marks nothing when the store cannot be reached", async () => {
-    const testId = await published(moduleTest(MIXED), ["part-1.mp3", "part-3.mp3"]);
+    const testId = await published(moduleTest(AUDIO_FILE), ["listening.mp3"]);
     store.failReads(true);
     expect((await run()).sent).toEqual([]);
     store.failReads(false);

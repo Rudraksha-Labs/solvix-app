@@ -161,8 +161,58 @@ export function audioPlayer(
   };
 }
 
-/** The real players: an audio element for a file, YouTube's player for a video. */
+/** Where a part starts and ends in the Test's one recording, in seconds (decision 204). */
+export type Stretch = { readonly from: number; readonly to: number };
+
+/** How often the place is looked at to end a part at its `to`. */
+const END_CHECK_MS = 250;
+
+type StretchState = { ended: boolean; timer: number | undefined };
+
+/**
+ * A part as a stretch of the recording (decision 204): it plays from `from` plus the place asked,
+ * tells the place within the part, and ends the part once, at `to`, even when the recording plays
+ * on (or at the recording's own end, whichever comes first).
+ */
+export function stretchPlayer(
+  make: (events: PartEvents) => PartPlayer,
+  stretch: Stretch,
+  events: PartEvents,
+): PartPlayer {
+  const state: StretchState = { ended: false, timer: undefined };
+  const end = (): void => {
+    window.clearInterval(state.timer);
+    if (state.ended) return;
+    state.ended = true;
+    events.onEnded();
+  };
+  const inner = make({ ...events, onEnded: end });
+  const length = stretch.to - stretch.from;
+  return {
+    play: async (place) => {
+      const playing = await inner.play(stretch.from + Math.max(0, place));
+      state.timer ??= window.setInterval(() => {
+        if (inner.position() >= stretch.to) end();
+      }, END_CHECK_MS);
+      return playing;
+    },
+    position: () => Math.min(length, Math.max(0, inner.position() - stretch.from)),
+    duration: () => length,
+    setVolume: inner.setVolume,
+    destroy: () => {
+      window.clearInterval(state.timer);
+      inner.destroy();
+    },
+  };
+}
+
+/** The real players: an audio element for a file, YouTube's player for a video; each a stretch. */
 export const makePlayer: MakePlayer = (recording, mount, events) =>
-  recording.kind === "audio"
-    ? audioPlayer(recording.url, events)
-    : youtubePlayer(recording.videoId, mount, events);
+  stretchPlayer(
+    (inner) =>
+      recording.kind === "audio"
+        ? audioPlayer(recording.url, inner)
+        : youtubePlayer(recording.videoId, mount, inner, recording),
+    recording,
+    events,
+  );

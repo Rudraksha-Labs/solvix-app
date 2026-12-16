@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import { ADMIN_SESSION } from "./support/admin";
+import { silentMp3 } from "./support/audio";
 import { expect, test } from "./support/accounts";
 
 // Ticket 29: adding a Test by hand and previewing it (stories 215 to 225), at the project's width
@@ -138,4 +139,71 @@ test("a Test with things missing cannot be published, and says what", async ({ p
     panel.getByRole("button", { name: "The title is missing or empty", exact: true }),
   ).toBeVisible();
   await expectFits(page);
+});
+
+// Ticket 04 (decision 204): a Listening Test is entered with one recording and each part's times,
+// with no Test Kind at the start; at the end the Admin chooses Express Mocks, one for each part,
+// and each part's time can still be changed on its Draft.
+
+/** One part's times and one Sentence Completion question heard within them. */
+async function fillPart(page: Page, part: { from: string; to: string; number: number }) {
+  await page.getByLabel("Starts at", { exact: true }).fill(part.from);
+  await page.getByLabel("Ends at", { exact: true }).fill(part.to);
+  await page
+    .getByLabel("Question Type of the new group", { exact: true })
+    .selectOption("sentence_completion");
+  await page.getByRole("button", { name: "Add a question group" }).click();
+  const number = String(part.number);
+  await page
+    .getByLabel(`The sentence of question ${number}`, { exact: true })
+    .fill("The club meets on ____.");
+  const answer = page.getByLabel(`Another accepted answer for question ${number}`, { exact: true });
+  await answer.fill("Fridays");
+  await answer.press("Enter");
+  await page.getByLabel(`When the answer to question ${number} is heard`).fill(part.from);
+}
+
+async function startListening(page: Page, title: string): Promise<void> {
+  await page.goto("/admin/tests");
+  await page.getByRole("link", { name: "Add a Test" }).click();
+  await expect(page.getByRole("heading", { name: "Add a Test", level: 1 })).toBeVisible();
+  await page.getByText("Listening", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /Express Mock/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open the form" }).click();
+  await expect(page).toHaveURL(/\/admin\/tests\/[0-9a-f-]{36}\/edit$/);
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page.getByRole("radio", { name: "An audio file" }).check();
+  await page
+    .getByLabel("Audio file", { exact: true })
+    .setInputFiles({ name: "club.mp3", mimeType: "audio/mpeg", buffer: silentMp3(6) });
+  await expect(page.getByRole("button", { name: "Play the recording" })).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
+test("an Admin enters a Listening Test, chooses Express Mocks, and changes a time", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const title = `Joining the club ${String(randomInt(1_000_000))}`;
+  await startListening(page, title);
+  await fillPart(page, { from: "0:00", to: "0:02", number: 1 });
+  await page.getByRole("button", { name: "Add a part" }).click();
+  await fillPart(page, { from: "0:02", to: "0:04", number: 2 });
+  await expect(page.getByText("Saved as a Draft")).toBeVisible({ timeout: 15_000 });
+  await expectFits(page);
+  const choice = page.getByRole("group", { name: /How will it be used/ });
+  await choice.getByText("Express Mocks, one for each part").click();
+  await page.getByRole("button", { name: "Make them" }).click();
+  await expect(page).toHaveURL(/\/admin\/tests\?module=listening/, { timeout: 20_000 });
+  await expect(page.getByRole("link", { name: `${title} #1` })).toBeVisible();
+  await page.getByRole("link", { name: `${title} #2` }).click();
+  await expect(page).toHaveURL(/\/admin\/tests\/[0-9a-f-]{36}$/);
+  await page.goto(`${page.url()}/edit`);
+  const ends = page.getByLabel("Ends at", { exact: true });
+  await expect(ends).toHaveValue("0:04");
+  await ends.fill("0:05");
+  await expect(page.getByText("Saved as a Draft")).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(page.getByLabel("Ends at", { exact: true })).toHaveValue("0:05");
 });

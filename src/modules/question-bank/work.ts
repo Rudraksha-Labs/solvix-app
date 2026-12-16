@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { Database, Executor } from "@/lib/db";
 import {
+  blankListening,
   blankWork,
   checkWork,
   fromTestFile,
@@ -16,8 +17,9 @@ import { lockedTest, record, type ChangeInput } from "./changes";
 import { latestVersions, mediaNames, timesTakenOf, type TestState } from "./reads";
 import { checksOf, partRecordings, recordingProblems } from "./recordings";
 import { tests, testWork } from "./tables";
+import { repeatProblems } from "./repeats";
 import { keepVersion } from "./work-version";
-import { keptWork, workFiles } from "./work-rows";
+import { keptWork, kindIsOpen, workFiles } from "./work-rows";
 
 /**
  * A Test built by hand (ticket 29; stories 215 to 225): started from its Module and Test Kind,
@@ -36,18 +38,22 @@ export type NewTestInput = {
   readonly at: Date;
 };
 
-/** Starts a Test of this Module and Test Kind as a Draft with an empty form (story 215). */
+/**
+ * Starts a Test of this Module and Test Kind as a Draft with an empty form (story 215). A
+ * Listening Test starts with its Test Kind open, chosen at the end (decision 204).
+ */
 export async function createTest(db: Database, input: NewTestInput): Promise<string> {
+  const work =
+    input.module === "listening" ? blankListening() : blankWork(input.module, input.kind);
   return db.transaction(async (tx) => {
     const [made] = await tx
       .insert(tests)
       .values({
-        ...{ module: input.module, kind: input.kind, title: "", state: "draft" },
+        ...{ module: input.module, kind: work.kind, title: "", state: "draft" },
         ...{ createdBy: input.adminId, createdAt: input.at, updatedAt: input.at },
       })
       .returning({ id: tests.id });
     if (made === undefined) throw new Error("The Test was not made.");
-    const work = blankWork(input.module, input.kind);
     await tx
       .insert(testWork)
       .values({ testId: made.id, content: work, savedBy: input.adminId, savedAt: input.at });
@@ -72,11 +78,10 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 function videoIdsIn(work: Work): readonly string[] {
   if (work.module !== "listening") return [];
-  return work.parts.flatMap((part) =>
-    part.recording.source === "youtube" && YOUTUBE_ID.test(part.recording.youtube)
-      ? [part.recording.youtube]
-      : [],
-  );
+  const { recording } = work;
+  return recording.source === "youtube" && YOUTUBE_ID.test(recording.youtube)
+    ? [recording.youtube]
+    : [];
 }
 
 /** The last check of each YouTube video the work names. */
@@ -110,17 +115,21 @@ export async function presentFiles(db: Executor, testId: string): Promise<Readon
   return new Set([...(kept ?? []), ...uploaded]);
 }
 
-/** Why the work cannot be published: the format's problems, then publishing's and recordings'. */
+/**
+ * Why the work cannot be published: the format's problems, then publishing's, the recordings',
+ * and a recording another Test already uses (decision 204).
+ */
 export async function workProblems(
   db: Executor,
   work: Work,
-  present: ReadonlySet<string>,
+  facts: { readonly testId: string; readonly present: ReadonlySet<string> },
 ): Promise<readonly string[]> {
-  const checked = checkWork(work, present);
+  const checked = checkWork(work, facts.present);
   if (!checked.complete) return checked.problems;
   const keys = videoIdsIn(work).map((ref) => ({ source: "youtube" as const, ref }));
   const parts = partRecordings(checked.test, new Map(), await checksOf(db, keys));
-  return [...checked.problems, ...recordingProblems(parts, "publish")];
+  const repeats = await repeatProblems(db, [checked.test], { testId: facts.testId });
+  return [...checked.problems, ...recordingProblems(parts, "publish"), ...repeats];
 }
 
 /** What the form shows of a Test besides its work: the files it has and what is missing. */
@@ -135,7 +144,7 @@ export async function workFacts(db: Executor, testId: string, work: Work): Promi
   return {
     present: [...present].sort(),
     videos: await videoStates(db, work),
-    problems: await workProblems(db, work, present),
+    problems: await workProblems(db, work, { testId, present }),
   };
 }
 
@@ -182,11 +191,23 @@ export async function testWorkFor(db: Executor, testId: string): Promise<TestWor
 
 export type SaveWorkResult =
   | ({ readonly ok: true; readonly version: number | null } & WorkFacts)
-  | { readonly ok: false; readonly reason: "not_found" | "locked" };
+  | { readonly ok: false; readonly reason: "not_found" | "locked" }
+  | { readonly ok: false; readonly reason: "repeats"; readonly problems: readonly string[] };
+
+/**
+ * Why whole work with its Test Kind chosen would repeat another Test's recording (spec "No
+ * repeats": refused on saving). While the Test Kind is open the choice at the end checks it.
+ */
+async function repeatsOf(tx: Executor, testId: string, work: Work): Promise<readonly string[]> {
+  if (work.module !== "listening" || kindIsOpen(work)) return [];
+  const checked = checkWork(work, await presentFiles(tx, testId));
+  return checked.complete ? repeatProblems(tx, [checked.test], { testId }) : [];
+}
 
 /**
  * Saves the form's work (story 223), kept even while unfinished; the Module and Test Kind cannot
- * change. When it is a whole value of the format it becomes the newest version's content.
+ * change, and work repeating another Test's recording is refused. When it is a whole value of the
+ * format it becomes the newest version's content.
  */
 export async function saveTestWork(
   db: Database,
@@ -197,6 +218,10 @@ export async function saveTestWork(
     if (test === null) return { ok: false, reason: "not_found" } as const;
     if (test.module !== input.work.module || test.kind !== input.work.kind)
       return { ok: false, reason: "locked" } as const;
+    if (kindIsOpen(await keptWork(tx, test.id)) !== kindIsOpen(input.work))
+      return { ok: false, reason: "locked" } as const;
+    const repeats = await repeatsOf(tx, test.id, input.work);
+    if (repeats.length > 0) return { ok: false, reason: "repeats", problems: repeats } as const;
     await keepWork(tx, input);
     return { ok: true, version: await keepVersion(tx, test, input) } as const;
   });
@@ -204,7 +229,11 @@ export async function saveTestWork(
   return { ...saved, ...(await workFacts(db, input.testId, input.work)) };
 }
 
-async function keepWork(tx: Executor, input: ChangeInput & { readonly work: Work }): Promise<void> {
+/** Keeps the form's work as typed, and the Test's title from it. */
+export async function keepWork(
+  tx: Executor,
+  input: ChangeInput & { readonly work: Work },
+): Promise<void> {
   const values = { content: input.work, savedBy: input.adminId, savedAt: input.at };
   await tx
     .insert(testWork)

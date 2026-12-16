@@ -16,6 +16,9 @@ import {
   readAddress,
   releaseFile,
   requestUpload,
+  contentDigest,
+  fileDigests,
+  filesWithDigest,
   storeStream,
   uploaderOrAdmin,
   type FileKind,
@@ -509,5 +512,34 @@ describe("whether a kept file is still in the store (ticket 26)", () => {
     expect(await still(kept.file.id)).toBe(false);
     expect(await still(randomUUID())).toBe(false);
     expect(await still("not-an-id")).toBe(false);
+  });
+});
+
+// Ticket 03 (decision 204; spec "No repeats"): an audio file is known by its content, so a
+// recording kept twice under two random names is still one recording.
+describe("a file's content digest", () => {
+  it("is the same for the same bytes, kept twice, and found by its digest", async () => {
+    const one = await store_("audio", AUDIO.mp3);
+    const two = await upload(admin, "audio", AUDIO.mp3, "audio/mpeg");
+    const other = await store_("audio", AUDIO.m4a);
+    if (!one.ok || !two.ok || !other.ok) throw new Error("not kept");
+    const digest = contentDigest(AUDIO.mp3);
+    expect(digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(await fileDigests(database().db, [one.file.id, two.file.id, other.file.id])).toEqual(
+      new Map([
+        [one.file.id, digest],
+        [two.file.id, digest],
+        [other.file.id, contentDigest(AUDIO.m4a)],
+      ]),
+    );
+    // Other tests in this database keep the same fixture too.
+    const same = await filesWithDigest(database().db, digest);
+    expect(same).toEqual(expect.arrayContaining([one.file.id, two.file.id]));
+    expect(same).not.toContain(other.file.id);
+  });
+
+  it("finds nothing for a digest no file has, or for no files", async () => {
+    expect(await filesWithDigest(database().db, contentDigest(text("nothing")))).toEqual([]);
+    expect((await fileDigests(database().db, [])).size).toBe(0);
   });
 });

@@ -148,9 +148,13 @@ function partOf(recording: SheetRecording, number: number): SheetPart {
         letters: null,
         lettersReusable: false,
         image: null,
+        choose: 1,
+        table: null,
+        steps: null,
         questions: [
           {
-            number,
+            number: number,
+            numbers: [number],
             prompt: `What does the speaker say in part ${String(number)}?`,
             options: [
               { id: "A", text: "First" },
@@ -165,12 +169,15 @@ function partOf(recording: SheetRecording, number: number): SheetPart {
   };
 }
 
-/** A Listening sheet of two parts, an audio file then a video, with a question in each. */
+/**
+ * A Listening sheet of two parts, an audio file then a video, with a question in each; each part
+ * a stretch of its recording (decision 204).
+ */
 export const LISTENING_SHEET: ListeningSheet = {
   module: "listening",
   checkMinutes: 1,
   parts: [
-    partOf({ kind: "audio", url: "https://store.test/read/part-1" }, 1),
-    partOf({ kind: "youtube", videoId: "abcdefghijk" }, 2),
+    partOf({ kind: "audio", url: "https://store.test/read/part-1", from: 0, to: 300 }, 1),
+    partOf({ kind: "youtube", videoId: "abcdefghijk", from: 300, to: 600 }, 2),
   ],
 };

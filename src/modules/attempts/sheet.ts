@@ -1,3 +1,10 @@
+import {
+  chooseOf,
+  LISTENING_CHECK_MINUTES,
+  numbersOf,
+  partStretches,
+  type PartStretch,
+} from "@/lib/test-format";
 import type {
   ListeningTest,
   QuestionGroup,
@@ -33,6 +40,14 @@ export type SheetQuestion = {
   readonly options: readonly SheetChoice[] | null;
   /** The letter of the paragraph a Matching Headings question is about; null for other types. */
   readonly paragraph: string | null;
+  /** Every number it is answered under: its own, and the next ones for "choose two" (7.3). */
+  readonly numbers: readonly number[];
+};
+
+/** A table to complete (ticket 07): column titles and rows of cells, gaps written as {n}. */
+export type SheetTable = {
+  readonly head: readonly string[];
+  readonly rows: readonly (readonly string[])[];
 };
 
 export type SheetGroup = {
@@ -55,6 +70,12 @@ export type SheetGroup = {
    */
   readonly image: string | null;
   readonly wordList: readonly SheetChoice[] | null;
+  /** How many options each question picks: 1, or 2 or 3 for "choose two" (ticket 05). */
+  readonly choose: number;
+  /** A Table Completion group's table (ticket 07); null otherwise. */
+  readonly table: SheetTable | null;
+  /** A Flow Chart Completion group's steps, in order (ticket 07); null otherwise. */
+  readonly steps: readonly string[] | null;
   readonly questions: readonly SheetQuestion[];
 };
 
@@ -69,10 +90,16 @@ export type ReadingSheet = {
   readonly passages: readonly SheetPassage[];
 };
 
-/** A part's recording: an audio file's short-lived address (null when it cannot be had), or a video. */
+/** Where a part starts and ends in the Test's one recording, in seconds (decision 204). */
+type Stretch = { readonly from: number; readonly to: number };
+
+/**
+ * A part's recording: an audio file's short-lived address (null when it cannot be had), or a
+ * video; with the stretch of it the part plays.
+ */
 export type SheetRecording =
-  | { readonly kind: "audio"; readonly url: string | null }
-  | { readonly kind: "youtube"; readonly videoId: string };
+  | ({ readonly kind: "audio"; readonly url: string | null } & Stretch)
+  | ({ readonly kind: "youtube"; readonly videoId: string } & Stretch);
 
 export type SheetPart = {
   readonly recording: SheetRecording;
@@ -113,6 +140,7 @@ function choices(list: readonly ChoiceLike[] | undefined): readonly SheetChoice[
 }
 
 function sheetQuestion(
+  group: QuestionGroup,
   question: QuestionGroup["questions"][number],
   paragraph: string | null,
 ): SheetQuestion {
@@ -121,14 +149,15 @@ function sheetQuestion(
     prompt: "prompt" in question ? question.prompt : null,
     options: "options" in question ? choices(question.options) : null,
     paragraph,
+    numbers: numbersOf(group, question),
   };
 }
 
 /** A group's questions; only a Matching Headings question names its paragraph (its `source`). */
 function sheetQuestions(group: QuestionGroup): readonly SheetQuestion[] {
   if (group.type === "matching_headings")
-    return group.questions.map((question) => sheetQuestion(question, question.source));
-  return group.questions.map((question) => sheetQuestion(question, null));
+    return group.questions.map((question) => sheetQuestion(group, question, question.source));
+  return group.questions.map((question) => sheetQuestion(group, question, null));
 }
 
 type Paragraphs = ReadingTest["reading"]["passages"][number]["paragraphs"];
@@ -142,8 +171,19 @@ function paragraphLetters(paragraphs: Paragraphs): readonly SheetChoice[] {
 
 function lettersOf(group: QuestionGroup, paragraphs: Paragraphs): readonly SheetChoice[] | null {
   if (group.type === "matching_information") return paragraphLetters(paragraphs);
-  if (group.type === "matching_features") return choices(group.options);
+  if (group.type === "matching_features" || group.type === "map_labelling")
+    return choices(group.options);
   return null;
+}
+
+const limitOf = (group: QuestionGroup): number | null =>
+  "wordLimit" in group ? (group.wordLimit ?? null) : null;
+
+/** A picture's address: a diagram's or a map's (tickets 09 and 08). */
+function imageOf(group: QuestionGroup, addressOf: AddressOf): string | null {
+  return group.type === "diagram_label_completion" || group.type === "map_labelling"
+    ? addressOf(group.image)
+    : null;
 }
 
 /** A file's short-lived address by its name in the Test folder; null when it cannot be had. */
@@ -159,13 +199,16 @@ function sheetGroup(
   return {
     type: group.type,
     instruction: group.instruction,
-    wordLimit: "wordLimit" in group ? (group.wordLimit ?? null) : null,
+    wordLimit: limitOf(group),
     text: "text" in group ? group.text : null,
     headings: "headings" in group ? choices(group.headings) : null,
     letters: lettersOf(group, paragraphs),
     lettersReusable: "optionsReusable" in group && group.optionsReusable === true,
-    image: group.type === "diagram_label_completion" ? addressOf(group.image) : null,
+    image: imageOf(group, addressOf),
     wordList: "wordList" in group ? choices(group.wordList) : null,
+    choose: chooseOf(group),
+    table: group.type === "table_completion" ? group.table : null,
+    steps: group.type === "flow_chart_completion" ? group.steps : null,
     questions: sheetQuestions(group),
   };
 }
@@ -185,24 +228,30 @@ export function readingSheet(test: ReadingTest, addressOf: AddressOf = NO_ADDRES
   };
 }
 
+function sheetRecording(stretch: PartStretch, address: string | null): SheetRecording {
+  const { from, to } = stretch;
+  return stretch.recording.youtube === undefined
+    ? { kind: "audio", url: address, from, to }
+    : { kind: "youtube", videoId: stretch.recording.youtube, from, to };
+}
+
 /**
- * A Listening Test as the browser may see it while the Attempt runs, with each audio part's
- * address as signed for this Attempt (in the parts' order; null where there is none).
+ * A Listening Test as the browser may see it while the Attempt runs: each part's stretch of the
+ * one recording (decision 204), with the audio file's address as signed for this Attempt (null
+ * where there is none), and the checking time its Test Kind gives.
  */
 export function listeningSheet(
   test: ListeningTest,
-  addresses: readonly (string | null)[],
+  address: string | null,
   addressOf: AddressOf = NO_ADDRESS,
 ): ListeningSheet {
+  const { parts } = test.listening;
   return {
     module: "listening",
-    checkMinutes: test.listening.checkMinutes,
-    parts: test.listening.parts.map((part, index) => ({
-      recording:
-        part.recording.youtube === undefined
-          ? { kind: "audio", url: addresses[index] ?? null }
-          : { kind: "youtube", videoId: part.recording.youtube },
-      groups: part.groups.map((group) => sheetGroup(group, [], addressOf)),
+    checkMinutes: LISTENING_CHECK_MINUTES[test.kind],
+    parts: partStretches(test.listening).map((stretch, index) => ({
+      recording: sheetRecording(stretch, address),
+      groups: (parts[index]?.groups ?? []).map((group) => sheetGroup(group, [], addressOf)),
     })),
   };
 }
@@ -235,11 +284,7 @@ export function writingSheet(
 export function sheetFor(test: TestFile, addressOf: AddressOf): TestSheet | null {
   if (test.module === "reading") return readingSheet(test, addressOf);
   if (test.module === "listening")
-    return listeningSheet(
-      test,
-      test.listening.parts.map((part) => addressOf(part.recording.audio)),
-      addressOf,
-    );
+    return listeningSheet(test, addressOf(test.listening.recording.audio), addressOf);
   if (test.module === "writing")
     return writingSheet(
       test,

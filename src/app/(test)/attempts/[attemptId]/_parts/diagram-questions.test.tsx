@@ -27,9 +27,12 @@ const DIAGRAM: SheetGroup = {
   letters: null,
   lettersReusable: false,
   image: "https://files.example/diagram.png?signature=short",
+  choose: 1,
+  table: null,
+  steps: null,
   questions: [
-    { number: 1, prompt: "Label 1", options: null, paragraph: null },
-    { number: 2, prompt: "Label 2", options: null, paragraph: null },
+    { number: 1, numbers: [1], prompt: "Label 1", options: null, paragraph: null },
+    { number: 2, numbers: [2], prompt: "Label 2", options: null, paragraph: null },
   ],
 };
 

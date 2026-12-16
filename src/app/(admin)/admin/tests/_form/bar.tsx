@@ -12,7 +12,7 @@ import { Fill } from "@/components/ui/fill";
 
 import { KIND_WORDS, MODULE_WORDS } from "../_parts/words";
 import { useForm } from "./form-context";
-import { plural, savedWords, type SaveStatus } from "./form-words";
+import { kindWords, plural, savedWords, type SaveStatus } from "./form-words";
 import styles from "./form.module.css";
 
 /**
@@ -130,7 +130,7 @@ export function Bar(
         <div className={styles["barTitle"]}>
           <h1>{work.title.trim() === "" ? "Untitled Test" : work.title}</h1>
           <p className={styles["small"]}>
-            {MODULE_WORDS[work.module]} · {KIND_WORDS[work.kind]}
+            {MODULE_WORDS[work.module]} · {kindWords(work, KIND_WORDS)}
           </p>
         </div>
         <div className={styles["acts"]}>

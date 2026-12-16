@@ -33,8 +33,12 @@ const HEADINGS: SheetGroup = {
   letters: null,
   lettersReusable: false,
   image: null,
+  choose: 1,
+  table: null,
+  steps: null,
   questions: ["A", "B", "C"].map((letter, index) => ({
     number: index + 1,
+    numbers: [index + 1],
     prompt: `Paragraph ${letter}`,
     options: null,
     paragraph: letter,

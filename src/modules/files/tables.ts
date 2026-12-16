@@ -28,11 +28,14 @@ export const files = pgTable(
     format: text("format"),
     bytes: integer("bytes"),
     storedKey: text("stored_key"),
+    /** Once stored: the SHA-256 of its content, so one recording kept twice is known (ticket 03). */
+    digest: text("digest"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     storedAt: timestamp("stored_at", { withTimezone: true }),
     attachedAt: timestamp("attached_at", { withTimezone: true }),
   },
   (table) => [
+    index("files_digest_idx").on(table.digest),
     index("files_unattached_idx")
       .on(table.createdAt)
       .where(sql`${table.attachedAt} is null`),

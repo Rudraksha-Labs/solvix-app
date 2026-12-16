@@ -1,4 +1,10 @@
-import { groupsOf, wordCount, type QuestionGroup, type TestFile } from "@/lib/test-format";
+import {
+  groupsOf,
+  numbersOf,
+  wordCount,
+  type QuestionGroup,
+  type TestFile,
+} from "@/lib/test-format";
 
 /**
  * Marking Reading and Listening by fixed rules (spec, Marking Reading and Listening; no AI). An
@@ -91,17 +97,39 @@ export type MarkedInGroup = {
   readonly marked: MarkedQuestion;
 };
 
+/**
+ * A "choose two" question's numbers (README 7.3; ticket 05): each is one mark, right when its
+ * letter is one of the correct options and was not already picked for an earlier number, so the
+ * order does not matter and one letter never counts twice.
+ */
+function markPicks(
+  group: QuestionGroup,
+  question: GroupQuestion,
+  answers: Readonly<Record<number, string>>,
+): readonly MarkedInGroup[] {
+  const picks = numbersOf(group, question).map((number) => ({
+    number,
+    answer: answers[number] ?? null,
+  }));
+  return picks.map(({ number, answer }, index) => {
+    const before = picks.slice(0, index).map((pick) => pick.answer);
+    const right = answer !== null && question.answers.includes(answer) && !before.includes(answer);
+    return { group, question, marked: { number, answer, right, reason: null } };
+  });
+}
+
 /** Every question of a Reading or Listening Test, in order, with its group and its mark. */
 export function markGroups(
   test: TestFile,
   answers: Readonly<Record<number, string>>,
 ): readonly MarkedInGroup[] {
   return groupsOf(test).flatMap((group) =>
-    group.questions.map((question) => {
+    group.questions.flatMap((question) => {
+      if (numbersOf(group, question).length > 1) return markPicks(group, question, answers);
       const answer = answers[question.number] ?? null;
       const mark =
         answer === null ? UNANSWERED : markAnswer(answer, question.answers, limitOf(group));
-      return { group, question, marked: { number: question.number, answer, ...mark } };
+      return [{ group, question, marked: { number: question.number, answer, ...mark } }];
     }),
   );
 }

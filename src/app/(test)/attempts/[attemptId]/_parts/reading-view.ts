@@ -29,9 +29,11 @@ const flagsSchema = z.array(z.number().int().min(1).max(200)).max(200);
 
 /** Which passage each question belongs to. */
 export function passageOfEach(sheet: ReadingSheet): ReadonlyMap<number, number> {
+  const numbersIn = (passage: ReadingSheet["passages"][number]): readonly number[] =>
+    passage.groups.flatMap((group) => group.questions.flatMap((question) => question.numbers));
   return new Map(
     sheet.passages.flatMap((passage, index) =>
-      passage.groups.flatMap((group) => group.questions.map((q) => [q.number, index] as const)),
+      numbersIn(passage).map((number) => [number, index] as const),
     ),
   );
 }

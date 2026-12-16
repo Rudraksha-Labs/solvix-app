@@ -39,7 +39,18 @@ export function changeGroup(
 }
 
 export type GroupFields = Partial<
-  Pick<WorkGroup, "instruction" | "wordLimit" | "text" | "image" | "optionsReusable">
+  Pick<
+    WorkGroup,
+    | "instruction"
+    | "wordLimit"
+    | "text"
+    | "image"
+    | "optionsReusable"
+    | "choose"
+    | "wordList"
+    | "table"
+    | "steps"
+  >
 >;
 
 export function changeGroupFields(work: Work, at: GroupAt, fields: GroupFields): Work {

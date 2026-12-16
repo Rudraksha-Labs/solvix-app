@@ -1,7 +1,14 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Executor } from "@/lib/db";
-import { MODULES, sizeWords, TEST_KINDS, type TestKind, type TestModule } from "@/lib/test-format";
+import {
+  MODULES,
+  sizeWords,
+  TEST_KINDS,
+  testMinutes,
+  type TestKind,
+  type TestModule,
+} from "@/lib/test-format";
 
 import type { Latest } from "./reads";
 import { tests } from "./tables";
@@ -94,6 +101,6 @@ export async function detailsFor(
 }
 
 function listed({ test }: Latest): Omit<ListedTest, "id"> {
-  const { title, module, kind, minutes } = test;
-  return { title, module, kind, minutes, size: sizeWords(test) };
+  const { title, module, kind } = test;
+  return { title, module, kind, minutes: testMinutes(test), size: sizeWords(test) };
 }

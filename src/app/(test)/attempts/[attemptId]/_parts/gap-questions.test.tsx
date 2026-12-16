@@ -29,9 +29,24 @@ const SENTENCES: SheetGroup = {
   letters: null,
   lettersReusable: false,
   image: null,
+  choose: 1,
+  table: null,
+  steps: null,
   questions: [
-    { number: 1, prompt: "Trams ran down the ____ of the street.", options: null, paragraph: null },
-    { number: 2, prompt: "<i>Cyclists</i> kept to the ____", options: null, paragraph: null },
+    {
+      number: 1,
+      numbers: [1],
+      prompt: "Trams ran down the ____ of the street.",
+      options: null,
+      paragraph: null,
+    },
+    {
+      number: 2,
+      numbers: [2],
+      prompt: "<i>Cyclists</i> kept to the ____",
+      options: null,
+      paragraph: null,
+    },
   ],
 };
 
@@ -45,9 +60,12 @@ const SUMMARY: SheetGroup = {
   letters: null,
   lettersReusable: false,
   image: null,
+  choose: 1,
+  table: null,
+  steps: null,
   questions: [
-    { number: 3, prompt: null, options: null, paragraph: null },
-    { number: 4, prompt: null, options: null, paragraph: null },
+    { number: 3, numbers: [3], prompt: null, options: null, paragraph: null },
+    { number: 4, numbers: [4], prompt: null, options: null, paragraph: null },
   ],
 };
 

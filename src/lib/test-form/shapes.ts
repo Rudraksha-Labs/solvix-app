@@ -49,6 +49,9 @@ export const INSTRUCTIONS: Readonly<Record<FormType, string>> = {
     "Match each statement with the correct item from the list. You may use any letter more than once.",
   short_answer:
     "Answer the questions below. Choose NO MORE THAN THREE WORDS from the passage for each answer.",
+  table_completion: "Complete the table below. Write ONE WORD ONLY for each answer.",
+  flow_chart_completion: "Complete the flow chart below. Write ONE WORD ONLY for each answer.",
+  map_labelling: "Label the map below. Choose the correct letter, A to E.",
   diagram_label_completion:
     "Label the diagram below. Choose ONE WORD ONLY from the passage for each answer.",
 };
@@ -59,9 +62,27 @@ const WORD_LIMITS: Readonly<Partial<Record<FormType, number>>> = {
   summary_completion: 2,
   short_answer: 3,
   diagram_label_completion: 1,
+  table_completion: 1,
+  flow_chart_completion: 1,
 };
 
-const MATCHING: readonly FormType[] = ["matching_information", "matching_features"];
+const MATCHING: readonly FormType[] = [
+  "matching_information",
+  "matching_features",
+  "map_labelling",
+];
+
+/** The groups whose gaps sit in the group's own text, with no question of their own yet. */
+const TEXT_GAPS: readonly FormType[] = [
+  "summary_completion",
+  "table_completion",
+  "flow_chart_completion",
+];
+
+function optionsFor(type: FormType): string[] {
+  if (type === "matching_features") return ["", "", ""];
+  return type === "map_labelling" ? ["", "", "", "", ""] : [];
+}
 
 /** A new question of this type: a Multiple Choice question starts with four empty options. */
 export function newQuestion(type: FormType): WorkQuestion {
@@ -87,10 +108,15 @@ export function newGroup(type: FormType): WorkGroup {
     wordLimit: WORD_LIMITS[type] ?? null,
     text: "",
     headings: type === "matching_headings" ? ["", "", "", ""] : [],
-    options: type === "matching_features" ? ["", "", ""] : [],
-    optionsReusable: MATCHING.includes(type) ? true : null,
+    options: optionsFor(type),
+    optionsReusable: MATCHING.includes(type) ? type !== "map_labelling" : null,
     image: "",
-    questions: type === "summary_completion" ? [] : [newQuestion(type)],
+    choose: 1,
+    wordList: [],
+    table:
+      type === "table_completion" ? { head: ["", ""], rows: [["", ""]] } : { head: [], rows: [] },
+    steps: type === "flow_chart_completion" ? ["", ""] : [],
+    questions: TEXT_GAPS.includes(type) ? [] : [newQuestion(type)],
   };
 }
 
@@ -99,7 +125,7 @@ export function newPassage(): WorkPassage {
 }
 
 export function newPart(): WorkPart {
-  return { recording: { source: "youtube", audio: "", youtube: "" }, groups: [] };
+  return { from: "", to: "", groups: [] };
 }
 
 /** A new task: Task 1 first, Task 2 second, each with the real exam's minimum in a Module Mock. */
@@ -113,6 +139,12 @@ export function newTask(place: number, kind: FormKind): WorkTask {
     minWords: kind === "module" ? minimum : null,
     modelAnswer: "",
   };
+}
+
+/** A new Listening Test from the form: its Test Kind open, one part to add up to four. */
+export function blankListening(): Work {
+  const work = blankWork("listening", "express");
+  return work.module === "listening" ? { ...work, kindOpen: true } : work;
 }
 
 function count(kind: FormKind, module: FormModule): number {
@@ -130,6 +162,12 @@ export function blankWork(module: FormModule, kind: FormKind): Work {
   const places = Array.from({ length: count(kind, module) }, (_, place) => place);
   if (module === "reading") return { module, ...top, passages: places.map(newPassage) };
   if (module === "listening")
-    return { module, ...top, checkMinutes: kind === "module" ? 2 : 1, parts: places.map(newPart) };
+    return {
+      module,
+      ...top,
+      minutes: null,
+      recording: { source: "youtube", audio: "", youtube: "" },
+      parts: places.map(newPart),
+    };
   return { module, ...top, tasks: places.map((place) => newTask(place, kind)) };
 }

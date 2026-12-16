@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { sql } from "drizzle-orm";
 
-import { blankWork, changeTop } from "@/lib/test-form";
+import { blankListening, blankWork, changeTop } from "@/lib/test-form";
 import { captured } from "@tests/support/captured-logger";
 import { freshTestDatabase } from "@tests/support/database";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
@@ -108,7 +108,7 @@ describe("an Admin starting a Test and saving its form", () => {
 
   it("keeps the work even while unfinished, answering what is missing", async () => {
     const id = await started();
-    const work = changeTop(blankWork("listening", "express"), { title: "A private title" });
+    const work = changeTop(blankListening(), { title: "A private title" });
     const answer = await saveTestWorkAction(
       null,
       asked({ testId: id, work: JSON.stringify(work) }),
@@ -156,7 +156,7 @@ describe("who may use the form", () => {
   ] as const)("refuses %s with not found, changing nothing", async (_who, role) => {
     const id = await started();
     request.user = role === null ? null : await aUser(role);
-    const work = JSON.stringify(blankWork("listening", "express"));
+    const work = JSON.stringify(blankListening());
     expect(await createTestAction(null, asked({ module: "reading", kind: "express" }))).toEqual(
       NOT_FOUND,
     );
@@ -169,7 +169,7 @@ describe("who may use the form", () => {
   it("refuses another origin", async () => {
     const id = await started();
     request.headers = new Headers({ origin: "https://evil.example" });
-    const work = JSON.stringify(blankWork("listening", "express"));
+    const work = JSON.stringify(blankListening());
     expect(
       await createTestAction(null, asked({ module: "reading", kind: "express" })),
     ).toMatchObject({ ok: false });
@@ -190,16 +190,14 @@ describe("refused input", () => {
       "work with an unknown field",
       (id) => ({
         testId: id,
-        work: JSON.stringify({ ...blankWork("listening", "express"), extra: 1 }),
+        work: JSON.stringify({ ...blankListening(), extra: 1 }),
       }),
     ],
     [
       "a title too long",
       (id) => ({
         testId: id,
-        work: JSON.stringify(
-          changeTop(blankWork("listening", "express"), { title: "x".repeat(201) }),
-        ),
+        work: JSON.stringify(changeTop(blankListening(), { title: "x".repeat(201) })),
       }),
     ],
     ["work far too large", (id) => ({ testId: id, work: "x".repeat(700_000) })],
@@ -212,7 +210,7 @@ describe("refused input", () => {
   it.each(save)("refuses saving %s", async (_case, values) => {
     const id = await started();
     expect(await saveTestWorkAction(null, asked(values(id)))).toMatchObject({ ok: false });
-    expect((await testWorkFor(database().db, id))?.work).toEqual(blankWork("listening", "express"));
+    expect((await testWorkFor(database().db, id))?.work).toEqual(blankListening());
   });
 
   it.each([

@@ -9,10 +9,10 @@ The Standard Test Format (`README.md`) says how a Test is written; `check.py` ch
 ### Every question
 
 - **M1. One right answer.** Every question has exactly one right answer that the passage (or recording) supports. If two answers can be defended, the question is rewritten or removed; it is never left for the Student to guess what the writer meant.
-- **M2. The evidence is in one place.** The answer is found in one part of the passage, and `source` names it: the paragraph letter in Reading, the time in Listening. The evidence is in the passage, never in general knowledge.
+- **M2. The evidence is in one place.** The answer is found in one part of the passage, and `source` names it: the paragraph letter in Reading, the time in the whole recording in Listening. The evidence is in the passage, never in general knowledge.
 - **M3. Paraphrase, not copying.** The question says the idea in other words than the passage, as the real exam does. A question that repeats the passage's sentence word for word is rewritten.
 - **M4. Order.** In gap and short-answer questions, the answers follow the order of the passage within a group. (Matching, Matching Headings and the questions about the whole passage need not.)
-- **M5. Numbering.** Questions are numbered without a gap or a repeat: 1 to 40 across a Module Test, from 1 in an Express Test. A "choose two" question uses two numbers.
+- **M5. Numbering.** Questions are numbered without a gap or a repeat: 1 to 40 across a Module Test, from 1 in an Express Test. A Listening Express file of several parts is numbered straight through, as its source is; Solvix numbers each part's Express Mock from 1. A "choose two" question uses two numbers.
 
 ### True / False / Not Given and Yes / No / Not Given
 

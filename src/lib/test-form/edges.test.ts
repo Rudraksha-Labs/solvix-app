@@ -115,6 +115,10 @@ describe("a summary's gaps", () => {
               options: [],
               optionsReusable: null,
               image: "",
+              choose: 1,
+              wordList: [],
+              table: { head: [], rows: [] },
+              steps: [],
               questions: [],
             },
           ],
@@ -152,7 +156,7 @@ describe("Tests the form cannot hold unchanged", () => {
     return test;
   }
 
-  it("leaves out a Reading or Listening Test with a later Release's Question Type", () => {
+  it("leaves out a group it cannot give back unchanged (its fields are another type's)", () => {
     expect(
       fromTestFile(withLaterType("reading-express-rooftop-gardens", "table_completion")),
     ).toBeNull();

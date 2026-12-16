@@ -54,13 +54,23 @@ export function sectionsWithGroups(work: Work): readonly Sectioned[] {
   return [];
 }
 
+/** How many numbers each question of the group uses: a "choose two" question uses two. */
+export function numbersPerQuestion(group: WorkGroup): number {
+  return group.type === "multiple_choice" ? group.choose : 1;
+}
+
+/** How many numbers a group's questions use (ticket 05). */
+export function numbersUsedBy(group: WorkGroup): number {
+  return group.questions.length * numbersPerQuestion(group);
+}
+
 /** Each group's numbers, section by section, counted through the whole Test. */
 export function groupRanges(work: Work): readonly (readonly GroupRange[])[] {
   let last = 0;
   return sectionsWithGroups(work).map((section) =>
     section.groups.map((group) => {
       const from = last + 1;
-      last += group.questions.length;
+      last += numbersUsedBy(group);
       return { from, to: last };
     }),
   );
@@ -78,7 +88,7 @@ export function sectionRange(ranges: readonly GroupRange[], before: number): Gro
 export function questionTotal(work: Work): number {
   return sectionsWithGroups(work).reduce(
     (total, section) =>
-      total + section.groups.reduce((sum, group) => sum + group.questions.length, 0),
+      total + section.groups.reduce((sum, group) => sum + numbersUsedBy(group), 0),
     0,
   );
 }

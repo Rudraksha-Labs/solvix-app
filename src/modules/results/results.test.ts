@@ -200,8 +200,39 @@ async function resultOf(studentId: string, attemptId: string): Promise<ReadingRe
   return result;
 }
 
+/** A Reading Express Test whose one question picks two options: numbers 1 and 2 (ticket 05). */
+const CHOOSE_TWO_TEST = {
+  ...EXPRESS_TEST,
+  title: "Two things the town sold",
+  reading: {
+    passages: [
+      passage("The goods", [
+        {
+          type: "multiple_choice",
+          choose: 2,
+          instruction: "Choose TWO letters, A, B or C.",
+          questions: [
+            {
+              ...choice(1),
+              options: [...OPTIONS, { id: "D", text: "A river crossing" }],
+              answers: ["B", "C"],
+            },
+          ],
+        },
+        {
+          type: "sentence_completion",
+          wordLimit: 2,
+          instruction: "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage.",
+          questions: range(3, 5).map(gap),
+        },
+      ]),
+    ],
+  },
+};
+
 let student: string;
 let express: string;
+let chooseTwo: string;
 let moduleTest: string;
 
 beforeAll(async () => {
@@ -210,6 +241,7 @@ beforeAll(async () => {
         VALUES (${ADMIN_ID}, 'Admin', 'admin-results@example.com', 'admin', true, now(), now())`,
   );
   express = await publish(EXPRESS_TEST);
+  chooseTwo = await publish(CHOOSE_TWO_TEST);
   moduleTest = await publish(MODULE_TEST);
 });
 
@@ -272,6 +304,26 @@ describe("an Express Mock, every Tier (stories 119, 120 and 126)", () => {
     expect(same(max)).toEqual(same(basic));
     for (const text of ["market town.", "closed long ago", "Fresh fish came"])
       expect(JSON.stringify(max)).not.toContain(text);
+  });
+});
+
+describe("a choose-two question (ticket 05)", () => {
+  it("gives each pick its own row under its own number, with both correct options", async () => {
+    const picks = [
+      { number: 1, value: "C" },
+      { number: 2, value: "A" },
+    ];
+    const result = await resultOf(student, await taken(student, chooseTwo, picks));
+    expect(result.score).toEqual({ right: 1, total: 5 });
+    expect(result.questions.slice(0, 2)).toEqual([
+      expect.objectContaining({
+        number: 1,
+        answer: "C. A mountain pass",
+        correctAnswer: "B. A market town and C. A mountain pass",
+        right: true,
+      }),
+      expect.objectContaining({ number: 2, answer: "A. A busy port", right: false }),
+    ]);
   });
 });
 
@@ -386,11 +438,11 @@ describe("a Listening Module Mock (ticket 25)", () => {
     module: "listening",
     kind: "module",
     title: "Listening in full",
-    minutes: 40,
     listening: {
-      checkMinutes: 2,
+      recording: { youtube: "video0abcde" },
       parts: [0, 1, 2, 3].map((part) => ({
-        recording: { youtube: `video${String(part)}abcde` },
+        from: `${String(part * 9)}:00`,
+        to: `${String(part * 9 + 9)}:00`,
         groups: [
           {
             type: "multiple_choice",

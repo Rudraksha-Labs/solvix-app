@@ -86,10 +86,10 @@ function readingFixture(): TestFile {
 function listeningFixture(): TestFile {
   const raw = template("listening-module");
   const parts = listOf(Reflect.get(raw["listening"] ?? {}, "parts"));
-  const all = parts.flatMap((part) => listOf(part["groups"]));
-  const groups = fourTypesOf({ groups: all });
-  const listening = { checkMinutes: 1, parts: [{ ...parts[0], groups }] };
-  return parsed({ ...raw, kind: "express", minutes: 15, listening });
+  const groups = fourTypesOf({ groups: parts.flatMap((part) => listOf(part["groups"])) });
+  const recording: unknown = Reflect.get(raw["listening"] ?? {}, "recording");
+  const listening = { recording, parts: [{ ...parts[0], groups }] };
+  return parsed({ ...raw, kind: "express", listening });
 }
 
 const NONE = new Set<string>();

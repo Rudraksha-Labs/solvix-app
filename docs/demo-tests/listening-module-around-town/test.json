@@ -3,14 +3,14 @@
   "module": "listening",
   "kind": "module",
   "title": "Around town",
-  "minutes": 40,
   "listening": {
-    "checkMinutes": 2,
+    "recording": {
+      "audio": "around-town.mp3"
+    },
     "parts": [
       {
-        "recording": {
-          "audio": "part-1.mp3"
-        },
+        "from": "0:00",
+        "to": "9:30",
         "groups": [
           {
             "type": "summary_completion",
@@ -83,9 +83,8 @@
         ]
       },
       {
-        "recording": {
-          "audio": "part-2.mp3"
-        },
+        "from": "9:30",
+        "to": "19:00",
         "groups": [
           {
             "type": "summary_completion",
@@ -97,70 +96,69 @@
                 "number": 11,
                 "answers": ["1952"],
                 "explanation": "The speaker says \"1952\".",
-                "source": "0:05"
+                "source": "9:35"
               },
               {
                 "number": 12,
                 "answers": ["coins"],
                 "explanation": "The speaker says \"coins\".",
-                "source": "0:10"
+                "source": "9:40"
               },
               {
                 "number": 13,
                 "answers": ["garden"],
                 "explanation": "The speaker says \"garden\".",
-                "source": "0:15"
+                "source": "9:45"
               },
               {
                 "number": 14,
                 "answers": ["2"],
                 "explanation": "The speaker says \"2\".",
-                "source": "0:20"
+                "source": "9:50"
               },
               {
                 "number": 15,
                 "answers": ["30"],
                 "explanation": "The speaker says \"30\".",
-                "source": "0:25"
+                "source": "9:55"
               },
               {
                 "number": 16,
                 "answers": ["flash"],
                 "explanation": "The speaker says \"flash\".",
-                "source": "0:30"
+                "source": "10:00"
               },
               {
                 "number": 17,
                 "answers": ["maps"],
                 "explanation": "The speaker says \"maps\".",
-                "source": "0:35"
+                "source": "10:05"
               },
               {
                 "number": 18,
                 "answers": ["stairs"],
                 "explanation": "The speaker says \"stairs\".",
-                "source": "0:40"
+                "source": "10:10"
               },
               {
                 "number": 19,
                 "answers": ["Mondays"],
                 "explanation": "The speaker says \"Mondays\".",
-                "source": "0:45"
+                "source": "10:15"
               },
               {
                 "number": 20,
                 "answers": ["online"],
                 "explanation": "The speaker says \"online\".",
-                "source": "0:50"
+                "source": "10:20"
               }
             ]
           }
         ]
       },
       {
-        "recording": {
-          "audio": "part-3.mp3"
-        },
+        "from": "19:00",
+        "to": "28:30",
         "groups": [
           {
             "type": "summary_completion",
@@ -172,70 +170,69 @@
                 "number": 21,
                 "answers": ["farming"],
                 "explanation": "The speaker says \"farming\".",
-                "source": "0:05"
+                "source": "19:05"
               },
               {
                 "number": 22,
                 "answers": ["twenty"],
                 "explanation": "The speaker says \"twenty\".",
-                "source": "0:10"
+                "source": "19:10"
               },
               {
                 "number": 23,
                 "answers": ["post"],
                 "explanation": "The speaker says \"post\".",
-                "source": "0:15"
+                "source": "19:15"
               },
               {
                 "number": 24,
                 "answers": ["summary"],
                 "explanation": "The speaker says \"summary\".",
-                "source": "0:20"
+                "source": "19:20"
               },
               {
                 "number": 25,
                 "answers": ["spreadsheet"],
                 "explanation": "The speaker says \"spreadsheet\".",
-                "source": "0:25"
+                "source": "19:25"
               },
               {
                 "number": 26,
                 "answers": ["introduction"],
                 "explanation": "The speaker says \"introduction\".",
-                "source": "0:30"
+                "source": "19:30"
               },
               {
                 "number": 27,
                 "answers": ["references"],
                 "explanation": "The speaker says \"references\".",
-                "source": "0:35"
+                "source": "19:35"
               },
               {
                 "number": 28,
                 "answers": ["library"],
                 "explanation": "The speaker says \"library\".",
-                "source": "0:40"
+                "source": "19:40"
               },
               {
                 "number": 29,
                 "answers": ["Friday"],
                 "explanation": "The speaker says \"Friday\".",
-                "source": "0:45"
+                "source": "19:45"
               },
               {
                 "number": 30,
                 "answers": ["3000"],
                 "explanation": "The speaker says \"3000\".",
-                "source": "0:50"
+                "source": "19:50"
               }
             ]
           }
         ]
       },
       {
-        "recording": {
-          "audio": "part-4.mp3"
-        },
+        "from": "28:30",
+        "to": "38:00",
         "groups": [
           {
             "type": "summary_completion",
@@ -247,61 +244,61 @@
                 "number": 31,
                 "answers": ["four"],
                 "explanation": "The speaker says \"four\".",
-                "source": "0:05"
+                "source": "28:35"
               },
               {
                 "number": 32,
                 "answers": ["pavements"],
                 "explanation": "The speaker says \"pavements\".",
-                "source": "0:10"
+                "source": "28:40"
               },
               {
                 "number": 33,
                 "answers": ["autumn"],
                 "explanation": "The speaker says \"autumn\".",
-                "source": "0:15"
+                "source": "28:45"
               },
               {
                 "number": 34,
                 "answers": ["twice"],
                 "explanation": "The speaker says \"twice\".",
-                "source": "0:20"
+                "source": "28:50"
               },
               {
                 "number": 35,
                 "answers": ["dust"],
                 "explanation": "The speaker says \"dust\".",
-                "source": "0:25"
+                "source": "28:55"
               },
               {
                 "number": 36,
                 "answers": ["older"],
                 "explanation": "The speaker says \"older\".",
-                "source": "0:30"
+                "source": "29:00"
               },
               {
                 "number": 37,
                 "answers": ["map"],
                 "explanation": "The speaker says \"map\".",
-                "source": "0:35"
+                "source": "29:05"
               },
               {
                 "number": 38,
                 "answers": ["adopt"],
                 "explanation": "The speaker says \"adopt\".",
-                "source": "0:40"
+                "source": "29:10"
               },
               {
                 "number": 39,
                 "answers": ["maintenance"],
                 "explanation": "The speaker says \"maintenance\".",
-                "source": "0:45"
+                "source": "29:15"
               },
               {
                 "number": 40,
                 "answers": ["prices"],
                 "explanation": "The speaker says \"prices\".",
-                "source": "0:50"
+                "source": "29:20"
               }
             ]
           }

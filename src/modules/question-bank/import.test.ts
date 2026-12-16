@@ -156,6 +156,48 @@ describe("many Tests in one zip (story 212)", () => {
   });
 });
 
+// Decision 204 (ticket 02): a Listening Express file of several parts makes one Express Mock for
+// each part, named from its one title.
+describe("a Listening Express file of four parts", () => {
+  /** The example Module Test of one recording, written as an Express file titled "ABC". */
+  function expressFile(): Uint8Array {
+    const raw = testJsonOf("listening-module-academic-listening-1");
+    const parts: unknown = Reflect.get(raw["listening"] ?? {}, "parts");
+    const listening = { recording: { audio: "abc.mp3" }, parts };
+    return text(JSON.stringify({ ...raw, kind: "express", title: "ABC", listening }));
+  }
+
+  it("makes four Draft Express Mocks, ABC #1 to ABC #4, each listed in the report", async () => {
+    const report = await importZip(
+      zipFiles([
+        { name: "abc/test.json", bytes: expressFile() },
+        { name: "abc/abc.mp3", bytes: AUDIO.mp3 },
+      ]),
+    );
+    expect(report.tests.map((test) => [test.folder, test.title, test.kind, test.outcome])).toEqual(
+      [1, 2, 3, 4].map((n) => ["abc", `ABC #${String(n)}`, "express", "accepted"]),
+    );
+    const listed = await listTests(database().db, { module: "listening" });
+    expect(listed.map((row) => row.title).sort()).toEqual(["ABC #1", "ABC #2", "ABC #3", "ABC #4"]);
+  });
+
+  it("gives each its own part and times, its questions from 1, and the one recording", async () => {
+    const report = await importZip(
+      zipFiles([
+        { name: "abc/test.json", bytes: expressFile() },
+        { name: "abc/abc.mp3", bytes: AUDIO.mp3 },
+      ]),
+    );
+    const third = await testForAdmin(database().db, report.tests[2]?.testId ?? "");
+    const parts = third?.content.module === "listening" ? third.content.listening.parts : [];
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toMatchObject({ from: "13:00", to: "20:30" });
+    expect(parts[0]?.groups[0]?.questions[0]?.number).toBe(1);
+    expect(third?.files).toEqual([{ name: "abc.mp3", kind: "audio", present: true }]);
+    expect(third?.minutes).toBe(8 + 1);
+  });
+});
+
 describe("a Test naming a file not uploaded with it (story 213)", () => {
   async function listeningDraft(): Promise<string> {
     const json = example(LISTENING)["test.json"] ?? text("");

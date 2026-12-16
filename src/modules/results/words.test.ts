@@ -92,7 +92,7 @@ describe("a Result's question in words", () => {
     [HEADINGS, "Paragraph A", "iii. From luxury to everyday transport"],
     [SUMMARY, "Gap 3 in the summary", "tram or (the) trams"],
     [YES_NO, "Cycling is safe.", "No"],
-    [TABLE, "Gap 7 in the notes", "wool"],
+    [TABLE, "Gap 7 in the table", "wool"],
     [WORD_LIST, "Gap 8 in the summary", "A. wool"],
     [INFORMATION, "a request for smoother roads", "Paragraph B"],
     [FEATURES, "Roads were improved.", "C. Chen Li"],
@@ -145,5 +145,50 @@ describe("a Result's question in words", () => {
       "Osei wrote about trams, not roads.",
     );
     expect(whyWrongWords(FEATURES, question(FEATURES), "A")).toBeNull();
+  });
+});
+
+// Tickets 05 to 08 (decision 204): the Question Types brought forward.
+describe("the Question Types brought forward", () => {
+  const options = ["A", "B", "C", "D", "E"].map((id) => ({ id, text: `Option ${id}` }));
+  const CHOOSE: QuestionGroup = {
+    type: "multiple_choice",
+    choose: 2,
+    instruction: "Choose TWO letters, A to E.",
+    questions: [{ number: 21, prompt: "Which TWO are true?", options, answers: ["B", "D"] }],
+  };
+  const STEPS: QuestionGroup = {
+    type: "flow_chart_completion",
+    instruction: "Complete the flow chart.",
+    wordLimit: 2,
+    steps: ["Fill in the {9}", "Collect it"],
+    questions: [{ number: 9, answers: ["form"] }],
+  };
+  const MAP: QuestionGroup = {
+    type: "map_labelling",
+    instruction: "Label the map.",
+    image: "map.png",
+    options: ["A", "B", "C"].map((id) => ({ id })),
+    questions: [{ number: 11, prompt: "Café", answers: ["B"] }],
+  };
+
+  it("gives a choose-two question's correct options joined by and (ticket 05)", () => {
+    const [group, question] = [CHOOSE, CHOOSE.questions[0]];
+    if (question === undefined) throw new Error("no question");
+    expect(correctWords(group, question)).toBe("B. Option B and D. Option D");
+  });
+
+  it("names a table's and a flow chart's gap by where it is (ticket 07)", () => {
+    const [table, steps] = [TABLE.questions[0], STEPS.questions[0]];
+    if (table === undefined || steps === undefined) throw new Error("no question");
+    expect(promptWords(TABLE, table)).toBe("Gap 7 in the table");
+    expect(promptWords(STEPS, steps)).toBe("Gap 9 in the flow chart");
+  });
+
+  it("gives a map's letter plain (ticket 08)", () => {
+    const question = MAP.questions[0];
+    if (question === undefined) throw new Error("no question");
+    expect(answerWords(MAP, question, "C")).toBe("C");
+    expect(correctWords(MAP, question)).toBe("B");
   });
 });

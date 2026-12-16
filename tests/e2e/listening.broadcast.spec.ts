@@ -1,6 +1,4 @@
 import { randomInt } from "node:crypto";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 
@@ -8,6 +6,7 @@ import { zipFiles } from "@/lib/zip";
 
 import { codeFor, expect, newEmail, signUp, test } from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
+import { silentMp3 } from "./support/audio";
 
 // Ticket 25 (stories 97 to 108 and 272; prototype: Listening test): a Student takes a Listening
 // Express Mock whose recording is a local audio file. The start page says a sound check comes
@@ -22,7 +21,6 @@ test.describe.configure({ timeout: 150_000 });
 const LOOKS = ["light", "dark"].flatMap((theme) =>
   [1440, 1024, 820, 390, 360].map((width) => ({ theme, width })),
 );
-const SILENCE = readFileSync(path.resolve(import.meta.dirname, "../fixtures/files/silence.mp3"));
 /** The local file store as the browser reaches it (sample.env, STORAGE_ENDPOINT and bucket). */
 const STORE = "http://localhost:9100/solvix-files/**";
 
@@ -32,12 +30,12 @@ function libraryZip(title: string): Buffer {
     module: "listening",
     kind: "express",
     title,
-    minutes: 5,
     listening: {
-      checkMinutes: 1,
+      recording: { audio: "visit.mp3" },
       parts: [
         {
-          recording: { audio: "visit.mp3" },
+          from: "0:00",
+          to: "4:00",
           groups: [
             {
               type: "multiple_choice",
@@ -63,7 +61,7 @@ function libraryZip(title: string): Buffer {
   return Buffer.from(
     zipFiles([
       { name: "visit/test.json", bytes },
-      { name: "visit/visit.mp3", bytes: new Uint8Array(SILENCE) },
+      { name: "visit/visit.mp3", bytes: new Uint8Array(silentMp3()) },
     ]),
   );
 }

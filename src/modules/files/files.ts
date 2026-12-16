@@ -12,6 +12,7 @@ import {
 } from "@/lib/forms/files";
 
 import { collect } from "./collect";
+import { contentDigest } from "./digests";
 import { checkContent, type CheckedContent } from "./content";
 import {
   after,
@@ -133,6 +134,7 @@ async function keep(
       format: content.format,
       bytes: content.bytes.byteLength,
       storedKey,
+      digest: contentDigest(content.bytes),
       storedAt: at,
       incomingKey: null,
       declaredType: null,
@@ -214,6 +216,7 @@ export async function storeStream(
       format: content.format,
       bytes: content.bytes.byteLength,
       storedKey,
+      digest: contentDigest(content.bytes),
       createdAt: input.at,
       storedAt: input.at,
     })

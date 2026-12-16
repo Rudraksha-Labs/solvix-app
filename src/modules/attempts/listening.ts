@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import type { Database, Transaction } from "@/lib/db";
-import type { ListeningTest } from "@/lib/test-format";
+import { LISTENING_CHECK_MINUTES, type ListeningTest } from "@/lib/test-format";
 import { returnAllowance } from "@/modules/entitlements";
 import { unstartVersion } from "@/modules/question-bank";
 
@@ -108,7 +108,8 @@ function heardPlace(input: ReportInput, startedAt: Date): RecordingPlace {
 
 /** The deadline once the last part has ended: the checking time, never more than was left. */
 function checkingDeadline(row: AttemptRow, test: ListeningTest, at: Date): Date {
-  const ends = (row.recordingEndedAt ?? at).getTime() + test.listening.checkMinutes * 60 * 1000;
+  const checking = LISTENING_CHECK_MINUTES[test.kind] * 60 * 1000;
+  const ends = (row.recordingEndedAt ?? at).getTime() + checking;
   return new Date(Math.min(row.deadline.getTime(), ends));
 }
 

@@ -4,17 +4,32 @@
  * browser. A change to the format is made to the README first, as a new version, then here.
  */
 export { checkTest, checkTestJson, readTestJson } from "./check";
+export { expressTests } from "./split";
+export type { ExpressSplit } from "./split";
 export type { TestCheck } from "./check";
 export {
+  answerNumbers,
+  chooseOf,
   groupsOf,
   namedMedia,
+  numbersOf,
   questionCount,
   sectionCount,
   sizeWords,
+  testMinutes,
   youtubeIds,
 } from "./contents";
 export type { NamedMedia } from "./contents";
 export type { QuestionGroup } from "./groups";
+export {
+  LISTENING_CHECK_MINUTES,
+  listeningMinutes,
+  partStretches,
+  RECORDING_TIME,
+  recordingSource,
+  secondsOf,
+} from "./listening";
+export type { ListeningRecording, PartStretch, RecordingSource } from "./listening";
 export { mediaNameProblem, YOUTUBE_PLACEHOLDER } from "./media";
 export type { Recording } from "./media";
 export { laterReleaseParts, missingMedia, publishProblems } from "./publishing";

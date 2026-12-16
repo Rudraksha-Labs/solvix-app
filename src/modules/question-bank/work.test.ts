@@ -6,14 +6,17 @@ import sharp from "sharp";
 import {
   addAnswer,
   addGroup,
+  blankListening,
   blankWork,
   changeGroupFields,
   changeParagraphs,
   changeQuestionFields,
+  changePartTimes,
   changeRecording,
   changeTask,
   changeTop,
   chooseAnswer,
+  KIND_CHOICE_PROBLEM,
   newQuestion,
   sameValue,
   toTestFile,
@@ -31,6 +34,7 @@ import { playingVideos, videosSaying } from "@tests/support/videos";
 import {
   addWorkFile,
   checkOneVideo,
+  chooseListeningKind,
   createTest,
   deleteTest,
   exportTest,
@@ -304,7 +308,7 @@ describe("pictures and recordings from the form (stories 219 to 222)", () => {
 
   it("checks a Listening part's YouTube link and keeps its audio file", async () => {
     const testId = await made("listening");
-    let work = changeTop(blankWork("listening", "express"), { title: "Joining" });
+    let work = changeTop(blankListening(), { title: "Joining" });
     work = addGroup(work, 0, "sentence_completion");
     work = changeQuestionFields(work, q0, { prompt: "The library opens at ____." });
     work = addAnswer(work, q0, "nine", {
@@ -315,12 +319,13 @@ describe("pictures and recordings from the form (stories 219 to 222)", () => {
       source: "",
       whyNot: {},
     }).work;
-    work = changeRecording(work, 0, { youtube: "abcdefghijk" });
+    work = changeRecording(work, { youtube: "abcdefghijk" });
+    work = changePartTimes(work, 0, { from: "0:00", to: "4:30" });
     const saved = await save(testId, work);
     expect(saved).toMatchObject({
       ok: true,
       version: 1,
-      problems: ["Part 1: the YouTube video has not been checked yet"],
+      problems: [KIND_CHOICE_PROBLEM, "The recording: the YouTube video has not been checked yet"],
     });
     const said = videosSaying({
       abcdefghijk: { state: "broken", problem: "the YouTube video is private or removed" },
@@ -329,11 +334,12 @@ describe("pictures and recordings from the form (stories 219 to 222)", () => {
       await checkOneVideo({ db: db(), checkVideo: said.check, at: NOW }, "abcdefghijk"),
     ).toMatchObject({ state: "broken" });
     expect((await testWorkFor(db(), testId))?.problems).toEqual([
-      "Part 1: the YouTube video is private or removed",
+      KIND_CHOICE_PROBLEM,
+      "The recording: the YouTube video is private or removed",
     ]);
     expect(await upload(testId, "part-1.mp3", AUDIO.mp3)).toEqual({ ok: true, name: "part-1.mp3" });
-    work = changeRecording(work, 0, { source: "audio", audio: "part-1.mp3" });
-    expect(await save(testId, work)).toMatchObject({ version: 1, problems: [] });
+    work = changeRecording(work, { source: "audio", audio: "part-1.mp3" });
+    expect(await save(testId, work)).toMatchObject({ version: 1, problems: [KIND_CHOICE_PROBLEM] });
   });
 
   it("lets go of the form's files when the Test is deleted", async () => {
@@ -368,5 +374,49 @@ describe("a Test built in the form, downloaded, imports again unchanged", () => 
     const again = await testForAdmin(db(), report.tests[0]?.testId ?? "");
     expect(sameValue(again?.content, testFileSchema.parse(toTestFile(build())))).toBe(true);
     expect(again?.problems).toEqual([]);
+  });
+});
+
+// Ticket 03 (spec "No repeats"): saving from the form is refused when the work would repeat a
+// recording another Test uses, naming it; nothing is kept.
+describe("saving work that repeats another Test's recording", () => {
+  function listeningWork(video: string): Work {
+    let work = changeTop(blankListening(), { title: "Joining" });
+    work = addGroup(work, 0, "sentence_completion");
+    work = changeQuestionFields(work, q0, { prompt: "The library opens at ____." });
+    const empty = { prompt: "", options: [], answers: [], explanation: "", source: "", whyNot: {} };
+    work = addAnswer(work, q0, "nine", empty).work;
+    work = changeRecording(work, { youtube: video });
+    return changePartTimes(work, 0, { from: "0:00", to: "4:30" });
+  }
+
+  it("refuses it, keeps the work as it was, and says which Test uses the video", async () => {
+    const testId = await made("listening");
+    await save(testId, listeningWork("abcdefghijk"));
+    await chooseListeningKind(db(), { adminId: admin.userId, testId, kind: "express", at: NOW });
+    const kept = (await testWorkFor(db(), testId))?.work;
+    if (kept?.module !== "listening") throw new Error("not kept");
+    const town = { ...toTestFile(kept), kind: "module", title: "Around town" };
+    await db().execute(
+      sql`WITH made AS (
+            INSERT INTO tests (module, kind, title, state, created_by, created_at, updated_at)
+            VALUES ('listening', 'module', 'Around town', 'draft', ${admin.userId}, now(), now())
+            RETURNING id)
+          INSERT INTO test_versions (test_id, number, content, created_at)
+          SELECT id, 1, ${JSON.stringify(town)}::jsonb, now() FROM made`,
+    );
+    const moved = changeRecording(kept, { youtube: "zyxwvutsrqp" });
+    expect(await save(testId, moved)).toMatchObject({ ok: true });
+    expect(await save(testId, changeRecording(moved, { youtube: "abcdefghijk" }))).toEqual({
+      ok: false,
+      reason: "repeats",
+      problems: [
+        'The recording: this video is already used by a Module Mock, "Around town"; a recording is used by Express Mocks or Module Mocks, never both',
+      ],
+    });
+    const after = (await testWorkFor(db(), testId))?.work;
+    expect(after?.module === "listening" ? after.recording : null).toMatchObject({
+      youtube: "zyxwvutsrqp",
+    });
   });
 });

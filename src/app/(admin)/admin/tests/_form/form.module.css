@@ -60,7 +60,8 @@
   font-weight: 600;
 }
 
-.saved[data-status="failed"] {
+.saved[data-status="failed"],
+.saved[data-status="refused"] {
   color: var(--bad);
 }
 
@@ -850,4 +851,24 @@
   background: var(--surface);
   color: var(--ink);
   font-weight: 600;
+}
+
+/* A table being entered (ticket 07): its rows of cells, scrolling inside its own frame on a
+   narrow screen; the head row set apart. */
+.tableEdit {
+  display: grid;
+  gap: var(--sp-1);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tableRow {
+  display: grid;
+  grid-auto-columns: minmax(9rem, 1fr);
+  grid-auto-flow: column;
+  gap: var(--sp-1);
+}
+
+.tableRow[data-head] input {
+  font-weight: 700;
 }

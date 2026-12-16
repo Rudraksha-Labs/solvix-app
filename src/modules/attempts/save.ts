@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Database, Executor } from "@/lib/db";
 import { ANSWER_MAX, WRITING_MAX } from "@/lib/forms/attempts";
-import { groupsOf, type TestFile } from "@/lib/test-format";
+import { answerNumbers, type TestFile } from "@/lib/test-format";
 
 import { ownAttempt, pastGrace } from "./rows";
 import { versionOf } from "./running";
@@ -43,8 +43,7 @@ const KEPT_VERSIONS = 500;
 function takesOf(test: TestFile): Takes {
   if (test.module === "writing")
     return { numbers: new Set(test.writing.tasks.map((_, i) => i + 1)), longest: WRITING_MAX };
-  const numbers = groupsOf(test).flatMap((group) => group.questions.map((q) => q.number));
-  return { numbers: new Set(numbers), longest: ANSWER_MAX };
+  return { numbers: new Set(answerNumbers(test)), longest: ANSWER_MAX };
 }
 
 async function versionTakes(db: Executor, versionId: string): Promise<Takes> {

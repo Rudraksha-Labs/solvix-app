@@ -14,3 +14,17 @@ export const AUDIO = {
   m4a: read("silence.m4a"),
   mp42: read("silence-mp42.m4a"),
 } as const;
+
+/**
+ * The silent MP3 with an ID3v1 tag naming it (128 bytes at the end, which players skip), so each
+ * Test in a test has a recording of its own: No repeats knows an audio file by its content.
+ */
+export function namedMp3(name: string): Uint8Array {
+  const tag = new Uint8Array(128);
+  tag.set(new TextEncoder().encode("TAG"), 0);
+  tag.set(new TextEncoder().encode(name.slice(0, 30)), 3);
+  const bytes = new Uint8Array(AUDIO.mp3.byteLength + tag.byteLength);
+  bytes.set(AUDIO.mp3, 0);
+  bytes.set(tag, AUDIO.mp3.byteLength);
+  return bytes;
+}

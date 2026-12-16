@@ -179,8 +179,8 @@ export function readableTest(test: TestFile): readonly ReadableSection[] {
   if (test.module === "listening")
     return test.listening.parts.map((part, index) => ({
       ...EMPTY,
-      heading: `Part ${String(index + 1)}`,
-      recording: recordingWords(part.recording),
+      heading: `Part ${String(index + 1)}: ${part.from} to ${part.to}`,
+      recording: index === 0 ? recordingWords(test.listening.recording) : null,
       groups: part.groups.map(groupOf).map(atTimes),
     }));
   // A Writing Test's tasks are shown by writing-tasks.ts, with their Criteria (ticket 28).

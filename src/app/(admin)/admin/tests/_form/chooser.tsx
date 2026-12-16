@@ -15,7 +15,8 @@ import styles from "./form.module.css";
 /**
  * Starting a Test by hand (story 215; prototype: Admin, Add a Test): two large choices, the
  * Module (Speaking comes later) and the Test Kind with its rule, then "Open the form". The Test
- * starts as a Draft; its Module and Test Kind are fixed from then on.
+ * starts as a Draft; its Module and Test Kind are fixed from then on. Listening asks no Test Kind
+ * here: it is chosen at the end of the form, one Module Mock or Express Mocks (decision 204).
  */
 
 const MODULES: readonly { readonly id: FormModule | "speaking"; readonly line: string }[] = [
@@ -104,14 +105,20 @@ function KindStep({
 
 type Chosen = { readonly module: FormModule | null; readonly kind: FormKind | null };
 
-function ChosenLine({ module, kind }: Readonly<Chosen>): ReactNode {
-  return (
-    <p aria-live="polite">
-      {module !== null && kind !== null
-        ? `You are adding a ${MODULE_WORDS[module]} ${kind === "express" ? "Express Mock" : "Module Mock"}. It starts as a Draft.`
-        : "Choose a Module and a Test Kind to open the form."}
-    </p>
-  );
+/** Whether the form can open: a Module, and a Test Kind unless the Module is Listening. */
+export const canOpen = ({ module, kind }: Chosen): boolean =>
+  module === "listening" || (module !== null && kind !== null);
+
+export function chosenWords({ module, kind }: Chosen): string {
+  if (module === "listening")
+    return "You are adding a Listening Test. It starts as a Draft. At the end you choose one Module Mock, or Express Mocks, one for each part.";
+  if (module !== null && kind !== null)
+    return `You are adding a ${MODULE_WORDS[module]} ${kind === "express" ? "Express Mock" : "Module Mock"}. It starts as a Draft.`;
+  return "Choose a Module and a Test Kind to open the form.";
+}
+
+function ChosenLine(chosen: Readonly<Chosen>): ReactNode {
+  return <p aria-live="polite">{chosenWords(chosen)}</p>;
 }
 
 export function Chooser(): ReactNode {
@@ -125,23 +132,21 @@ export function Chooser(): ReactNode {
           setChosen((now) => ({ ...now, module }));
         }}
       />
-      <KindStep
-        module={chosen.module}
-        kind={chosen.kind}
-        setKind={(kind) => {
-          setChosen((now) => ({ ...now, kind }));
-        }}
-      />
+      {chosen.module === "listening" ? null : (
+        <KindStep
+          module={chosen.module}
+          kind={chosen.kind}
+          setKind={(kind) => {
+            setChosen((now) => ({ ...now, kind }));
+          }}
+        />
+      )}
       <ChosenLine {...chosen} />
       {state !== null && !state.ok ? (
         <p className={styles["problemLine"]}>{state.error.message}</p>
       ) : null}
       <div className={styles["addAnswer"]}>
-        <Button
-          type="submit"
-          variant="ink"
-          disabled={chosen.module === null || chosen.kind === null || pending}
-        >
+        <Button type="submit" variant="ink" disabled={!canOpen(chosen) || pending}>
           {pending ? "Opening…" : "Open the form"}
           <ArrowRight aria-hidden="true" />
         </Button>

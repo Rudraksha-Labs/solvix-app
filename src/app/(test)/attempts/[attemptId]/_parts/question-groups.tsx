@@ -3,7 +3,14 @@ import type { ReactNode } from "react";
 import { AnswerBox } from "@/components/test/answer-box";
 import { ChoiceOptions } from "@/components/test/choice-options";
 import { Diagram } from "@/components/test/diagram";
-import { SentenceWithGap, SummaryWithGaps } from "@/components/test/gaps";
+import { ChoosePicks } from "@/components/test/choose-picks";
+import {
+  SentenceWithGap,
+  StepsWithGaps,
+  SummaryWithGaps,
+  TableWithGaps,
+  WordBox,
+} from "@/components/test/gaps";
 import { Question } from "@/components/test/question";
 import { ThreeChoices } from "@/components/test/three-choices";
 import { TRUE_FALSE, YES_NO } from "@/lib/test-format";
@@ -20,7 +27,10 @@ import { groupHeading, limitWords, statesLimit } from "./words";
  * choices of three (story 91), the gaps (stories 92 and 93), Short Answer's box (ticket 08) and
  * a diagram above its labels' boxes (ticket 09) have their screen parts here;
  * Matching Headings (story 94) is its own group, in heading-group.tsx, and so are Matching
- * Information and Matching Features (ticket 07), in letter-group.tsx. A gap group's word limit is shown with its instruction, in
+ * Information and Matching Features (ticket 07), in letter-group.tsx; a map's places choose
+ * letters there too, under the map (ticket 08). "Choose two" picks boxes (ticket 05); a word list
+ * shows once and its gaps become menus (ticket 06); a table and a flow chart hold their gaps
+ * (ticket 07). A gap group's word limit is shown with its instruction, in
  * the instruction's own words or, where they do not say it, in a line of its own. All text is
  * shown as typed (DS-23).
  */
@@ -45,6 +55,14 @@ function AnswerPart({ group, question, answers, onAnswer }: PartProps): ReactNod
   const choose = (value: string): void => {
     onAnswer(question.number, value);
   };
+  if (group.choose > 1)
+    return (
+      <ChoosePicks
+        numbers={question.numbers}
+        options={question.options ?? []}
+        {...{ answers, onAnswer }}
+      />
+    );
   if (group.type === "short_answer" || group.type === "diagram_label_completion")
     return (
       <AnswerBox
@@ -87,6 +105,7 @@ function Questions({ group, ...answering }: GroupProps): ReactNode {
           <SentenceWithGap
             number={question.number}
             sentence={question.prompt ?? ""}
+            words={group.wordList}
             {...answering}
           />
         ) : (
@@ -103,28 +122,53 @@ function Questions({ group, ...answering }: GroupProps): ReactNode {
   ));
 }
 
+/** A table, a flow chart or a summary: the gaps inside the group's own text (ticket 07). */
+function TextGaps({ group, ...answering }: GroupProps): ReactNode {
+  const shared = {
+    numbers: group.questions.map((question) => question.number),
+    words: group.wordList,
+    ...answering,
+  };
+  if (group.table !== null)
+    return <TableWithGaps head={group.table.head} rows={group.table.rows} {...shared} />;
+  if (group.steps !== null) return <StepsWithGaps steps={group.steps} {...shared} />;
+  return <SummaryWithGaps text={group.text ?? ""} {...shared} />;
+}
+
+const TEXT_GAPS: ReadonlySet<SheetGroup["type"]> = new Set([
+  "summary_completion",
+  "table_completion",
+  "flow_chart_completion",
+]);
+
 function GroupBody({ group, ...answering }: GroupProps): ReactNode {
   if (group.type === "matching_headings") return <HeadingGroup group={group} {...answering} />;
-  if (group.letters !== null) return <LetterGroup group={group} {...answering} />;
-  if (group.type === "diagram_label_completion")
+  const picture =
+    group.image === null && group.type !== "diagram_label_completion" ? null : (
+      <Diagram src={group.image} alt={group.instruction} />
+    );
+  if (group.letters !== null)
     return (
       <>
-        <Diagram src={group.image} alt={group.instruction} />
-        <Questions group={group} {...answering} />
+        {picture}
+        <LetterGroup group={group} {...answering} />
       </>
     );
-  if (group.type !== "summary_completion") return <Questions group={group} {...answering} />;
   return (
-    <SummaryWithGaps
-      text={group.text ?? ""}
-      numbers={group.questions.map((question) => question.number)}
-      {...answering}
-    />
+    <>
+      {picture}
+      {group.wordList === null ? null : <WordBox words={group.wordList} />}
+      {TEXT_GAPS.has(group.type) ? (
+        <TextGaps group={group} {...answering} />
+      ) : (
+        <Questions group={group} {...answering} />
+      )}
+    </>
   );
 }
 
 function Group({ group, ...answering }: GroupProps): ReactNode {
-  const numbers = group.questions.map((question) => question.number);
+  const numbers = group.questions.flatMap((question) => question.numbers);
   const limit = group.wordLimit;
   return (
     <section className={styles["group"]} aria-label={groupHeading(numbers, group.type)}>

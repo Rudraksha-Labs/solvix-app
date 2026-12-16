@@ -1,7 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { ToastProvider } from "@/components/toast/toast";
-import { blankWork, workSchema, type Work } from "@/lib/test-form";
+import {
+  addSection,
+  blankListening,
+  blankWork,
+  changePartTimes,
+  changeTop,
+  workSchema,
+  type Work,
+} from "@/lib/test-form";
 
 import { Chooser } from "./chooser";
 import { TestForm, type FormStart } from "./test-form";
@@ -14,6 +22,7 @@ const forms = vi.hoisted(() => ({
   saveTestWorkAction: vi.fn(),
   checkLinkAction: vi.fn(),
   createTestAction: vi.fn(),
+  chooseKindAction: vi.fn(),
 }));
 vi.mock("../form-actions", () => forms);
 vi.mock("../actions", () => ({
@@ -72,13 +81,75 @@ describe("starting a Test", () => {
     const open = screen.getByRole("button", { name: "Open the form" });
     expect(open).toBeDisabled();
     expect(screen.getByRole("radio", { name: /Speaking/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole("radio", { name: /Listening/ }));
-    expect(screen.getByText(/4 parts and 40 questions/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Reading/ }));
+    expect(screen.getByText(/3 passages and 40 questions/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /Module Mock/ }));
     expect(
-      screen.getByText("You are adding a Listening Module Mock. It starts as a Draft."),
+      screen.getByText("You are adding a Reading Module Mock. It starts as a Draft."),
     ).toBeInTheDocument();
     expect(open).toBeEnabled();
+  });
+
+  // Decision 204: Listening asks no Test Kind at the start.
+  it("asks no Test Kind for Listening: it is chosen at the end of the form", () => {
+    render(<Chooser />);
+    fireEvent.click(screen.getByRole("radio", { name: /Listening/ }));
+    expect(screen.queryByRole("radio", { name: /Express Mock/ })).toBeNull();
+    expect(
+      screen.getByText(/At the end you choose one Module Mock, or Express Mocks/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open the form" })).toBeEnabled();
+  });
+});
+
+// Ticket 04 (decision 204; spec stories 22 to 30): the choice at the end of a Listening Test.
+describe("choosing at the end of a Listening Test", () => {
+  function twoParts(): Work {
+    let work = changeTop(blankListening(), { title: "Around town" });
+    work = changePartTimes(addSection(work), 0, { from: "0:00", to: "6:30" });
+    return changePartTimes(work, 1, { from: "6:30", to: "13:10" });
+  }
+
+  it("says the Test Kind is chosen at the end, and how long each choice lasts", () => {
+    show(twoParts());
+    expect(screen.getAllByText("Listening · Test Kind chosen at the end").length).toBeGreaterThan(
+      0,
+    );
+    const choice = screen.getByRole("group", { name: /How will it be used/ });
+    expect(within(choice).getByRole("radio", { name: /One Module Mock/ })).toHaveAccessibleName(
+      /16 minutes/,
+    );
+    expect(
+      within(choice).getByRole("radio", { name: /Express Mocks, one for each part/ }),
+    ).toHaveAccessibleName(/"Around town #1", 8 minutes; "Around town #2", 8 minutes/);
+  });
+
+  it("saves, then makes the Express Mocks and goes to the Question Bank", async () => {
+    forms.chooseKindAction.mockResolvedValue({ ok: true, data: { ok: true, testIds: [ID, "x"] } });
+    show(twoParts());
+    fireEvent.click(screen.getByRole("radio", { name: /Express Mocks, one for each part/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Make them" }));
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith("/admin/tests?module=listening");
+    });
+    expect(forms.saveTestWorkAction).toHaveBeenCalled();
+    const data: unknown = forms.chooseKindAction.mock.calls[0]?.[1];
+    expect(data instanceof FormData ? [data.get("testId"), data.get("kind")] : null).toEqual([
+      ID,
+      "express",
+    ]);
+  });
+
+  it("lists what is still missing when it cannot be made yet", async () => {
+    forms.chooseKindAction.mockResolvedValue({
+      ok: true,
+      data: { ok: false, reason: "unfinished", problems: ["Part 2: no questions yet"] },
+    });
+    show(twoParts());
+    fireEvent.click(screen.getByRole("radio", { name: /One Module Mock/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Make it" }));
+    expect(await screen.findByText("Part 2: no questions yet")).toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
 
@@ -98,7 +169,7 @@ describe("Listening", () => {
     const data: unknown = forms.checkLinkAction.mock.calls[0]?.[1];
     expect(data instanceof FormData ? data.get("videoId") : null).toBe(VIDEO);
     const saved = await saveNow();
-    expect(saved.module === "listening" ? saved.parts[0]?.recording : null).toMatchObject({
+    expect(saved.module === "listening" ? saved.recording : null).toMatchObject({
       source: "youtube",
       youtube: VIDEO,
     });
@@ -113,29 +184,27 @@ describe("Listening", () => {
     expect(screen.getByRole("button", { name: "Check the link" })).toBeDisabled();
   });
 
-  it("takes an audio file instead, uploaded under the part's name", async () => {
+  it("takes an audio file instead, one for the whole Test", async () => {
     const fetch = vi
       .fn()
-      .mockResolvedValue(Response.json({ added: true, name: "part-1-audio.mp3", url: "/files/a" }));
+      .mockResolvedValue(
+        Response.json({ added: true, name: "listening-audio.mp3", url: "/files/a" }),
+      );
     vi.stubGlobal("fetch", fetch);
     show(blankWork("listening", "express"));
     fireEvent.click(screen.getByRole("radio", { name: "An audio file" }));
     const file = new File(["sound"], "My Recording.MP3", { type: "audio/mpeg" });
     fireEvent.change(screen.getByLabelText("Audio file"), { target: { files: [file] } });
     expect(
-      await screen.findByRole(
-        "button",
-        { name: "Play the recording of Part 1" },
-        { timeout: 5000 },
-      ),
+      await screen.findByRole("button", { name: "Play the recording" }, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(String(fetch.mock.calls[0]?.[0])).toBe(
-      `/api/admin/uploads/tests/${ID}/form-files?name=part-1-audio.mp3`,
+      `/api/admin/uploads/tests/${ID}/form-files?name=listening-audio.mp3`,
     );
     const saved = await saveNow();
-    expect(saved.module === "listening" ? saved.parts[0]?.recording : null).toMatchObject({
+    expect(saved.module === "listening" ? saved.recording : null).toMatchObject({
       source: "audio",
-      audio: "part-1-audio.mp3",
+      audio: "listening-audio.mp3",
     });
   });
 
@@ -158,14 +227,21 @@ describe("Listening", () => {
     expect(await screen.findByText("This is not an audio file.")).toBeInTheDocument();
   });
 
-  it("saves the time to check answers, and a Module Mock has four parts as tabs", async () => {
+  it("saves each part's times, shows the length they give, and has four parts as tabs", async () => {
     show(blankWork("listening", "module"));
     expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.queryByLabelText(/Length in minutes/)).not.toBeInTheDocument();
+    expect(screen.getByText("Worked out once every part has its times.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /Part 3/ }));
     expect(screen.getByRole("heading", { name: "Part 3" })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Time to check answers/), { target: { value: "1.5" } });
+    expect(screen.queryByRole("heading", { name: "The recording" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Starts at"), { target: { value: "13:00" } });
+    fireEvent.change(screen.getByLabelText("Ends at"), { target: { value: "20:30" } });
     const saved = await saveNow();
-    expect(saved.module === "listening" ? saved.checkMinutes : null).toBe(1.5);
+    expect(saved.module === "listening" ? saved.parts[2] : null).toMatchObject({
+      from: "13:00",
+      to: "20:30",
+    });
   });
 
   it("asks when the answer is heard, as a time", () => {

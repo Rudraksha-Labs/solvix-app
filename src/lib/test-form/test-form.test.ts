@@ -8,6 +8,7 @@ import {
   addOption,
   addQuestion,
   addSection,
+  blankListening,
   blankWork,
   changeGroupFields,
   changeGroupType,
@@ -15,6 +16,7 @@ import {
   changeOption,
   changeParagraphs,
   changeQuestionFields,
+  changePartTimes,
   changeRecording,
   changeTask,
   changeTop,
@@ -26,6 +28,8 @@ import {
   copyQuestion,
   copySection,
   formWords,
+  KIND_CHOICE_PROBLEM,
+  listeningLengths,
   fromTestFile,
   groupRanges,
   moveGroup,
@@ -38,6 +42,7 @@ import {
   removeHeading,
   removeOption,
   removeQuestion,
+  toggleAnswer,
   removeSection,
   sameValue,
   textWithNumbers,
@@ -124,13 +129,24 @@ describe("the form's work and the Standard Test Format", () => {
     },
   );
 
-  it("does not open Speaking, or a Question Type the form adds in Release 3", () => {
+  it("does not open Speaking", () => {
     expect(fromTestFile(example("speaking-module-hometown-and-travel"))).toBeNull();
-    const later = TEMPLATES.map((item) => checkTest(item.raw)).flatMap((checked) =>
-      checked.ok && checked.test.module === "reading" ? [checked.test] : [],
-    );
-    expect(later.length).toBeGreaterThan(0);
-    expect(later.some((test) => fromTestFile(test) === null)).toBe(true);
+  });
+
+  // Tickets 05 to 08 (decision 204): every Listening Question Type, "choose two" and word lists
+  // included. Reading's Matching Sentence Endings is still Release 3, so its template stays shut.
+  it("opens the Listening template, every Question Type, and gives it back unchanged", () => {
+    const checked = checkTest(TEMPLATES.find((item) => item.name === "listening-module")?.raw);
+    if (!checked.ok) throw new Error(checked.problems.join("; "));
+    const work = fromTestFile(checked.test);
+    expect(work).not.toBeNull();
+    if (work === null) return;
+    expect(sameValue(toTestFile(work), checked.test)).toBe(true);
+  });
+
+  it("does not open a Test with Matching Sentence Endings, still Release 3", () => {
+    const checked = checkTest(TEMPLATES.find((item) => item.name === "reading-module")?.raw);
+    expect(checked.ok && fromTestFile(checked.test)).toBe(null);
   });
 
   it("builds a whole Reading Express Test by hand that the format accepts and can publish", () => {
@@ -362,16 +378,46 @@ describe("the fields of each Question Type", () => {
     expect(groupOf(changeGroupType(work, at, "matching_headings")).headings).toHaveLength(4);
   });
 
-  it("Listening: a recording from a file or a YouTube link", () => {
-    let work = changeRecording(blankWork("listening", "express"), 0, {
+  it("Listening: one recording for the Test, from a file or a YouTube link (decision 204)", () => {
+    let work = changeRecording(blankWork("listening", "express"), {
       source: "audio",
-      audio: "part-1.mp3",
+      audio: "listening-1.mp3",
     });
-    expect(toTestFile(work)).toMatchObject({
-      listening: { checkMinutes: 1, parts: [{ recording: { audio: "part-1.mp3" } }] },
+    work = changePartTimes(work, 0, { from: "0:05", to: "4:30" });
+    const file = toTestFile(work);
+    expect(file).toMatchObject({
+      listening: {
+        recording: { audio: "listening-1.mp3" },
+        parts: [{ from: "0:05", to: "4:30" }],
+      },
     });
-    work = changeRecording(work, 0, { source: "youtube", youtube: "" });
-    expect(checkWork(work, NONE).problems).toContain("Part 1: paste the YouTube link and check it");
+    expect(file).not.toHaveProperty("minutes");
+    expect(file).not.toHaveProperty("listening.checkMinutes");
+    work = changeRecording(work, { source: "youtube", youtube: "" });
+    expect(checkWork(work, NONE).problems).toContain(
+      "The recording: paste the YouTube link and check it",
+    );
+  });
+
+  it("Listening: each part's times, with the format's own reasons", () => {
+    let work = changeRecording(blankWork("listening", "module"), { youtube: "dQw4w9WgXcQ" });
+    work = changePartTimes(work, 0, { from: "0:00", to: "6:30" });
+    work = changePartTimes(work, 1, { from: "6:00", to: "5:00" });
+    const { problems } = checkWork(work, NONE);
+    expect(problems.join(" | ")).toContain('Part 2: "to" must come after "from"');
+    expect(problems.join(" | ")).toContain("Part 3: give the time the part starts");
+  });
+
+  it("Listening: reads a Test's recording and times back into the form", () => {
+    const work = fromTestFile(example("listening-module-academic-listening-1"));
+    if (work?.module !== "listening") throw new Error("not Listening");
+    expect(work.recording).toMatchObject({ source: "youtube", youtube: "REPLACE_WITH_VIDEO_ID" });
+    expect(work.parts.map((part) => [part.from, part.to])).toEqual([
+      ["0:00", "6:30"],
+      ["6:30", "13:00"],
+      ["13:00", "20:30"],
+      ["20:30", "28:15"],
+    ]);
   });
 });
 
@@ -395,5 +441,107 @@ describe("the count and where a problem is", () => {
     expect(problemSection(work, "Question 2: no accepted answer")).toBe(2);
     expect(problemSection(work, "The title is missing")).toBeNull();
     expect(problemSection(work, "Question 9: x")).toBeNull();
+  });
+});
+
+// Ticket 04 (decision 204; spec stories 22 to 30): a Listening Test made in the form starts with
+// its Test Kind open; the Admin chooses at the end.
+describe("a Listening Test whose Test Kind is chosen at the end", () => {
+  const open = (): Work => blankListening();
+
+  it("starts open, as an Express file of one part to add up to four", () => {
+    const work = open();
+    expect(work).toMatchObject({ module: "listening", kind: "express", kindOpen: true });
+    if (work.module !== "listening") throw new Error("not Listening");
+    expect(work.parts).toHaveLength(1);
+  });
+
+  it("names the choice still to make among what is missing", () => {
+    expect(checkWork(open(), new Set()).problems).toContain(KIND_CHOICE_PROBLEM);
+  });
+
+  it("counts the minutes of a Module Mock and of each Express Mock", () => {
+    let work = addSection(open());
+    work = changePartTimes(work, 0, { from: "0:00", to: "6:30" });
+    work = changePartTimes(work, 1, { from: "6:30", to: "13:10" });
+    if (work.module !== "listening") throw new Error("not Listening");
+    expect(listeningLengths(work)).toEqual({ module: 14 + 2, express: [7 + 1, 7 + 1] });
+  });
+
+  it("counts nothing while a part has no good times", () => {
+    const work = open();
+    if (work.module !== "listening") throw new Error("not Listening");
+    expect(listeningLengths(work)).toBeNull();
+  });
+});
+
+// Tickets 05 to 08 (decision 204): making the Question Types brought forward in the form.
+describe("the form's Question Types brought forward", () => {
+  const listening = (): Work => blankWork("listening", "express");
+  const g = { section: 0, group: 0 };
+  const groupNow = (work: Work) => {
+    const group = work.module === "listening" ? work.parts[0]?.groups[0] : undefined;
+    if (group === undefined) throw new Error("no group");
+    return group;
+  };
+  const formatGroup = (work: Work): Record<string, unknown> => {
+    const listening: unknown = Reflect.get(toTestFile(work), "listening");
+    const parts: unknown = Reflect.get(listening ?? {}, "parts");
+    const groups: unknown = Array.isArray(parts) ? Reflect.get(parts[0] ?? {}, "groups") : [];
+    const group: unknown = Array.isArray(groups) ? groups[0] : null;
+    return typeof group === "object" && group !== null ? { ...group } : {};
+  };
+
+  it("puts a table's new gap in its last cell, numbered as the Test numbers it", () => {
+    let work = addGroup(listening(), 0, "table_completion");
+    work = addQuestion(addQuestion(work, g), g);
+    expect(groupNow(work).table).toEqual({ head: ["", ""], rows: [["", "{#1} {#2}"]] });
+    expect(formatGroup(work)["table"]).toEqual({ head: ["", ""], rows: [["", "{1} {2}"]] });
+    work = removeQuestion(work, { ...g, question: 0 });
+    expect(groupNow(work).table.rows).toEqual([["", "{#1}"]]);
+  });
+
+  it("puts a flow chart's new gap at the end of its last step", () => {
+    let work = addGroup(listening(), 0, "flow_chart_completion");
+    work = addQuestion(work, g);
+    expect(groupNow(work).steps).toEqual(["", "{#1}"]);
+    expect(formatGroup(work)["steps"]).toEqual(["", "{1}"]);
+  });
+
+  it("gives a word list its letters, and leaves it out when empty", () => {
+    let work = addGroup(listening(), 0, "sentence_completion");
+    expect(formatGroup(work)).not.toHaveProperty("wordList");
+    work = changeGroupFields(work, g, { wordList: ["bank", "shop", "café"] });
+    expect(formatGroup(work)["wordList"]).toEqual([
+      { id: "A", text: "bank" },
+      { id: "B", text: "shop" },
+      { id: "C", text: "café" },
+    ]);
+  });
+
+  it("marks two correct options for a choose-two question, and numbers it as two", () => {
+    let work = addGroup(listening(), 0, "multiple_choice");
+    work = changeGroupFields(addQuestion(work, g), g, { choose: 2 });
+    work = toggleAnswer(work, { ...g, question: 0 }, "C", 2);
+    work = toggleAnswer(work, { ...g, question: 0 }, "A", 2);
+    work = toggleAnswer(work, { ...g, question: 0 }, "B", 2);
+    expect(groupNow(work).questions[0]?.answers).toEqual(["A", "C"]);
+    work = toggleAnswer(work, { ...g, question: 0 }, "A", 2);
+    expect(groupNow(work).questions[0]?.answers).toEqual(["C"]);
+    const out = formatGroup(work);
+    expect(out["choose"]).toBe(2);
+    const questions: unknown = out["questions"];
+    const numbers: unknown[] = Array.isArray(questions)
+      ? questions.map((question: unknown): unknown => Reflect.get(question ?? {}, "number"))
+      : [];
+    expect(numbers).toEqual([1, 3]);
+    expect(questionTotal(work)).toBe(4);
+  });
+
+  it("gives a map its letters, named only where a name is written", () => {
+    let work = addGroup(listening(), 0, "map_labelling");
+    work = changeGroupFields(work, g, { image: "map.png" });
+    expect(formatGroup(work)["options"]).toEqual(["A", "B", "C", "D", "E"].map((id) => ({ id })));
+    expect(formatGroup(work)["image"]).toBe("map.png");
   });
 });

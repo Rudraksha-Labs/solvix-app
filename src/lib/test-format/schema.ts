@@ -14,13 +14,17 @@ import { writingSchema } from "./writing";
  * export all use it. Where this and the README differ, the README is right.
  */
 
+/** README section 4: the longest title a Test may have. */
+export const TITLE_MAX = 120;
+
 /** README section 4: the top of every Test. */
-const TOP = {
+const BASE = {
   format: oneOf([1, 2], '"format" must be 2 (files written as 1 are still read)'),
   kind: oneOf(TEST_KINDS, `"kind" must be one of: ${TEST_KINDS.join(", ")}`),
-  title: text("title", 120),
-  minutes: whole(1, 180, '"minutes" must be a whole number from 1 to 180'),
+  title: text("title", TITLE_MAX),
 };
+
+const TOP = { ...BASE, minutes: whole(1, 180, '"minutes" must be a whole number from 1 to 180') };
 
 const TOP_FIELDS = ["format", "module", "kind", "title", "minutes", ...MODULES];
 
@@ -39,10 +43,30 @@ const readingTest = strict(
   { misplaced: otherModules("reading"), allowed: TOP_FIELDS },
 );
 
+/** A Listening Test has no "minutes": its parts' times and its checking time give its length. */
+const NO_MINUTES =
+  'a Listening Test has no "minutes": Solvix works out its length from the parts\' "from" and "to", plus the checking time';
+
+/**
+ * An Express file of several parts gives its title once; Solvix adds "#1" to "#4" itself
+ * (decision 204). A one-part Test may end in a number: each Express Mock made is one.
+ */
+const NUMBERED_TITLE = /#\s*\d+\s*$/;
+
 const listeningTest = strict(
-  { ...TOP, module: z.literal("listening"), listening: listeningSchema },
-  { misplaced: otherModules("listening"), allowed: TOP_FIELDS },
-);
+  { ...BASE, module: z.literal("listening"), listening: listeningSchema },
+  {
+    misplaced: { ...otherModules("listening"), minutes: NO_MINUTES },
+    allowed: TOP_FIELDS.filter((field) => field !== "minutes"),
+  },
+).superRefine((test, context) => {
+  if (test.kind === "express" && test.listening.parts.length > 1 && NUMBERED_TITLE.test(test.title))
+    problem(
+      context,
+      ["title"],
+      '"title" is written once, without a number: Solvix names each part\'s Express Mock "Title #1", "Title #2"…',
+    );
+});
 
 const writingTest = strict(
   { ...TOP, module: z.literal("writing"), writing: writingSchema },

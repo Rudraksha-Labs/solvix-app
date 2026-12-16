@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { allowedMove, audioPlayer, type AudioLike, type PartEvents } from "./players";
+import {
+  allowedMove,
+  audioPlayer,
+  stretchPlayer,
+  type AudioLike,
+  type PartEvents,
+} from "./players";
 import { PLAYER_VARS, YOUTUBE_API, YOUTUBE_HOST, YT_STATE, youtubePlayer } from "./youtube";
 import type { YouTubeApi, YouTubeOptions, YouTubeVideo } from "./youtube";
 
@@ -248,5 +254,60 @@ describe("a YouTube video", () => {
     youtubePlayer("abcdefghijk", null, told);
     await Promise.resolve();
     expect(told.seen).toEqual(["failed"]);
+  });
+});
+
+// Decision 204: a part plays a stretch of the Test's one recording, from its `from` to its `to`.
+describe("a part's stretch of the one recording", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    delete window.YT;
+  });
+
+  function stretched(from: number, to: number) {
+    const element = new FakeAudio();
+    const told = events();
+    const player = stretchPlayer(
+      (inner) => audioPlayer("https://store.test/read/a", inner, () => element),
+      { from, to },
+      told,
+    );
+    return { element, told, player };
+  }
+
+  it("starts at the part's place in the recording and tells the place within the part", async () => {
+    const { element, player } = stretched(390, 780);
+    expect(await player.play(0)).toBe(true);
+    expect(element.currentTime).toBe(390);
+    element.runTo(400);
+    expect(player.position()).toBe(10);
+    expect(player.duration()).toBe(390);
+  });
+
+  it("goes back into the part from a kept place, never before its start", async () => {
+    const { element, player } = stretched(390, 780);
+    await player.play(25);
+    expect(element.currentTime).toBe(415);
+  });
+
+  it("ends the part once at its end, even when the recording plays on", async () => {
+    vi.useFakeTimers();
+    const { element, told, player } = stretched(390, 395);
+    await player.play(0);
+    element.runTo(396);
+    vi.advanceTimersByTime(1000);
+    element.fire("ended");
+    vi.advanceTimersByTime(1000);
+    expect(told.seen.filter((seen) => seen === "ended")).toEqual(["ended"]);
+    expect(player.position()).toBe(5);
+    player.destroy();
+  });
+
+  it("asks YouTube itself to start and stop at the part's times", async () => {
+    const youtube = fakeYouTube();
+    window.YT = youtube.api;
+    youtubePlayer("abcdefghijk", document.createElement("div"), events(), { from: 390.4, to: 780 });
+    await Promise.resolve();
+    expect(youtube.made[0]?.options.playerVars).toEqual({ ...PLAYER_VARS, start: 390, end: 780 });
   });
 });

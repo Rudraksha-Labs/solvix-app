@@ -38,9 +38,31 @@ function jsonField<S extends z.ZodType>(schema: S, max: number) {
 
 /** Starting a Test by hand (story 215): its Module and Test Kind; Speaking comes later. */
 export const newTestForm = defineForm(
+  z
+    .strictObject({
+      module: z.enum(["reading", "listening", "writing"]),
+      /** None for Listening: its Test Kind is chosen at the end of the form (decision 204). */
+      kind: z.enum(["express", "module"]).optional(),
+    })
+    .refine((form) => form.module === "listening" || form.kind !== undefined, {
+      path: ["kind"],
+      error: "Choose a Test Kind.",
+    }),
+);
+
+/** Choosing at the end of a Listening Test's form (decision 204): one Module Mock, or Express Mocks. */
+export const chooseKindForm = defineForm(
+  z.strictObject({ testId: z.uuid(), kind: z.enum(["express", "module"]) }),
+);
+
+/** Each part's times of a Listening Test, changed without the form (spec story 29), as JSON. */
+export const timesForm = defineForm(
   z.strictObject({
-    module: z.enum(["reading", "listening", "writing"]),
-    kind: z.enum(["express", "module"]),
+    testId: z.uuid(),
+    times: jsonField(
+      z.array(z.strictObject({ from: z.string().max(10), to: z.string().max(10) })).max(4),
+      2_000,
+    ),
   }),
 );
 

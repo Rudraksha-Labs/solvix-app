@@ -9,7 +9,7 @@ import { recordPremiumPeriod } from "@/modules/premium";
 import { importTests, publishTest, testForAdmin } from "@/modules/question-bank";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage } from "@tests/support/fake-storage";
-import { AUDIO } from "@tests/support/file-fixtures";
+import { namedMp3 } from "@tests/support/file-fixtures";
 
 import {
   attemptInProgress,
@@ -63,32 +63,36 @@ function choiceGroup(from: number, count: number) {
   };
 }
 
-/** A Listening Express Test: one part on an audio file, three questions, five minutes. */
+/**
+ * A Listening Express Test: one part of an audio file, three questions; 4 minutes of recording
+ * and 1 to check, so five minutes (decision 204).
+ */
 const LIBRARY = {
   format: 2,
   module: "listening",
   kind: "express",
   title: "Joining the library",
-  minutes: 5,
   listening: {
-    checkMinutes: 1,
-    parts: [{ recording: { audio: "library.mp3" }, groups: [choiceGroup(1, 3)] }],
+    recording: { audio: "library.mp3" },
+    parts: [{ from: "0:00", to: "4:00", groups: [choiceGroup(1, 3)] }],
   },
 } as const;
 
-/** A Listening Module Test: four parts, two on audio and two on YouTube, 40 questions. */
+/**
+ * A Listening Module Test: four parts of one YouTube video, 40 questions; 38 minutes of
+ * recording and 2 to check, so forty minutes.
+ */
 const MODULE = {
   ...LIBRARY,
   kind: "module",
   title: "Listening in full",
-  minutes: 40,
   listening: {
-    checkMinutes: 2,
+    recording: { youtube: "abcdefghijk" },
     parts: [
-      { recording: { audio: "part-1.mp3" }, groups: [choiceGroup(1, 10)] },
-      { recording: { youtube: "abcdefghijk" }, groups: [choiceGroup(11, 10)] },
-      { recording: { audio: "part-3.mp3" }, groups: [choiceGroup(21, 10)] },
-      { recording: { youtube: "Zyxwvutsrqp" }, groups: [choiceGroup(31, 10)] },
+      { from: "0:00", to: "9:30", groups: [choiceGroup(1, 10)] },
+      { from: "9:30", to: "19:00", groups: [choiceGroup(11, 10)] },
+      { from: "19:00", to: "28:30", groups: [choiceGroup(21, 10)] },
+      { from: "28:30", to: "38:00", groups: [choiceGroup(31, 10)] },
     ],
   },
 } as const;
@@ -105,7 +109,7 @@ async function published(json: unknown, audio: readonly string[]): Promise<strin
   const folder = `t-${randomUUID()}`;
   const files = [
     { name: `${folder}/test.json`, bytes: new TextEncoder().encode(JSON.stringify(json)) },
-    ...audio.map((name) => ({ name: `${folder}/${name}`, bytes: AUDIO.mp3 })),
+    ...audio.map((name) => ({ name: `${folder}/${name}`, bytes: namedMp3(folder) })),
   ];
   const report = await importTests(database().db, store.storage, {
     admin,
@@ -125,7 +129,7 @@ const library = (): Promise<string> => published(LIBRARY, ["library.mp3"]);
 
 /** The Student on Plus, with a Listening Module Mock started. */
 async function moduleOnPlus(studentId: string): Promise<string> {
-  const testId = await published(MODULE, ["part-1.mp3", "part-3.mp3"]);
+  const testId = await published(MODULE, []);
   await recordPremiumPeriod(database().db, {
     studentId,
     tierRank: 1,
@@ -208,27 +212,34 @@ describe("before the recording starts (stories 97 and 98)", () => {
     });
   });
 
-  it("sends each part's recording, an audio file by a short-lived address, and no answers", async () => {
+  it("sends each part's stretch of the one recording, and no answers (decision 204)", async () => {
     const opened = await open(student, await moduleOnPlus(student), at(1));
     if (opened?.state !== "running" || opened.sheet.module !== "listening")
       throw new Error("not a running Listening Attempt");
     const { sheet } = opened;
     expect(sheet.checkMinutes).toBe(2);
-    expect(sheet.parts.map((part) => part.recording.kind)).toEqual([
-      "audio",
-      "youtube",
-      "audio",
-      "youtube",
+    expect(sheet.parts.map((part) => part.recording)).toEqual([
+      { kind: "youtube", videoId: "abcdefghijk", from: 0, to: 570 },
+      { kind: "youtube", videoId: "abcdefghijk", from: 570, to: 1140 },
+      { kind: "youtube", videoId: "abcdefghijk", from: 1140, to: 1710 },
+      { kind: "youtube", videoId: "abcdefghijk", from: 1710, to: 2280 },
     ]);
-    const first = sheet.parts[0]?.recording;
-    expect(first?.kind === "audio" ? first.url : null).toMatch(
-      /^https:\/\/store\.test\/read\/.+type=audio%2Fmpeg/,
-    );
-    expect(sheet.parts[1]?.recording).toEqual({ kind: "youtube", videoId: "abcdefghijk" });
     expect(sheet.parts.flatMap((part) => part.groups)).toHaveLength(4);
     for (const secret of ["SECRET-EXPLANATION", "SECRET-WHY-NOT", '"source"', "0:42"])
       expect(JSON.stringify(opened)).not.toContain(secret);
     expect(JSON.stringify(sheet)).not.toContain('"answers"');
+  });
+
+  it("sends an audio file's part by a short-lived address, with its stretch", async () => {
+    const opened = await open(student, await started(student, await library()), at(1));
+    if (opened?.state !== "running" || opened.sheet.module !== "listening")
+      throw new Error("not a running Listening Attempt");
+    expect(opened.sheet.checkMinutes).toBe(1);
+    const [only] = opened.sheet.parts;
+    expect(only?.recording).toMatchObject({ kind: "audio", from: 0, to: 240 });
+    expect(only?.recording.kind === "audio" ? only.recording.url : null).toMatch(
+      /^https:\/\/store\.test\/read\/.+type=audio%2Fmpeg/,
+    );
   });
 
   it("is submitted by the clock if the recording is never started in time", async () => {

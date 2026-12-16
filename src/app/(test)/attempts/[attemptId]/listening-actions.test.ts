@@ -44,12 +44,12 @@ const TEST = {
   module: "listening",
   kind: "express",
   title: "Joining the library",
-  minutes: 5,
   listening: {
-    checkMinutes: 1,
+    recording: { audio: "library.mp3" },
     parts: [
       {
-        recording: { audio: "library.mp3" },
+        from: "0:00",
+        to: "4:00",
         groups: [
           {
             type: "multiple_choice",

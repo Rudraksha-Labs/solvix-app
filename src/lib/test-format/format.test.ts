@@ -5,11 +5,16 @@ import { checkFolder, formatFolders } from "@tests/support/format-checker";
 import {
   checkTest,
   checkTestJson,
+  expressTests,
+  groupsOf,
+  partStretches,
   publishProblems,
   questionCount,
   sizeWords,
   testFileSchema,
+  testMinutes,
   type TestCheck,
+  type TestFile,
 } from "./index";
 
 /**
@@ -75,9 +80,12 @@ const WRITING = "writing-express-two-rivers";
 const SPEAKING = "speaking-module-hometown-and-travel";
 const R = ["reading", "passages", 0] as const;
 const TEMPLATE_READING = "reading-module";
+const TEMPLATE_LISTENING = "listening-module";
 const MI = ["reading", "passages", 2, "groups", 0, "questions", 0, "whyNot"] as const;
 const MF = ["reading", "passages", 2, "groups", 1, "questions", 0, "whyNot"] as const;
 const L = ["listening", "parts", 0] as const;
+const LISTENING_MODULE = "listening-module-academic-listening-1";
+const LP = (part: number): readonly (string | number)[] => ["listening", "parts", part];
 
 function problemsOf(check: TestCheck): readonly string[] {
   return check.ok ? [] : check.problems;
@@ -262,25 +270,23 @@ const REFUSED: readonly (readonly [string, Json, RegExp?])[] = [
     "a Listening source that is not a time",
     changed(LISTENING, at([...L, "groups", 0, "questions", 0, "source"], "B")),
   ],
-  ["checkMinutes over 15", changed(LISTENING, at(["listening", "checkMinutes"], 20))],
-  ["no checkMinutes", changed(LISTENING, at(["listening", "checkMinutes"], REMOVE))],
   [
     "a recording that is a web link",
-    changed(LISTENING, at([...L, "recording"], { audio: "https://example.com/a.mp3" })),
+    changed(LISTENING, at(["listening", "recording"], { audio: "https://example.com/a.mp3" })),
   ],
   [
     "a recording given two ways",
-    changed(LISTENING, at([...L, "recording"], { audio: "a.mp3", youtube: "dQw4w9WgXcQ" })),
+    changed(LISTENING, at(["listening", "recording"], { audio: "a.mp3", youtube: "dQw4w9WgXcQ" })),
   ],
   [
     "a whole YouTube link",
-    changed(LISTENING, at([...L, "recording"], { youtube: "https://youtu.be/dQw4w9WgXcQ" })),
+    changed(LISTENING, at(["listening", "recording"], { youtube: "https://youtu.be/dQw4w9WgXcQ" })),
   ],
   [
     "a recording that is a picture",
-    changed(LISTENING, at([...L, "recording"], { audio: "library.png" })),
+    changed(LISTENING, at(["listening", "recording"], { audio: "library.png" })),
   ],
-  ["no recording", changed(LISTENING, at([...L, "recording"], REMOVE))],
+  ["no recording", changed(LISTENING, at(["listening", "recording"], REMOVE))],
   [
     "a multiple choice answer not among the options",
     changed(LISTENING, at([...L, "groups", 0, "questions", 0, "answers"], ["D"])),
@@ -452,9 +458,7 @@ describe("what a checked Test holds", () => {
     if (!check.ok) throw new Error(check.problems.join("; "));
     expect(questionCount(check.test)).toBe(5);
     expect(sizeWords(check.test)).toBe("5 questions");
-    expect(publishProblems(check.test, new Set(["library.mp3"]))).toEqual([
-      "it uses Multiple Choice with more than one answer (Release 3), which Solvix can publish from that Release",
-    ]);
+    expect(publishProblems(check.test, new Set(["library.mp3"]))).toEqual([]);
   });
 
   it("holds a diagram's Test as a Draft naming its missing picture, and publishes it with it (ticket 09)", () => {
@@ -480,5 +484,224 @@ describe("what a checked Test holds", () => {
   it("is one schema: the parsed value is the file itself", () => {
     const raw = exampleJson(WRITING);
     expect(testFileSchema.parse(raw)).toEqual(raw);
+  });
+});
+
+// Decision 204 (owner, 12 December 2026): one recording for the whole Listening Test, each part
+// giving its own "from" and "to"; no "minutes" and no "checkMinutes" (2 after a Module Mock,
+// 1 after an Express Mock).
+describe("one recording for a whole Listening Test", () => {
+  it.each([
+    [
+      "times past an hour",
+      changed(LISTENING, at([...L, "from"], "1:02:05"), at([...L, "to"], "1:09:00")),
+    ],
+    ["parts with a gap between them", changed(LISTENING_MODULE, at([...LP(1), "from"], "7:00"))],
+  ])("accepts %s", (_name, raw) => {
+    expect(problemsOf(checkTest(raw))).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a part with its own recording",
+      changed(LISTENING, at([...L, "recording"], { audio: "library.mp3" })),
+      'a part has no "recording" of its own',
+    ],
+    ["a part with no from", changed(LISTENING_MODULE, at([...LP(1), "from"], REMOVE)), '"from"'],
+    ["a part with no to", changed(LISTENING_MODULE, at([...LP(3), "to"], REMOVE)), '"to"'],
+    [
+      "a part that ends before it starts",
+      changed(LISTENING, at([...L, "to"], "0:00")),
+      '"to" must come after "from"',
+    ],
+    [
+      "parts that overlap",
+      changed(LISTENING_MODULE, at([...LP(2), "from"], "12:00")),
+      "must not come before the part before's",
+    ],
+    [
+      "a time that is not a time",
+      changed(LISTENING_MODULE, at([...LP(1), "from"], "eight")),
+      "written like 7:45 or 1:02:05",
+    ],
+    [
+      "an Express title with its own number, on a file of several parts",
+      changed(LISTENING_MODULE, at(["kind"], "express"), at(["title"], "Joining the library #1")),
+      '"title" is written once, without a number',
+    ],
+    [
+      "minutes on a Listening Test",
+      changed(LISTENING, at(["minutes"], 5)),
+      'a Listening Test has no "minutes"',
+    ],
+    [
+      "a checkMinutes",
+      changed(LISTENING, at(["listening", "checkMinutes"], 2)),
+      'there is no "checkMinutes"',
+    ],
+    [
+      "from and to on the recording",
+      changed(LISTENING, at(["listening", "recording"], { youtube: "dQw4w9WgXcQ", from: "0:00" })),
+      '"recording" must be exactly one of',
+    ],
+  ])("refuses %s", (_name, raw, words) => {
+    expect(problemsOf(checkTest(raw)).join(" | ")).toContain(words);
+    const checker = checkFolder({ "test.json": JSON.stringify(raw) });
+    expect(checker.result).toBe("REFUSED");
+    expect(checker.problems.join(" | ")).toContain(words);
+  });
+});
+
+describe("each part's stretch, and how long a Listening Test lasts (decision 204)", () => {
+  function checked(raw: Json) {
+    const check = checkTest(raw);
+    if (!check.ok) throw new Error(check.problems.join("; "));
+    return check.test;
+  }
+
+  it("plays each part from its from to its to", () => {
+    const test = checked(changed(LISTENING_MODULE));
+    if (test.module !== "listening") throw new Error("not Listening");
+    expect(partStretches(test.listening).map(({ from, to }) => [from, to])).toEqual([
+      [0, 390],
+      [390, 780],
+      [780, 1230],
+      [1230, 1695],
+    ]);
+  });
+
+  it("lasts a Module Mock its parts plus 2 minutes", () => {
+    expect(testMinutes(checked(changed(LISTENING_MODULE)))).toBe(29 + 2);
+  });
+
+  it("lasts an Express Mock its part plus 1 minute", () => {
+    expect(testMinutes(checked(changed(LISTENING)))).toBe(5 + 1);
+  });
+
+  it("holds an Express part longer than 14 minutes as a Draft", () => {
+    const test = checked(changed(LISTENING, at([...L, "to"], "20:00")));
+    expect(publishProblems(test, new Set())).toContain(
+      "Part 1 is longer than 14 minutes; an Express Mock lasts 15 minutes at most, with its checking minute",
+    );
+  });
+
+  it("takes an Express file with four parts, one Express Mock each (decision 204)", () => {
+    const raw = changed(LISTENING_MODULE, at(["kind"], "express"));
+    const test = checked(raw);
+    const reasons = publishProblems(test, new Set());
+    expect(reasons.join(" | ")).not.toContain("Express");
+    expect(checkFolder({ "test.json": JSON.stringify(raw) }).result).not.toBe("REFUSED");
+  });
+
+  it("holds an Express file with more than four parts", () => {
+    const fifth = {
+      from: "28:15",
+      to: "30:00",
+      groups: [
+        {
+          type: "short_answer",
+          wordLimit: 1,
+          instruction: "Answer the question. Write ONE WORD ONLY.",
+          questions: [{ number: 10, prompt: "Which day?", answers: ["Monday"] }],
+        },
+      ],
+    };
+    const raw = changed(
+      LISTENING_MODULE,
+      at(["kind"], "express"),
+      at(["listening", "parts", 4], fifth),
+    );
+    expect(publishProblems(checked(raw), new Set()).join(" | ")).toContain(
+      "a Listening Express file has 1 to 4 parts (this has 5)",
+    );
+    expect(checkFolder({ "test.json": JSON.stringify(raw) }).output).toContain(
+      "a Listening Express file has 1 to 4 parts (this has 5)",
+    );
+  });
+});
+
+// Decision 204: an Express file of 1 to 4 parts makes one Express Mock for each part, named from
+// the file's one title, its questions numbered again from 1 (ticket 02).
+describe("an Express file split into one Express Mock for each part", () => {
+  function checkedFile(raw: Json) {
+    const check = checkTest(raw);
+    if (!check.ok) throw new Error(check.problems.join("; "));
+    return check.test;
+  }
+
+  const fourParts = () =>
+    checkedFile(
+      changed(TEMPLATE_LISTENING, at(["kind"], "express"), at(["title"], "Listening Express 1")),
+    );
+
+  /** The Express Mocks a file makes; a part that cannot stand alone fails the test. */
+  const split = (test: TestFile): readonly TestFile[] => {
+    const made = expressTests(test);
+    if (!made.ok) throw new Error(made.problems.join("; "));
+    return made.tests;
+  };
+
+  it("names them from the one title, ABC #1 to ABC #4", () => {
+    expect(split(fourParts()).map((test) => test.title)).toEqual([
+      "Listening Express 1 #1",
+      "Listening Express 1 #2",
+      "Listening Express 1 #3",
+      "Listening Express 1 #4",
+    ]);
+  });
+
+  it("gives each one only its part, with the part's times, and the one recording", () => {
+    const tests = split(fourParts());
+    const second = tests[1];
+    if (second?.module !== "listening") throw new Error("not Listening");
+    expect(second.kind).toBe("express");
+    expect(second.listening.recording).toEqual({ youtube: "REPLACE_WITH_VIDEO_ID" });
+    expect(second.listening.parts).toHaveLength(1);
+    expect(second.listening.parts[0]).toMatchObject({ from: "6:30", to: "13:00" });
+  });
+
+  it("numbers each one's questions from 1, gaps in notes, tables and flow charts too", () => {
+    for (const test of split(fourParts())) {
+      const numbers = groupsOf(test).flatMap((group) =>
+        group.questions.map((question) => question.number),
+      );
+      expect(numbers[0]).toBe(1);
+      expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+      const gaps = JSON.stringify(test).match(/\{\d+\}/g) ?? [];
+      gaps.forEach((gap) => {
+        expect(numbers).toContain(Number(gap.slice(1, -1)));
+      });
+    }
+  });
+
+  it("leaves a {9} written in a prompt as it is: only question numbers and gaps move", () => {
+    const prompt = "Room {9} is on the left. Which room is open?";
+    const file = checkedFile(
+      changed(
+        TEMPLATE_LISTENING,
+        at(["kind"], "express"),
+        at(["title"], "Listening Express 1"),
+        at(["listening", "parts", 1, "groups", 0, "questions", 0, "prompt"], prompt),
+      ),
+    );
+    const second = split(file)[1];
+    expect(groupsOf(second ?? file)[0]?.questions[0]).toMatchObject({ number: 1, prompt });
+  });
+
+  it("keeps a Module file, and an Express file of one part, as it is", () => {
+    const whole = checkedFile(changed(TEMPLATE_LISTENING));
+    expect(split(whole)).toEqual([whole]);
+    const one = checkedFile(changed(LISTENING));
+    expect(split(one)).toEqual([one]);
+  });
+
+  it("keeps the title within its 120 characters with the number added", () => {
+    const long = checkedFile(
+      changed(TEMPLATE_LISTENING, at(["kind"], "express"), at(["title"], "A".repeat(120))),
+    );
+    split(long).forEach((test) => {
+      expect(test.title.length).toBeLessThanOrEqual(120);
+      expect(test.title).toMatch(/ #\d$/);
+    });
   });
 });

@@ -119,7 +119,9 @@ describe("POST /api/admin/uploads/tests (stories 211 to 214)", () => {
     expect(youtube.asked).toEqual(["abcdefghijk"]);
     expect(body).toMatchObject({
       report: {
-        tests: [{ outcome: "draft", reasons: ["Part 1: the YouTube video is private or removed"] }],
+        tests: [
+          { outcome: "draft", reasons: ["The recording: the YouTube video is private or removed"] },
+        ],
       },
     });
   });

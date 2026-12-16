@@ -44,3 +44,10 @@
   border-color: var(--brand-edge);
   box-shadow: 0 0 0 var(--border-thick) color-mix(in srgb, var(--brand) 35%, transparent);
 }
+
+/* A gap chosen from a word list (ticket 06): a menu as wide as its words need. */
+.gap[data-word] {
+  width: auto;
+  min-width: var(--gap-w);
+  cursor: pointer;
+}

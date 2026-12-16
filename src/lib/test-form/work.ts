@@ -10,7 +10,10 @@ import { z } from "zod";
  * Test's numbers. Safe in the browser; the server checks every save with `workSchema`.
  */
 
-/** The Release 1 Question Types the form adds (README section 12); the rest come in Release 3. */
+/**
+ * The Question Types the form adds (README section 12): every Reading and Listening type, since
+ * the table, the flow chart and the map were brought forward (decision 204).
+ */
 export const FORM_TYPES = [
   "multiple_choice",
   "true_false_not_given",
@@ -22,6 +25,9 @@ export const FORM_TYPES = [
   "matching_features",
   "short_answer",
   "diagram_label_completion",
+  "table_completion",
+  "flow_chart_completion",
+  "map_labelling",
 ] as const;
 export type FormType = (typeof FORM_TYPES)[number];
 
@@ -40,6 +46,10 @@ export const WORK_LIMITS = {
   list: 16,
   answers: 12,
   name: 100,
+  /** A table's columns and rows, and a flow chart's steps (ticket 07). */
+  columns: 6,
+  rows: 20,
+  steps: 16,
 } as const;
 
 /**
@@ -74,8 +84,21 @@ const groupSchema = z.strictObject({
   options: z.array(shortText).max(WORK_LIMITS.list).default([]),
   /** Matching Information and Matching Features: whether a letter may be used more than once. */
   optionsReusable: z.boolean().nullable().default(null),
-  /** Diagram Label Completion: the diagram's file name in the Test. */
+  /** Diagram Label Completion and Map Labelling: the picture's file name in the Test. */
   image: z.string().max(WORK_LIMITS.name).default(""),
+  /** Multiple Choice: how many options each question picks, 1, 2 or 3 (ticket 05). */
+  choose: z.number().int().min(1).max(3).default(1),
+  /** A gap group's word list, lettered A, B, C by its order; empty for none (ticket 06). */
+  wordList: z.array(shortText).max(WORK_LIMITS.list).default([]),
+  /** Table Completion: column titles and rows of cells, gaps written {#k} (ticket 07). */
+  table: z
+    .strictObject({
+      head: z.array(shortText).max(WORK_LIMITS.columns),
+      rows: z.array(z.array(shortText).max(WORK_LIMITS.columns)).max(WORK_LIMITS.rows),
+    })
+    .default({ head: [], rows: [] }),
+  /** Flow Chart Completion: the steps in order, gaps written {#k} (ticket 07). */
+  steps: z.array(shortText).max(WORK_LIMITS.steps).default([]),
   questions: z.array(questionSchema).max(WORK_LIMITS.questions),
 });
 
@@ -93,7 +116,10 @@ const recordingSchema = z.strictObject({
   youtube: z.string().max(WORK_LIMITS.name),
 });
 
-const partSchema = z.strictObject({ recording: recordingSchema, groups });
+/** A part's times in the Test's one recording, as typed ("6:30"; "" when not given yet). */
+const time = z.string().max(WORK_LIMITS.name);
+
+const partSchema = z.strictObject({ from: time, to: time, groups });
 
 const taskSchema = z.strictObject({
   task: z.union([z.literal(1), z.literal(2)]),
@@ -116,7 +142,12 @@ export const workSchema = z.discriminatedUnion("module", [
   z.strictObject({
     ...top,
     module: z.literal("listening"),
-    checkMinutes: z.number().min(0).max(99).nullable(),
+    /**
+     * A Listening Test made in the form has its Test Kind open until the Admin chooses: one
+     * Module Mock, or Express Mocks, one for each part (decision 204). Kept as an Express file.
+     */
+    kindOpen: z.literal(true).optional(),
+    recording: recordingSchema,
     parts: z.array(partSchema).max(WORK_LIMITS.sections),
   }),
   z.strictObject({
@@ -135,6 +166,7 @@ export type WorkQuestion = z.infer<typeof questionSchema>;
 export type WorkChoice = z.infer<typeof choiceSchema>;
 export type WorkPassage = z.infer<typeof passageSchema>;
 export type WorkPart = z.infer<typeof partSchema>;
+export type WorkRecording = z.infer<typeof recordingSchema>;
 export type WorkTask = z.infer<typeof taskSchema>;
 export type FormModule = Work["module"];
 export type FormKind = Work["kind"];

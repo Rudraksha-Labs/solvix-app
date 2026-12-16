@@ -25,7 +25,10 @@ export const OPTION_LIST = "List of options";
 
 type GroupProps = { readonly group: SheetGroup } & Answering;
 
-/** "B. Dr Ito" or "Paragraph B", and "(used for Question 4)" when a single-use letter is taken. */
+/**
+ * "B. Dr Ito", "Paragraph B", or a map's plain "B" (ticket 08), and "(used for Question 4)" when
+ * a single-use letter is taken.
+ */
 export function letterWords(
   letter: SheetChoice,
   number: number,
@@ -33,7 +36,9 @@ export function letterWords(
   answers: Readonly<Record<number, string>>,
 ): string {
   const words =
-    group.type === "matching_information" ? letter.text : `${letter.id}. ${letter.text}`;
+    group.type === "matching_information" || letter.text === letter.id
+      ? letter.text
+      : `${letter.id}. ${letter.text}`;
   if (group.lettersReusable) return words;
   const taken = group.questions.find(
     (question) => question.number !== number && answers[question.number] === letter.id,

@@ -3,14 +3,14 @@
   "module": "listening",
   "kind": "module",
   "title": "Academic Listening 1",
-  "minutes": 40,
   "listening": {
-    "checkMinutes": 2,
+    "recording": {
+      "youtube": "REPLACE_WITH_VIDEO_ID"
+    },
     "parts": [
       {
-        "recording": {
-          "audio": "part-1.mp3"
-        },
+        "from": "0:00",
+        "to": "6:30",
         "groups": [
           {
             "type": "summary_completion",
@@ -48,9 +48,8 @@
         ]
       },
       {
-        "recording": {
-          "youtube": "REPLACE_WITH_VIDEO_ID"
-        },
+        "from": "6:30",
+        "to": "13:00",
         "groups": [
           {
             "type": "multiple_choice",
@@ -77,7 +76,7 @@
                   "C"
                 ],
                 "explanation": "The guide says the science gallery \"opened only last month\".",
-                "source": "0:40"
+                "source": "7:10"
               },
               {
                 "number": 5,
@@ -100,16 +99,15 @@
                   "A"
                 ],
                 "explanation": "\"Large bags can be left at the desk by the entrance.\"",
-                "source": "1:55"
+                "source": "8:25"
               }
             ]
           }
         ]
       },
       {
-        "recording": {
-          "audio": "part-3.mp3"
-        },
+        "from": "13:00",
+        "to": "20:30",
         "groups": [
           {
             "type": "sentence_completion",
@@ -123,7 +121,7 @@
                   "two weeks",
                   "fortnight"
                 ],
-                "source": "2:10",
+                "source": "15:10",
                 "explanation": "The tutor suggests sampling \"every two weeks\"."
               },
               {
@@ -132,7 +130,7 @@
                 "answers": [
                   "poster"
                 ],
-                "source": "3:42",
+                "source": "16:42",
                 "explanation": "\"Let's present it as a poster rather than a talk.\""
               }
             ]
@@ -140,9 +138,8 @@
         ]
       },
       {
-        "recording": {
-          "audio": "part-4.mp3"
-        },
+        "from": "20:30",
+        "to": "28:15",
         "groups": [
           {
             "type": "summary_completion",
@@ -155,7 +152,7 @@
                 "answers": [
                   "merchants"
                 ],
-                "source": "1:05",
+                "source": "21:35",
                 "explanation": "\"Most were funded by the town's merchants.\""
               },
               {
@@ -163,7 +160,7 @@
                 "answers": [
                   "shifts"
                 ],
-                "source": "4:30",
+                "source": "25:00",
                 "explanation": "\"Owners used them to fix the length of shifts.\""
               }
             ]

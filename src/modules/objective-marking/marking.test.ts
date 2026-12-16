@@ -1,4 +1,4 @@
-import { testFileSchema, type TestFile } from "@/lib/test-format";
+import { answerNumbers, testFileSchema, type TestFile } from "@/lib/test-format";
 
 import { answerMatches, markAnswers } from "./index";
 
@@ -326,5 +326,62 @@ describe("marking Short Answer", () => {
     ["very smooth roads", false, { kind: "word_limit", limit: 2 }],
   ])("marks %j as right: %s", (answer, right, reason) => {
     expect(markAnswers(SHORT, { 1: answer })[0]).toMatchObject({ right, reason });
+  });
+});
+
+// Ticket 05 (decision 204; README 7.3): a "choose two" question uses two numbers; each is one
+// mark, right when its letter is a correct option not already picked, in any order.
+describe("a choose-two question", () => {
+  const options = ["A", "B", "C", "D", "E"].map((id) => ({ id, text: `Option ${id}` }));
+  const CHOOSE: TestFile = testFileSchema.parse({
+    format: 2,
+    module: "reading",
+    kind: "express",
+    title: "Choosing",
+    minutes: 5,
+    reading: {
+      passages: [
+        {
+          title: "Two things",
+          paragraphs: [{ text: "Two things are true." }],
+          groups: [
+            {
+              type: "multiple_choice",
+              choose: 2,
+              instruction: "Choose TWO letters, A to E.",
+              questions: [
+                { number: 1, prompt: "Which TWO are true?", options, answers: ["B", "D"] },
+              ],
+            },
+            {
+              type: "multiple_choice",
+              instruction: "Choose the correct letter.",
+              questions: [{ number: 3, prompt: "One more?", options, answers: ["A"] }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  const rights = (answers: Record<number, string>) =>
+    markAnswers(CHOOSE, answers).map((item) => [item.number, item.right]);
+
+  it.each([
+    [{ 1: "B", 2: "D" }, true, true],
+    [{ 1: "D", 2: "B" }, true, true],
+    [{ 1: "B", 2: "C" }, true, false],
+    [{ 1: "B", 2: "B" }, true, false],
+    [{ 2: "D" }, false, true],
+  ])("%j marks question 1 %s and question 2 %s", (answers, first, second) => {
+    expect(rights({ ...answers, 3: "A" })).toEqual([
+      [1, first],
+      [2, second],
+      [3, true],
+    ]);
+  });
+
+  it("is counted in the answer numbers, two for the question", () => {
+    expect(answerNumbers(CHOOSE)).toEqual([1, 2, 3]);
   });
 });

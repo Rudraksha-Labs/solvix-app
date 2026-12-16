@@ -1,6 +1,6 @@
 import { changeAt, copyAt, insertAt, moveAt, removeAt } from "./list";
 import { MODULE_RULES, newPart, newPassage, newTask } from "./shapes";
-import type { Work, WorkGroup, WorkPart, WorkPassage, WorkTask } from "./work";
+import type { Work, WorkGroup, WorkPart, WorkPassage, WorkRecording, WorkTask } from "./work";
 
 /**
  * Changing the Test's details and its passages, parts or tasks (stories 216, 217, 219, 221 and
@@ -11,18 +11,14 @@ import type { Work, WorkGroup, WorkPart, WorkPassage, WorkTask } from "./work";
 
 export type SectionMove = -1 | 1;
 
-/** The details every Test has: title, length, and for Listening the time to check answers. */
+/** The details every Test has: title and length (a Listening Test's comes from its times). */
 export type TopChange = {
   readonly title?: string;
   readonly minutes?: number | null;
-  readonly checkMinutes?: number | null;
 };
 
 export function changeTop(work: Work, change: TopChange): Work {
-  const { checkMinutes, ...rest } = change;
-  const changed = { ...work, ...rest };
-  if (changed.module !== "listening" || checkMinutes === undefined) return changed;
-  return { ...changed, checkMinutes };
+  return { ...work, ...change };
 }
 
 /** How many passages, parts or tasks the Test has. */
@@ -93,15 +89,19 @@ export function changeTask(work: Work, index: number, change: Partial<WorkTask>)
   return { ...work, tasks: changeAt(work.tasks, index, (task) => ({ ...task, ...change })) };
 }
 
-export function changeRecording(
+/** The Listening Test's one recording, changed (decision 204). */
+export function changeRecording(work: Work, change: Partial<WorkRecording>): Work {
+  if (work.module !== "listening") return work;
+  return { ...work, recording: { ...work.recording, ...change } };
+}
+
+/** A Listening part's times in the recording, changed. */
+export function changePartTimes(
   work: Work,
   index: number,
-  change: Partial<WorkPart["recording"]>,
+  change: Partial<Pick<WorkPart, "from" | "to">>,
 ): Work {
-  return changePart(work, index, (part) => ({
-    ...part,
-    recording: { ...part.recording, ...change },
-  }));
+  return changePart(work, index, (part) => ({ ...part, ...change }));
 }
 
 /** The groups of a passage or part, changed. */

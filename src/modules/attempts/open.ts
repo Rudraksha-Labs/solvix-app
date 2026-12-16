@@ -50,9 +50,7 @@ export type OpenInput = {
 function namedFiles(test: TakeableTest): readonly string[] {
   const diagrams = test.module === "writing" ? [] : groupsOf(test);
   const names = [
-    ...(test.module === "listening"
-      ? test.listening.parts.map((part) => part.recording.audio)
-      : []),
+    ...(test.module === "listening" ? [test.listening.recording.audio] : []),
     ...(test.module === "writing" ? test.writing.tasks.map((task) => task.image) : []),
     ...diagrams.map((group) => ("image" in group ? group.image : undefined)),
   ];

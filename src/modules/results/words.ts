@@ -1,4 +1,11 @@
-import { GAP, TRUE_FALSE, YES_NO, type Choice, type QuestionGroup } from "@/lib/test-format";
+import {
+  chooseOf,
+  GAP,
+  TRUE_FALSE,
+  YES_NO,
+  type Choice,
+  type QuestionGroup,
+} from "@/lib/test-format";
 import { normalisedAnswer } from "@/modules/objective-marking";
 
 /**
@@ -12,11 +19,17 @@ export type Question = QuestionGroup["questions"][number];
 
 const FIXED: readonly string[] = [...TRUE_FALSE, ...YES_NO];
 
+/** Where a gap with no prompt of its own is (ticket 07). */
+const GAP_PLACE: Partial<Record<QuestionGroup["type"], string>> = {
+  summary_completion: "summary",
+  table_completion: "table",
+  flow_chart_completion: "flow chart",
+};
+
 /** The prompt beside the answer; a gap in a sentence shown as "……". */
 export function promptWords(group: QuestionGroup, question: Question): string {
   if ("prompt" in question) return question.prompt.replace(GAP, "……");
-  const where = group.type === "summary_completion" ? "summary" : "notes";
-  return `Gap ${String(question.number)} in the ${where}`;
+  return `Gap ${String(question.number)} in the ${GAP_PLACE[group.type] ?? "notes"}`;
 }
 
 /** The list a question's answer is chosen from, where it has one. */
@@ -41,7 +54,8 @@ export function answerWords(group: QuestionGroup, question: Question, value: str
 }
 
 /**
- * The correct answer: each accepted answer, joined by "or". Answers that mark the same (only the
+ * The correct answer: each accepted answer, joined by "or" ("and" for a "choose two" question,
+ * whose answers are all correct together, ticket 05). Answers that mark the same (only the
  * apostrophe differs: "Broca's" and "Broca’s") are said once, as first written.
  */
 export function correctWords(group: QuestionGroup, question: Question): string {
@@ -52,7 +66,8 @@ export function correctWords(group: QuestionGroup, question: Question): string {
     seen.add(key);
     return true;
   });
-  return once.map((value) => answerWords(group, question, value)).join(" or ");
+  const join = chooseOf(group) > 1 ? " and " : " or ";
+  return once.map((value) => answerWords(group, question, value)).join(join);
 }
 
 /**

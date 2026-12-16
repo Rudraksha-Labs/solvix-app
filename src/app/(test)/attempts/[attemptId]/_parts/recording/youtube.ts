@@ -82,8 +82,16 @@ export const PLAYER_VARS = {
   playsinline: 1,
 } as const;
 
+/** YouTube's own start and end (whole seconds) for a part's stretch, so it stops there too. */
+function varsFor(stretch: { readonly from: number; readonly to: number } | undefined) {
+  return stretch === undefined
+    ? PLAYER_VARS
+    : { ...PLAYER_VARS, start: Math.floor(stretch.from), end: Math.ceil(stretch.to) };
+}
+
 type VideoState = {
   readonly videoId: string;
+  readonly playerVars: Readonly<Record<string, number>>;
   video: YouTubeVideo | null;
   started: boolean;
   volume: number;
@@ -106,7 +114,7 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
     host: YOUTUBE_HOST,
     width: "100%",
     height: "100%",
-    playerVars: PLAYER_VARS,
+    playerVars: state.playerVars,
     events: {
       onReady: () => {
         state.video?.getIframe().setAttribute("tabindex", "-1");
@@ -119,13 +127,15 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
   });
 }
 
-/** A YouTube video drawn into `mount`, played once from the place asked. */
+/** A YouTube video drawn into `mount`, played once from the place asked; a stretch if given. */
 export function youtubePlayer(
   videoId: string,
   mount: HTMLElement | null,
   events: PartEvents,
+  stretch?: { readonly from: number; readonly to: number },
 ): PartPlayer {
-  const state: VideoState = { videoId, video: null, started: false, volume: 100 };
+  const playerVars = varsFor(stretch);
+  const state: VideoState = { videoId, playerVars, video: null, started: false, volume: 100 };
   if (mount === null) queueMicrotask(events.onFailed);
   else
     youtubeApi().then((api) => {
