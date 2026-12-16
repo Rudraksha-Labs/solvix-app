@@ -192,14 +192,20 @@ export type CancelResult = { readonly ok: true } | Refusal<"not_found" | "closed
 /**
  * A recording that could not be played before it ever started (story 108): the Attempt is
  * removed with its answers, and the allowance and the Test's count are given back. Refused once
- * the recording has started.
+ * the recording has started, but for a lost connection (owner, 16 December 2026, decision 224):
+ * a recording held up for too long while it plays cancels the Attempt too, until its last part
+ * has ended.
  */
-export async function cancelAttempt(db: Database, input: Own): Promise<CancelResult> {
+export async function cancelAttempt(
+  db: Database,
+  input: Own & { readonly lost?: boolean | undefined },
+): Promise<CancelResult> {
   return db.transaction(async (tx): Promise<CancelResult> => {
     const found = await openListening(tx, input);
     if (!found.ok) return found;
     const { row } = found;
-    if (row.recordingStartedAt !== null) return { ok: false, reason: "started" };
+    const lost = input.lost === true && row.recordingEndedAt === null;
+    if (row.recordingStartedAt !== null && !lost) return { ok: false, reason: "started" };
     await tx.delete(attempts).where(eq(attempts.id, row.id));
     await returnAllowance(tx, row.id);
     await unstartVersion(tx, row.versionId);

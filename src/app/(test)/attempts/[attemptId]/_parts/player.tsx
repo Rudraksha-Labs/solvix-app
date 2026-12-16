@@ -99,6 +99,7 @@ function Playing({ view }: Readonly<{ view: RecordingView }>) {
         <Bars />
         {playingWords(flow.part, flow.parts)}
       </h2>
+      <span className={styles["time"]}>{placeWords(flow.seconds, flow.duration)}</span>
       <div
         className={styles["track"]}
         role="progressbar"
@@ -110,13 +111,6 @@ function Playing({ view }: Readonly<{ view: RecordingView }>) {
       >
         <Fill share={share} />
       </div>
-      <span className={styles["time"]}>{placeWords(flow.seconds, flow.duration)}</span>
-      {flow.waiting ? (
-        <p className={styles["waiting"]} role="status">
-          <TriangleAlert aria-hidden="true" strokeWidth={2.4} />
-          {LISTENING.waiting}
-        </p>
-      ) : null}
       {flow.part > 0 ? (
         <p className="sr-only" role="status">
           {partStartedWords(flow.part)}
@@ -136,9 +130,12 @@ function Broken({
     <div className={styles["broken"]} role="alert">
       <h2>
         <TriangleAlert aria-hidden="true" strokeWidth={2.4} />
-        {LISTENING.brokenTitle}
+        {view.flow.lost ? LISTENING.lostTitle : LISTENING.brokenTitle}
       </h2>
-      {view.cancel === "done" ? <p>{LISTENING.brokenText}</p> : null}
+      {view.flow.lost ? <p>{LISTENING.lostWhy}</p> : null}
+      {view.cancel === "done" ? (
+        <p>{view.flow.lost ? LISTENING.lostText : LISTENING.brokenText}</p>
+      ) : null}
       {view.cancel === "cancelling" ? <p>{LISTENING.cancelling}</p> : null}
       {failed ? <p>{LISTENING.cancelFailed}</p> : null}
       <div className={styles["acts"]}>

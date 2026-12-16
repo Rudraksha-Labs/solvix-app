@@ -137,13 +137,16 @@ export const LISTENING = {
   carryOn: "Carry on with the recording",
   playing: "The recording is playing",
   progress: "How far through the recording",
-  waiting: "Waiting for the connection. The recording carries on from here when it is back.",
   endedTitle: "The recording has finished",
   checkNow: "You have 30 seconds to check your answers.",
   lastCheck: "Half a minute is left to check your answers.",
   brokenTitle: "This recording cannot be played",
   brokenText:
     "Your test was stopped before it began, so it was not counted: your Monthly Allowance is as it was.",
+  lostTitle: "Connection error",
+  lostWhy: "The recording stopped for too long, so the test cannot go on.",
+  lostText:
+    "This test was not counted: your Monthly Allowance is as it was. Check your connection, then start the test again.",
   cancelling: "Stopping the test…",
   cancelFailed: "The test could not be stopped. Check your connection and try again.",
   tryAgain: "Try again",

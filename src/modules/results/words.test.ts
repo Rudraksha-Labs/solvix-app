@@ -197,7 +197,25 @@ describe("the Question Types brought forward", () => {
     };
     const [, second] = notes.questions;
     if (second === undefined) throw new Error("no question");
-    expect(promptWords(notes, second)).toBe("Bring a …… and a ……");
+    // Two gaps in one line: the question's own is "……", the other is its number.
+    expect(promptWords(notes, second)).toBe("Bring a …… and a (3)");
+  });
+
+  it("puts a heading above the gap's line before it, and the question above a lone gap", () => {
+    const form: QuestionGroup = {
+      type: "summary_completion",
+      instruction: "Complete the form.",
+      wordLimit: 2,
+      text: "Details of complaint:\n{5} missing\nshould be {6} but isn't",
+      questions: [
+        { number: 5, answers: ["memory card"] },
+        { number: 6, answers: ["waterproof"] },
+      ],
+    };
+    expect(form.questions.map((each) => promptWords(form, each))).toEqual([
+      "Details of complaint: …… missing",
+      "Details of complaint: should be …… but isn't",
+    ]);
     // A gap alone on its line: the question above it is shown, also for the second such gap.
     const alone: QuestionGroup = {
       type: "summary_completion",

@@ -474,4 +474,20 @@ describe("a recording that cannot be played (story 108)", () => {
     expect(await cancel(student)).toEqual({ ok: false, reason: "started" });
     expect(await expressLeft(student)).toBe(7);
   });
+
+  it("is cancelled for a lost connection while the recording plays, and the allowance comes back (decision 224)", async () => {
+    const testId = await library();
+    const attemptId = await started(student, testId);
+    await startRecording(database().db, { studentId: student, attemptId, at: at(1) });
+    expect(await expressLeft(student)).toBe(7);
+    const result = await cancelAttempt(database().db, {
+      studentId: student,
+      attemptId,
+      lost: true,
+      at: at(2),
+    });
+    expect(result).toEqual({ ok: true });
+    expect(await expressLeft(student)).toBe(8);
+    expect(await finishedAttempts(database().db, student)).toEqual([]);
+  });
 });

@@ -31,7 +31,14 @@ export type Flow = {
   readonly loaded: readonly boolean[];
   /** The sound is held up by the connection. */
   readonly waiting: boolean;
+  /** Seconds in a row it has been held up. */
+  readonly waited: number;
+  /** It was held up for too long: the test stopped and is not counted (decision 224). */
+  readonly lost: boolean;
 };
+
+/** How many seconds in a row the recording may be held up before the test is stopped. */
+export const LOST_SECONDS = 8;
 
 export type FlowEvent =
   | { readonly type: "heard" }
@@ -65,6 +72,8 @@ export function initialFlow(lengths: readonly number[], state: RecordingState): 
     duration: null,
     loaded: Array.from({ length: parts }, () => false),
     waiting: false,
+    waited: 0,
+    lost: false,
   };
 }
 
@@ -146,9 +155,12 @@ function waited(flow: Flow, waiting: boolean): Flow {
   return { ...flow, waiting: playing(flow) ? waiting : false };
 }
 
+/** A second of playing: the place moves on; held up for too long, the test stops (decision 224). */
 function progressed(flow: Flow, seconds: number, duration: number | null): Flow {
   if (!playing(flow)) return flow;
-  return { ...flow, duration, seconds: Math.max(flow.seconds, seconds) };
+  const waited = flow.waiting ? flow.waited + 1 : 0;
+  if (waited >= LOST_SECONDS) return { ...flow, phase: "broken", waiting: false, lost: true };
+  return { ...flow, duration, waited, seconds: Math.max(flow.seconds, seconds) };
 }
 
 /** The next step after something happened. */

@@ -6,7 +6,7 @@ import type { ClockShown, PlaceShown } from "../../actions";
 import { anchored, catchUp, lockMediaKeys, placeNow, type Anchor } from "./clock";
 import {
   REPORT_EVERY_TICKS,
-  START_VOLUME,
+  firstView,
   TICK_MS,
   type Deck,
   type Ports,
@@ -16,12 +16,10 @@ import { allLoaded, flowStep, initialFlow, type Flow, type FlowEvent } from "./f
 import type { PartEvents, PartPlayer } from "./players";
 
 /**
- * The recording of a running Listening test (ticket 25; stories 97 to 104 and 108): it follows
- * the steps in `flow.ts`, drives each part's player, tells the server when the recording starts,
- * where it is every few seconds and when each part ends, counts each part's checking time and
- * starts the next part by itself (decision 215), and takes back the clock the server answers. A
- * recording that could not be played before it ever started cancels the Attempt. Plain
- * TypeScript with a subscribe and a snapshot, so React reads it and tests drive it directly.
+ * The recording of a running Listening test (ticket 25): it follows the steps in `flow.ts`,
+ * drives each part's player, tells the server the start, the place and each part's end, counts
+ * the checking times (decision 215) and cancels an Attempt whose recording cannot be played or
+ * is held up for too long (decision 224). Plain TypeScript with a subscribe and a snapshot.
  */
 
 const RETRY_MS = 3000;
@@ -92,7 +90,10 @@ function startOnServer(e: Engine): void {
 function cancelAttempt(e: Engine): void {
   if (e.view.cancel === "cancelling" || e.view.cancel === "done") return;
   publish(e, { cancel: "cancelling" });
-  e.ports.actions.cancel({ attemptId: e.attemptId }).then(
+  e.players.forEach((player) => {
+    player.destroy();
+  });
+  e.ports.actions.cancel({ attemptId: e.attemptId, lost: e.view.flow.lost }).then(
     (result) => {
       const gone = result.ok && (result.data.ok || result.data.reason === "not_found");
       publish(e, { cancel: gone ? "done" : "failed" });
@@ -228,6 +229,7 @@ async function start(e: Engine): Promise<void> {
   const sound = e.players[0]?.play(0) ?? Promise.resolve(false);
   send(e, { type: "started" });
   const played = await sound;
+  if (e.view.flow.phase === "broken") return;
   e.anchor = anchored({ part: 0, seconds: 0 });
   startOnServer(e);
   publish(e, { timed: true });
@@ -257,13 +259,7 @@ function engineOf(setup: Setup): Engine {
   const flow = initialFlow(lengthsOf(setup), setup.initial);
   return {
     ...setup,
-    view: {
-      flow,
-      volume: START_VOLUME,
-      cancel: "no",
-      sampled: false,
-      timed: setup.initial.started,
-    },
+    view: firstView(flow, setup.initial.started),
     players: [],
     listeners: new Set(),
     timer: undefined,

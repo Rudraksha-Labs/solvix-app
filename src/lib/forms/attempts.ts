@@ -101,3 +101,7 @@ export const attemptPageParams = z.strictObject({ attemptId: z.uuid() });
  * Attempt (an Admin's preview of a Test, ticket 29): a question's answer, or a Writing task's text.
  */
 export const ANSWER_SHAPES = { objective: answer, writing: writtenTask } as const;
+
+/** Cancelling a Listening Attempt; `lost` says the connection held the recording up (decision 224). */
+export const cancelInput = attemptInput.extend({ lost: z.boolean().optional() });
+export type CancelInput = z.infer<typeof cancelInput>;

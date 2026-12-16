@@ -234,12 +234,20 @@ describe("while it plays (stories 99 to 103)", () => {
     expect(within(questions).getAllByRole("radio").length).toBeGreaterThan(3);
   });
 
-  it("says when the connection holds the sound up", async () => {
-    const { deck } = await startPlaying();
+  it("stops with a connection error when the sound is held up for too long, uncounted (decision 224)", async () => {
+    holdTheClock();
+    const { deck, server } = await startPlaying();
     act(() => {
       deck.parts[0]?.events.onWaiting(true);
     });
-    expect(within(player()).getByRole("status")).toHaveTextContent("Waiting for the connection.");
+    // No badge while it waits; after 8 seconds the test stops.
+    expect(within(player()).queryByRole("status")).not.toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8000);
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Connection error");
+    expect(screen.getByRole("alert")).toHaveTextContent("This test was not counted");
+    expect(server.calls.cancel).toMatchObject([{ lost: true }]);
   });
 
   it("shows a playing video part with no button to hide it (decision 221)", async () => {

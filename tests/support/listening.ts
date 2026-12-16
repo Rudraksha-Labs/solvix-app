@@ -84,7 +84,7 @@ const UNREACHED = {
 type Calls = {
   readonly start: { attemptId: string }[];
   readonly report: RecordingInput[];
-  readonly cancel: { attemptId: string }[];
+  readonly cancel: { attemptId: string; lost?: boolean | undefined }[];
 };
 
 type Answering = { readonly failing: Set<Kind>; closing: boolean };

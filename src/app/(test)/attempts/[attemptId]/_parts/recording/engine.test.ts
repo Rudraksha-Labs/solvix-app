@@ -235,7 +235,7 @@ describe("a recording that cannot be played (story 108)", () => {
     expect(engine.view().flow.phase).toBe("broken");
     expect(engine.view().cancel).toBe("cancelling");
     await settle();
-    expect(actions.calls.cancel).toEqual([{ attemptId: "a-1" }]);
+    expect(actions.calls.cancel).toEqual([{ attemptId: "a-1", lost: false }]);
     expect(engine.view().cancel).toBe("done");
   });
 
