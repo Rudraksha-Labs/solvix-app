@@ -321,6 +321,9 @@
 }
 
 .note {
+  /* The link in a note keeps its full tap height, which makes its line taller than the text:
+     the icon is centred on it, not left at the top. */
+  align-items: center;
   border-color: var(--line);
   background: var(--sunk);
 }

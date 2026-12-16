@@ -57,8 +57,8 @@ LETTER_REASONS = ("matching_information", "matching_features")
 GAP = "____"
 # What an upload accepts: extension -> (kind, size limit in bytes)
 ALLOWED = {".json": ("json", 2_000_000), ".png": ("image", 2_000_000), ".jpg": ("image", 2_000_000), ".jpeg": ("image", 2_000_000),
-           ".webp": ("image", 2_000_000), ".mp3": ("audio", 50_000_000), ".m4a": ("audio", 50_000_000)}
-ZIP_MAX, ZIP_FILES_MAX, ZIP_UNPACKED_MAX = 200_000_000, 300, 500_000_000
+           ".webp": ("image", 2_000_000), ".mp3": ("audio", 10_000_000), ".m4a": ("audio", 10_000_000)}
+ZIP_MAX, ZIP_FILES_MAX, ZIP_UNPACKED_MAX = 10_000_000, 300, 10_000_000
 SAFE_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}")
 
 
@@ -88,12 +88,25 @@ def longest_form(answer):
     return re.sub(r"[()]", "", answer)
 
 
+def number_runs(numbers):
+    """Numbers as runs: [1, 2, 3, 5, 7, 8] reads "1–3, 5 and 7–8"."""
+    runs = []
+    for n in sorted(numbers):
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    said = [str(a) if a == b else f"{a}–{b}" for a, b in runs]
+    return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
+
+
 class Test:
     """One Test: its test.json and the files beside it (name -> bytes)."""
 
     def __init__(self, raw, files):
         self.raw, self.files = raw, files
         self.errors, self.warnings, self.numbers = [], [], []
+        self.no_explanation = []   # numbers of the questions without an explanation, said in one line
         self.later, self.media_named, self.speaking_parts = set(), set(), []
 
     def err(self, where, msg):
@@ -306,8 +319,8 @@ class Test:
                         self.err(qw, '"source" must be a time in the recording, written like 0:42 or 12:05')
                 if "explanation" in q:
                     self.text(q, "explanation", qw)
-                else:
-                    self.warn(qw, 'no "explanation", so Max Students will see only the correct answer')
+                elif isinstance(n, int) and not isinstance(n, bool):
+                    self.no_explanation.extend(range(n, n + (choose if t == "multiple_choice" else 1)))
             if t in GAPS_IN_BODY:
                 body = ""
                 if t == "summary_completion":
@@ -566,6 +579,9 @@ class Test:
             self.err("", 'a Speaking Test needs "format": 2')
         count = {"reading": lambda: self.reading(data["reading"]), "listening": lambda: self.listening(data["listening"]),
                  "writing": lambda: self.writing(data["writing"], kind), "speaking": lambda: self.speaking(data["speaking"])}[module]()
+        if self.no_explanation:
+            which = "Question" if len(self.no_explanation) == 1 else "Questions"
+            self.warn("", f'{which} {number_runs(self.no_explanation)}: no "explanation", so Max Students will see only the correct answer')
         nums = self.numbers
         if nums and sorted(nums) != list(range(1, len(nums) + 1)):
             dup = sorted({n for n in nums if nums.count(n) > 1})

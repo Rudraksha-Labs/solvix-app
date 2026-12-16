@@ -2,12 +2,11 @@ import { z } from "zod";
 
 import { IMPORT_LIMITS } from "@/lib/forms/test-import";
 import { MODULES, TEST_KINDS } from "@/lib/test-format";
-import { zipFiles } from "@/lib/zip";
 
 /**
- * Sending an import from the browser (story 211): one `.zip` is sent as it is; the files of one
- * Test folder chosen together are zipped here first. The server checks everything again; what
- * it answers is checked too before it is shown.
+ * Sending an import from the browser (story 211): one `.zip`, of one Test folder or many, sent
+ * as it is; anything else is refused here (decision 207). The server checks everything again;
+ * what it answers is checked too before it is shown.
  */
 
 const testSchema = z.strictObject({
@@ -37,21 +36,16 @@ export type Sent =
 const MB = 1_000_000;
 const TOO_LARGE = `The upload is larger than ${String(IMPORT_LIMITS.zipBytes / MB)} MB. Split it into smaller zips.`;
 const FAILED = "The import did not go through. Check the connection and try again.";
+export const ZIP_ONLY =
+  "Choose one .zip file. Zip the Test folder, or a folder of Test folders, then choose the zip.";
 
-/** What is sent: a chosen `.zip` as it is, or the chosen files zipped as one folder. */
+/** What is sent: the one chosen `.zip`, as it is; null for anything else. */
 export async function uploadOf(
   files: readonly File[],
-): Promise<{ name: string; bytes: Uint8Array }> {
+): Promise<{ name: string; bytes: Uint8Array } | null> {
   const [first] = files;
-  if (files.length === 1 && first?.name.toLowerCase().endsWith(".zip") === true)
-    return { name: first.name, bytes: new Uint8Array(await first.arrayBuffer()) };
-  const pieces = await Promise.all(
-    files.map(async (file) => ({
-      name: file.name,
-      bytes: new Uint8Array(await file.arrayBuffer()),
-    })),
-  );
-  return { name: first?.name ?? "upload", bytes: zipFiles(pieces) };
+  if (files.length !== 1 || first?.name.toLowerCase().endsWith(".zip") !== true) return null;
+  return { name: first.name, bytes: new Uint8Array(await first.arrayBuffer()) };
 }
 
 function problemOf(status: number): string {
@@ -60,6 +54,7 @@ function problemOf(status: number): string {
 
 export async function sendImport(files: readonly File[]): Promise<Sent> {
   const upload = await uploadOf(files);
+  if (upload === null) return { ok: false, problem: ZIP_ONLY };
   if (upload.bytes.byteLength > IMPORT_LIMITS.zipBytes) return { ok: false, problem: TOO_LARGE };
   try {
     const response = await fetch(

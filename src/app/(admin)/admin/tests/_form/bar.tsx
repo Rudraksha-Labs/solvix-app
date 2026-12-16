@@ -121,7 +121,7 @@ export function Bar(
 ): ReactNode {
   const { work } = useForm();
   return (
-    <div className={styles["bar"]}>
+    <div className={styles["bar"]} data-form-bar="">
       <Link href="/admin/tests" className={styles["back"]} onClick={props.onBack}>
         <ArrowLeft aria-hidden="true" width={16} height={16} /> Question Bank
       </Link>

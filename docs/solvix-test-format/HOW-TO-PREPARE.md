@@ -51,7 +51,7 @@ Reading and Listening are marked by the computer comparing the Student's answer 
 ## Pictures and recordings
 
 - **Never paste a picture or recording into the JSON, and never use a web link.** Put the file in the Test's folder and write its name in the JSON.
-- **Recordings:** MP3 or M4A, at most 50 MB each. Speaking: one file per examiner question, named simply: `part-1-question-1.mp3`.
+- **Recordings:** MP3 or M4A, at most 10 MB each (a 30-minute recording fits only at about 40 kbps mono; otherwise use YouTube). Speaking: one file per examiner question, named simply: `part-1-question-1.mp3`.
 - **Listening: one recording for the whole Test. Never cut it.**
   - Upload the whole video to the Solvix YouTube channel once, unlisted, adverts off. (Or put one MP3 in the folder.)
   - In `test.json`, give it once: `"recording": { "youtube": "the video id" }`.

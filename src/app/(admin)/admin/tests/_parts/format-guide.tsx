@@ -28,8 +28,8 @@ const SAFETY = [
   ["Real file type", "Each file is checked by its contents, not its name"],
   ["test.json", "2 MB at most, saved as UTF-8 text"],
   ["A picture", "2 MB at most; Solvix saves its own copy"],
-  ["A recording", "50 MB at most, and it must play as audio"],
-  ["The zip", "200 MB, 300 files and 500 MB unpacked at most"],
+  ["A recording", "10 MB at most, and it must play as audio"],
+  ["The zip", "10 MB, 300 files and 10 MB unpacked at most"],
   [
     "Paths in a zip",
     "Plain folders and names only; ../, a path from the root or a link refuses the whole zip",

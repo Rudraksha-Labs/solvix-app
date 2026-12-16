@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { Button } from "@/components/form/button";
 import {
@@ -44,11 +44,49 @@ function tabLine(work: Work, index: number, ranges: readonly (readonly GroupRang
   );
 }
 
+/**
+ * The tabs stay at the top while a part scrolls under them, just below the form's own bar when
+ * that bar stays at the top too (from 1100 px). The bar's height changes with the title, so it is
+ * measured and kept in `--form-bar-h` (set through the CSSOM, which the CSP allows).
+ */
+function useFormBarHeight(): void {
+  useEffect(() => {
+    const bar = document.querySelector("[data-form-bar]");
+    const root = document.documentElement;
+    const place = (): void => {
+      const stuck = bar instanceof HTMLElement && getComputedStyle(bar).position === "sticky";
+      const height = stuck ? bar.getBoundingClientRect().height : 0;
+      root.style.setProperty("--form-bar-h", `${String(Math.round(height))}px`);
+    };
+    place();
+    // Without ResizeObserver (older browsers, tests), a new window size still measures again.
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    if (bar !== null) watch?.observe(bar);
+    window.addEventListener("resize", place);
+    return () => {
+      watch?.disconnect();
+      window.removeEventListener("resize", place);
+      root.style.removeProperty("--form-bar-h");
+    };
+  }, []);
+}
+
+/** After a tab is chosen, brings the tabs back to the top if the page had scrolled past them. */
+function showTabsAtTop(): void {
+  window.requestAnimationFrame(() => {
+    const top = document.getElementById("section-top");
+    if (top === null) return;
+    const under = Number.parseFloat(getComputedStyle(top).scrollMarginTop) || 0;
+    if (top.getBoundingClientRect().top < under) top.scrollIntoView({ block: "start" });
+  });
+}
+
 function Tabs({
   tab,
   setTab,
 }: Readonly<{ tab: number; setTab: (tab: number) => void }>): ReactNode {
   const { work } = useForm();
+  useFormBarHeight();
   const count = sectionCount(work);
   const ranges = groupRanges(work);
   if (count < 2) return null;
@@ -64,6 +102,7 @@ function Tabs({
           aria-controls="section-panel"
           onClick={() => {
             setTab(index);
+            showTabsAtTop();
           }}
         >
           <b>{sectionName(work, index)}</b>
@@ -167,6 +206,7 @@ export function Sections({
   const many = sectionCount(work) > 1;
   return (
     <>
+      <span id="section-top" className={styles["sectionTop"]} aria-hidden="true" />
       <Tabs tab={tab} setTab={setTab} />
       <div
         id="section-panel"

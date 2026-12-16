@@ -8,14 +8,14 @@ const MB = 1_000_000;
 
 export const IMPORT_LIMITS = {
   /** The zip as uploaded. */
-  zipBytes: 200 * MB,
+  zipBytes: 10 * MB,
   /** Files inside the zip. */
   files: 300,
   /** Everything in the zip, unpacked. */
-  unpackedBytes: 500 * MB,
+  unpackedBytes: 10 * MB,
   json: 2 * MB,
   image: 2 * MB,
-  audio: 50 * MB,
+  audio: 10 * MB,
 } as const;
 
 export type ImportFileKind = "json" | "image" | "audio";
@@ -46,5 +46,5 @@ export function importLimitOf(kind: ImportFileKind): number {
   return IMPORT_LIMITS[kind];
 }
 
-/** What the file input accepts: a zip, or the files of one Test folder. */
-export const IMPORT_ACCEPT = [".zip", ".json", ...Object.keys(ENDINGS)].join(",");
+/** What the file input accepts: one zip, of one Test folder or many (decision 207). */
+export const IMPORT_ACCEPT = ".zip";

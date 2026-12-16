@@ -12,19 +12,18 @@ import { sendImport, type Sent } from "./send-import";
 
 type Shown = { readonly kind: "idle" | "sending" } | Sent;
 
-const NOTHING_CHOSEN = "Choose a .zip, or the files of one Test folder, first.";
+const NOTHING_CHOSEN = "Choose a .zip first.";
 
 function Picker({ onPick }: Readonly<{ onPick: (files: readonly File[]) => void }>): ReactNode {
   return (
     <>
       <label className={styles["label"]} htmlFor="im-file">
-        A .zip, or the files of one Test folder
+        A .zip of one Test folder or many
       </label>
       <input
         id="im-file"
         className={styles["file"]}
         type="file"
-        multiple
         accept={IMPORT_ACCEPT}
         aria-describedby="im-file-h"
         onChange={(event) => {
@@ -32,9 +31,8 @@ function Picker({ onPick }: Readonly<{ onPick: (files: readonly File[]) => void 
         }}
       />
       <p id="im-file-h" className={styles["hint"]}>
-        A .zip may hold one Test folder or many, at most 200 MB. Or choose a folder&apos;s test.json
-        with its pictures (PNG, JPG, WebP, 2 MB each) and recordings (MP3, M4A, 50 MB each)
-        together.
+        One .zip, at most 10 MB. Inside: one Test folder, or many, each with its test.json and its
+        pictures (PNG, JPG, WebP, 2 MB each) and recordings (MP3, M4A, 10 MB each).
       </p>
     </>
   );
@@ -86,7 +84,7 @@ function useImport(): Importing {
 
 /**
  * Choosing what to import (story 211; prototype: Import a Test): one `.zip` of one Test folder
- * or many, or the files of one Test folder chosen together. The report comes back on the page.
+ * or many, and nothing else (decision 207). The report comes back on the page.
  */
 export function ImportForm(): ReactNode {
   const { shown, pick, submit } = useImport();

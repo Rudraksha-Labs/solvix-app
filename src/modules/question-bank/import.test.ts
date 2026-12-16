@@ -275,7 +275,8 @@ describe("a Test naming a file not uploaded with it (story 213)", () => {
       at: NOW,
     });
     expect(result).toEqual(expect.objectContaining({ ok: false, reason: "refused" }));
-    expect(pieces).toBe(6);
+    // The recording limit is 10 MB: the second 10 MB piece passes it, and nothing more is read.
+    expect(pieces).toBe(2);
   });
 });
 
@@ -319,17 +320,17 @@ describe("import safety (story 214; README section 3)", () => {
     expect(checkZip(zip).output).toContain("more than 300; the whole zip is refused");
   });
 
-  it("refuses a zip that says it unpacks past 500 MB", async () => {
+  it("refuses a zip that says it unpacks past 10 MB", async () => {
     const zip = hostileZip([
       { name: "t/a.mp3", claimedSize: 300_000_000 },
       { name: "t/b.mp3", claimedSize: 300_000_000 },
     ]);
     expect((await importZip(zip)).refusedWhole).toBe(
-      "the zip would unpack to more than 500 MB; the whole zip is refused",
+      "the zip would unpack to more than 10 MB; the whole zip is refused",
     );
   });
 
-  it("stops a bomb that grows past 500 MB while unpacking, whatever it claims, keeping nothing", async () => {
+  it("stops a bomb that grows past 10 MB while unpacking, whatever it claims, keeping nothing", async () => {
     const zeros = new Uint8Array(46_000_000);
     const bomb = Array.from({ length: 11 }, (_, index) => ({
       name: `t/part-${String(index)}.mp3`,
@@ -343,15 +344,15 @@ describe("import safety (story 214; README section 3)", () => {
     ]);
     expect(zip.byteLength).toBeLessThan(1_000_000);
     expect((await importZip(zip)).refusedWhole).toBe(
-      "the zip would unpack to more than 500 MB; the whole zip is refused",
+      "the zip would unpack to more than 10 MB; the whole zip is refused",
     );
     await nothingKept();
-    // It really unpacks past 500 MB: a few seconds alone, far longer beside the whole suite.
+    // It really unpacks past 10 MB: a few seconds alone, far longer beside the whole suite.
   }, 60_000);
 
-  it("refuses a zip larger than 200 MB", async () => {
+  it("refuses a zip larger than 10 MB", async () => {
     const report = await importZip(new Uint8Array(200_000_001));
-    expect(report.refusedWhole).toBe("the zip is larger than 200 MB; the whole zip is refused");
+    expect(report.refusedWhole).toBe("the zip is larger than 10 MB; the whole zip is refused");
   });
 
   it("refuses what is not a zip", async () => {

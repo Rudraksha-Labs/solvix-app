@@ -91,8 +91,8 @@ A zip from anywhere is never trusted. Only a logged-in Admin can upload, and eve
 | Real file type | Each file is checked by its contents, not its name. A file called `.png` that is not really a PNG is refused |
 | `test.json` | 2 MB at most, saved as UTF-8 text |
 | A picture | 2 MB at most |
-| A recording | 50 MB at most |
-| The zip | 200 MB at most, 300 files at most, 500 MB at most when unpacked. Unpacking stops the moment a limit is passed |
+| A recording | 10 MB at most (a full Module as audio must be low quality, about 40 kbps mono, or on YouTube) |
+| The zip | 10 MB at most, 300 files at most, 10 MB at most when unpacked. Unpacking stops the moment a limit is passed |
 | Paths inside a zip | Plain folders and names only. A name that climbs out of its folder (`../`), starts at the root, or is a link refuses the whole zip |
 | Text | Shown to Students as plain text, exactly as typed. HTML or script in a question is never run; the checker warns if it sees any |
 | Pictures | Solvix saves its own copy of each picture, which removes anything hidden inside the file |

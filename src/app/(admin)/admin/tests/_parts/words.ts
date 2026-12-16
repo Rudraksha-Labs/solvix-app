@@ -95,7 +95,7 @@ const ADD_FAILED = "The file was not added. Check the connection and try again."
 /** Why a file was not added, from the server's answer; nothing when it was added. */
 export function addFileProblem(status: number, body: unknown): readonly string[] {
   if (status >= 200 && status < 300) return [];
-  if (status === 413) return ["The file is larger than 50 MB."];
+  if (status === 413) return ["The file is larger than 10 MB."];
   if (
     typeof body === "object" &&
     body !== null &&

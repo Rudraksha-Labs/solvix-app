@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-import { listZip } from "@/lib/zip/server";
 import type { BankRow } from "@/modules/question-bank";
 
 import { AddFile } from "./add-file";
@@ -192,18 +191,27 @@ describe("choosing what to import (story 211)", () => {
       arrayBuffer: () => Promise.resolve(new TextEncoder().encode(text).buffer),
     });
 
-  it("sends a chosen .zip as it is, and zips the files of one folder", async () => {
+  it("sends one chosen .zip as it is, and nothing else (decision 207)", async () => {
     const zip = file("tests.zip", "PK");
     expect(await uploadOf([zip])).toMatchObject({
       name: "tests.zip",
       bytes: new Uint8Array([80, 75]),
     });
-    const folder = await uploadOf([file("test.json", "{}"), file("a.png")]);
-    const listed = listZip(folder.bytes, { maxFiles: 10, maxUnpacked: 1000 });
-    expect(listed.ok ? listed.entries.map((entry) => entry.name) : []).toEqual([
-      "test.json",
-      "a.png",
-    ]);
+    expect(await uploadOf([file("test.json", "{}"), file("a.png")])).toBeNull();
+    expect(await uploadOf([file("test.json", "{}")])).toBeNull();
+    expect(await uploadOf([zip, file("more.zip", "PK")])).toBeNull();
+  });
+
+  it("refuses loose files and asks for a zip, sending nothing", async () => {
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    render(<ImportForm />);
+    fireEvent.change(screen.getByLabelText(/A \.zip of one Test folder/), {
+      target: { files: [file("test.json", "{}"), file("a.png")] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    await screen.findByText(/Choose one \.zip file/);
+    expect(fetched).not.toHaveBeenCalled();
   });
 
   it("asks for a file first, then shows the report", async () => {
@@ -212,7 +220,7 @@ describe("choosing what to import (story 211)", () => {
     render(<ImportForm />);
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
     expect(screen.getByText(/Choose a \.zip/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/A \.zip, or the files/), {
+    fireEvent.change(screen.getByLabelText(/A \.zip of one Test folder/), {
       target: { files: [file("tests.zip", "PK")] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
@@ -230,11 +238,11 @@ describe("choosing what to import (story 211)", () => {
       vi.fn(() => Promise.resolve(new Response("", { status: 413 }))),
     );
     render(<ImportForm />);
-    fireEvent.change(screen.getByLabelText(/A \.zip, or the files/), {
+    fireEvent.change(screen.getByLabelText(/A \.zip of one Test folder/), {
       target: { files: [file("t.zip")] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
-    await screen.findByText(/larger than 200 MB/);
+    await screen.findByText(/larger than 10 MB/);
   });
 });
 

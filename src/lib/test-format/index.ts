@@ -4,6 +4,7 @@
  * browser. A change to the format is made to the README first, as a new version, then here.
  */
 export { checkTest, checkTestJson, readTestJson } from "./check";
+export { notesOn } from "./notes";
 export { expressTests } from "./split";
 export type { ExpressSplit } from "./split";
 export type { TestCheck } from "./check";

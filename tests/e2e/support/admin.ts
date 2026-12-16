@@ -33,7 +33,7 @@ export async function importAndOpenTest(page: Page, name: string, buffer: Buffer
   await page.goto("/admin/tests/import");
   const open = page.getByRole("link", { name: "Open the Test" });
   await expect(async () => {
-    await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
+    await page.getByLabel("A .zip of one Test folder or many").setInputFiles({
       name,
       mimeType: "application/zip",
       buffer,
@@ -57,7 +57,7 @@ export async function importZip(
 ): Promise<void> {
   await page.goto("/admin/tests/import");
   await expect(async () => {
-    await page.getByLabel("A .zip, or the files of one Test folder").setInputFiles({
+    await page.getByLabel("A .zip of one Test folder or many").setInputFiles({
       ...file,
       mimeType: "application/zip",
     });

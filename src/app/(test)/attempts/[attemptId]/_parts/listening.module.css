@@ -193,9 +193,14 @@
   height: 100%;
 }
 
+/* The cover takes every click only while its video shows. A video drawn out of sight takes none:
+   its cover once lay over "Start the recording" and swallowed the click (16 December 2026). */
 .cover {
   position: absolute;
   inset: 0;
+}
+
+.video[data-on] .cover {
   pointer-events: auto;
 }
 

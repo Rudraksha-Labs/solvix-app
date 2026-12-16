@@ -1,6 +1,6 @@
 import type { Database } from "@/lib/db";
 import { IMPORT_LIMITS } from "@/lib/forms/test-import";
-import { expressTests, publishProblems, type TestFile } from "@/lib/test-format";
+import { expressTests, notesOn, publishProblems, type TestFile } from "@/lib/test-format";
 import { listZip } from "@/lib/zip/server";
 import type { FileStorage, Uploader } from "@/modules/files";
 
@@ -73,7 +73,10 @@ async function reasonsOf(
 
 type Kept = { readonly folder: string; readonly media: readonly KeptMedia[] };
 
-/** One Test of a folder saved as a Draft, with why it cannot be published yet. */
+/**
+ * One Test of a folder saved as a Draft, with why it cannot be published yet. Its notes are its
+ * own (an Express Mock split from a file notes only its own questions), then the folder's.
+ */
 async function savedTest(
   keeping: Keeping & { readonly checkVideo: VideoCheck },
   kept: Kept & { readonly notes: readonly string[] },
@@ -90,7 +93,7 @@ async function savedTest(
     kind: test.kind,
     problems: [],
     reasons,
-    notes: kept.notes,
+    notes: [...notesOn(test), ...kept.notes],
   };
 }
 
@@ -116,7 +119,7 @@ async function importFolder(
   if (!kept.ok) return [refusedTest(folder.name, checked.test.title, [kept.problem])];
   return savedTests(
     keeping,
-    { folder: folder.name, media: kept.media, notes: checked.notes },
+    { folder: folder.name, media: kept.media, notes: checked.fileNotes },
     made,
   );
 }

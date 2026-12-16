@@ -17,7 +17,7 @@ import { workFiles } from "./work-rows";
 /**
  * Pictures and recordings uploaded from the entry form (stories 219, 221 and 222; ticket 10): a
  * Writing task's or a diagram's picture (PNG, JPG or WebP, at most 2 MB) or a Listening part's
- * audio file (MP3 or M4A, at most 50 MB), checked by content exactly as an import checks them,
+ * audio file (MP3 or M4A, at most 10 MB), checked by content exactly as an import checks them,
  * kept privately under a random name and named as the form names it. A short-lived address lets the Admin see or play each.
  */
 
