@@ -13,6 +13,7 @@ import {
   sizeWords,
   testFileSchema,
   testMinutes,
+  testSeconds,
   type TestCheck,
   type TestFile,
 } from "./index";
@@ -527,7 +528,16 @@ describe("one recording for a whole Listening Test", () => {
     [
       "an Express title with its own number, on a file of several parts",
       changed(LISTENING_MODULE, at(["kind"], "express"), at(["title"], "Joining the library #1")),
-      '"title" is written once, without a number',
+      '"title" is written once, without a part',
+    ],
+    [
+      "an Express title with its own part, on a file of several parts",
+      changed(
+        LISTENING_MODULE,
+        at(["kind"], "express"),
+        at(["title"], "Joining the library (Part 1)"),
+      ),
+      '"title" is written once, without a part',
     ],
     [
       "minutes on a Listening Test",
@@ -570,19 +580,25 @@ describe("each part's stretch, and how long a Listening Test lasts (decision 204
     ]);
   });
 
-  it("lasts a Module Mock its parts plus 2 minutes", () => {
-    expect(testMinutes(checked(changed(LISTENING_MODULE)))).toBe(29 + 2);
+  it("lasts a Module Mock its parts plus 30 seconds for each part (decision 215)", () => {
+    const test = checked(changed(LISTENING_MODULE));
+    expect(testSeconds(test)).toBe(1695 + 4 * 30);
+    expect(testMinutes(test)).toBe(31);
   });
 
-  it("lasts an Express Mock its part plus 1 minute", () => {
-    expect(testMinutes(checked(changed(LISTENING)))).toBe(5 + 1);
+  it("lasts an Express Mock its part plus 30 seconds, in whole minutes rounded up", () => {
+    const test = checked(changed(LISTENING));
+    expect(testSeconds(test) % 30).toBe(0);
+    expect(testMinutes(test)).toBe(Math.ceil(testSeconds(test) / 60));
   });
 
-  it("holds an Express part longer than 14 minutes as a Draft", () => {
-    const test = checked(changed(LISTENING, at([...L, "to"], "20:00")));
-    expect(publishProblems(test, new Set())).toContain(
-      "Part 1 is longer than 14 minutes; an Express Mock lasts 15 minutes at most, with its checking minute",
-    );
+  it("holds an Express part longer than 14 minutes 30 seconds as a Draft", () => {
+    const words =
+      "Part 1 is longer than 14 minutes 30 seconds; an Express Mock lasts 15 minutes at most, with its 30 seconds of checking time";
+    const long = checked(changed(LISTENING, at([...L, "to"], "14:31")));
+    expect(publishProblems(long, new Set())).toContain(words);
+    const fits = checked(changed(LISTENING, at([...L, "to"], "14:30")));
+    expect(publishProblems(fits, new Set())).not.toContain(words);
   });
 
   it("takes an Express file with four parts, one Express Mock each (decision 204)", () => {
@@ -641,12 +657,12 @@ describe("an Express file split into one Express Mock for each part", () => {
     return made.tests;
   };
 
-  it("names them from the one title, ABC #1 to ABC #4", () => {
+  it("names them from the one title, ABC (Part 1) to ABC (Part 4)", () => {
     expect(split(fourParts()).map((test) => test.title)).toEqual([
-      "Listening Express 1 #1",
-      "Listening Express 1 #2",
-      "Listening Express 1 #3",
-      "Listening Express 1 #4",
+      "Listening Express 1 (Part 1)",
+      "Listening Express 1 (Part 2)",
+      "Listening Express 1 (Part 3)",
+      "Listening Express 1 (Part 4)",
     ]);
   });
 
@@ -660,21 +676,24 @@ describe("an Express file split into one Express Mock for each part", () => {
     expect(second.listening.parts[0]).toMatchObject({ from: "6:30", to: "13:00" });
   });
 
-  it("numbers each one's questions from 1, gaps in notes, tables and flow charts too", () => {
-    for (const test of split(fourParts())) {
+  it("keeps each one's question numbers as the file has them, gaps too (decision 210)", () => {
+    const whole = fourParts();
+    const firstOf = (test: TestFile): number => groupsOf(test)[0]?.questions[0]?.number ?? 0;
+    const firsts = split(whole).map(firstOf);
+    expect(firsts[0]).toBe(firstOf(whole));
+    expect(firsts).toEqual([...firsts].sort((a, b) => a - b));
+    expect(firsts[1]).toBeGreaterThan(1);
+    for (const test of split(whole)) {
       const numbers = groupsOf(test).flatMap((group) =>
         group.questions.map((question) => question.number),
       );
-      expect(numbers[0]).toBe(1);
-      expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
-      const gaps = JSON.stringify(test).match(/\{\d+\}/g) ?? [];
-      gaps.forEach((gap) => {
+      (JSON.stringify(test).match(/\{\d+\}/g) ?? []).forEach((gap) => {
         expect(numbers).toContain(Number(gap.slice(1, -1)));
       });
     }
   });
 
-  it("leaves a {9} written in a prompt as it is: only question numbers and gaps move", () => {
+  it("leaves a {9} written in a prompt as it is, and the question's number too", () => {
     const prompt = "Room {9} is on the left. Which room is open?";
     const file = checkedFile(
       changed(
@@ -685,7 +704,9 @@ describe("an Express file split into one Express Mock for each part", () => {
       ),
     );
     const second = split(file)[1];
-    expect(groupsOf(second ?? file)[0]?.questions[0]).toMatchObject({ number: 1, prompt });
+    const number =
+      file.module === "listening" ? file.listening.parts[1]?.groups[0]?.questions[0]?.number : 0;
+    expect(groupsOf(second ?? file)[0]?.questions[0]).toMatchObject({ number, prompt });
   });
 
   it("keeps a Module file, and an Express file of one part, as it is", () => {
@@ -695,13 +716,13 @@ describe("an Express file split into one Express Mock for each part", () => {
     expect(split(one)).toEqual([one]);
   });
 
-  it("keeps the title within its 120 characters with the number added", () => {
+  it("keeps the title within its 120 characters with the part added", () => {
     const long = checkedFile(
       changed(TEMPLATE_LISTENING, at(["kind"], "express"), at(["title"], "A".repeat(120))),
     );
     split(long).forEach((test) => {
       expect(test.title.length).toBeLessThanOrEqual(120);
-      expect(test.title).toMatch(/ #\d$/);
+      expect(test.title).toMatch(/ \(Part \d\)$/);
     });
   });
 });

@@ -28,7 +28,7 @@ import {
 /**
  * Ticket 04 (decision 204; spec stories 22 to 30): a Listening Test made in the form starts with
  * its Test Kind open. At the end the Admin chooses one Module Mock, or Express Mocks, one for each
- * part, named "Title #1"… as an import names them. Through the module's interface, against a
+ * part, named "Title (Part 1)"… as an import names them. Through the module's interface, against a
  * real PostgreSQL.
  */
 
@@ -111,23 +111,23 @@ describe("choosing at the end", () => {
     expect(opened?.problems).not.toContain(KIND_CHOICE_PROBLEM);
   });
 
-  it("Express Mocks makes one Draft for each part, Title #1 and #2, questions from 1", async () => {
+  it("Express Mocks makes one Draft for each part, Title (Part 1) and (Part 2), each keeping its numbers (decision 210)", async () => {
     const { testId } = await openTest();
     const chosen = await chooseListeningKind(db(), { adminId, testId, kind: "express", at: NOW });
     if (!chosen.ok) throw new Error(JSON.stringify(chosen));
     expect(chosen.testIds[0]).toBe(testId);
     const rows = await listTests(db(), { module: "listening" });
     expect(rows.map((row) => [row.title, row.kind, row.state]).sort()).toEqual([
-      ["Around town #1", "express", "draft"],
-      ["Around town #2", "express", "draft"],
+      ["Around town (Part 1)", "express", "draft"],
+      ["Around town (Part 2)", "express", "draft"],
     ]);
     const second = await testForAdmin(db(), chosen.testIds[1] ?? "");
     const parts = second?.content.module === "listening" ? second.content.listening.parts : [];
     expect(parts).toEqual([expect.objectContaining({ from: "6:30", to: "13:00" })]);
-    expect(parts[0]?.groups[0]?.questions[0]?.number).toBe(1);
+    expect(parts[0]?.groups[0]?.questions[0]?.number).toBeGreaterThan(1);
     expect((await testWorkFor(db(), chosen.testIds[1] ?? ""))?.work).toMatchObject({
       kind: "express",
-      title: "Around town #2",
+      title: "Around town (Part 2)",
     });
   });
 

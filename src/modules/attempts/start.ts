@@ -9,6 +9,7 @@ import {
   questionCount,
   sectionCount,
   testMinutes,
+  testSeconds,
   type QuestionType,
   type ReadingTest,
 } from "@/lib/test-format";
@@ -151,7 +152,7 @@ function firstDeadline(module: string, at: Date, seconds: number): Date {
 async function recordStart(tx: Transaction, started: NewAttempt): Promise<void> {
   const { test } = started.version;
   const bandTable = await bandTableFor(tx, started);
-  const seconds = testMinutes(test) * 60;
+  const seconds = testSeconds(test);
   await tx.insert(attempts).values({
     id: started.attemptId,
     studentId: started.studentId,

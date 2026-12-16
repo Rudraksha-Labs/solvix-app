@@ -23,6 +23,8 @@ export type YouTubeVideo = {
   setVolume: (volume: number) => void;
   getIframe: () => HTMLIFrameElement;
   destroy: () => void;
+  /** Takes one of the player's parts away; used for its captions. Not in every player. */
+  unloadModule?: (name: string) => void;
 };
 
 export type YouTubeOptions = {
@@ -72,9 +74,13 @@ export function youtubeApi(): Promise<YouTubeApi> {
   return loading;
 }
 
-/** No controls, no keyboard, no related videos, no full screen, no notes; inline on a phone. */
+/**
+ * No controls, no keyboard, no related videos, no full screen, no notes, captions not asked for;
+ * inline on a phone.
+ */
 export const PLAYER_VARS = {
   controls: 0,
+  cc_load_policy: 0,
   disablekb: 1,
   rel: 0,
   fs: 0,
@@ -97,8 +103,19 @@ type VideoState = {
   volume: number;
 };
 
+/**
+ * Captions off (16 December 2026): a Listening Test is heard, not read. YouTube has no setting
+ * that keeps them off, so its captions part is taken away, when the video is ready and again each
+ * time it starts to play (YouTube loads that part late). Both names it has gone by are tried.
+ */
+function captionsOff(video: YouTubeVideo | null): void {
+  video?.unloadModule?.("captions");
+  video?.unloadModule?.("cc");
+}
+
 function onState(state: VideoState, events: PartEvents): (event: { data: number }) => void {
   return ({ data }) => {
+    if (data === YT_STATE.playing) captionsOff(state.video);
     if (data === YT_STATE.ended) events.onEnded();
     else if (data === YT_STATE.buffering) events.onWaiting(true);
     else if (data === YT_STATE.playing) events.onWaiting(false);
@@ -119,6 +136,7 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
       onReady: () => {
         state.video?.getIframe().setAttribute("tabindex", "-1");
         state.video?.setVolume(state.volume);
+        captionsOff(state.video);
         events.onReady();
       },
       onError: events.onFailed,

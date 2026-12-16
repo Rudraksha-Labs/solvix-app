@@ -16,8 +16,8 @@ const KINDS = [
   ],
   [
     "Listening",
-    "One part of a recording, about 10 questions; checking time 1 minute",
-    "Four parts, 40 questions; checking time 2 minutes",
+    "One part of a recording, about 10 questions; 30 seconds to check after it",
+    "Four parts, 40 questions; 30 seconds to check after each part",
   ],
   ["Writing", "One short task, about 10 minutes", "Task 1 and Task 2, 60 minutes"],
   ["Speaking", "One part, a few questions", "Parts 1, 2 and 3"],
@@ -41,7 +41,7 @@ const SAFETY = [
 const LISTENING = [
   "One recording for the whole Test: a YouTube video id, or an MP3 or M4A file. The video is never cut: each part plays its own stretch of it.",
   "Each part has its own from and to, written m:ss or h:mm:ss. The Test's length comes from these times; a Listening file has no minutes.",
-  "Express and Module files have the same shape; kind decides. An Express file has 1 to 4 parts, and each part becomes its own Express Mock, “ABC #1” to “ABC #4”. Write the title once, with no number.",
+  "Express and Module files have the same shape; kind decides. An Express file has 1 to 4 parts, and each part becomes its own Express Mock, “ABC (Part 1)” to “ABC (Part 4)”. Write the title once, with no part.",
   "One video is used by Express Mocks or by Module Mocks, never both, and two Express Mocks never share a stretch of it. Name the video and its playlist so this is clear.",
   "A file in the old form, with a recording for each part or with minutes, is refused: give one recording and each part's from and to instead.",
 ] as const;

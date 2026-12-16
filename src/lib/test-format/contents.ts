@@ -1,4 +1,4 @@
-import { listeningMinutes, recordingSource } from "./listening";
+import { listeningMinutes, listeningSeconds, recordingSource } from "./listening";
 import type { QuestionGroup } from "./groups";
 import type { Recording } from "./media";
 import type { TestFile } from "./schema";
@@ -115,5 +115,10 @@ export function sizeWords(test: TestFile): string {
  * time (decision 204), every other Test's from its "minutes".
  */
 export function testMinutes(test: TestFile): number {
-  return test.module === "listening" ? listeningMinutes(test.listening, test.kind) : test.minutes;
+  return test.module === "listening" ? listeningMinutes(test.listening) : test.minutes;
+}
+
+/** How long the Test lasts, in seconds: what an Attempt's deadline is worked out from. */
+export function testSeconds(test: TestFile): number {
+  return test.module === "listening" ? listeningSeconds(test.listening) : test.minutes * 60;
 }

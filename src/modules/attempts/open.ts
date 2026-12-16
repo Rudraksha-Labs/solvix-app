@@ -110,6 +110,6 @@ export async function openAttempt(
     now: input.at,
     sheet: await sheetOf(db, row, test, { storage, at: input.at }),
     answers: await answersOf(db, row.id),
-    recording: test.module === "listening" ? recordingState(row) : null,
+    recording: test.module === "listening" ? recordingState(row, { test, at: input.at }) : null,
   };
 }

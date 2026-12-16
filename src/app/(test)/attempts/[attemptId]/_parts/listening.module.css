@@ -9,6 +9,23 @@
   min-height: 0;
 }
 
+/* Before the recording starts, the sound check or the start step is the whole page, in the
+   middle of it, with no questions under it (decision 208). */
+.body[data-alone] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.body[data-alone] .player {
+  display: grid;
+  align-content: center;
+  border-bottom: 0;
+}
+
+.body[data-alone] .in {
+  gap: var(--sp-3);
+  width: 100%;
+}
+
 .player {
   padding: var(--sp-3) var(--sp-4);
   border-bottom: var(--border) solid color-mix(in srgb, var(--m) 45%, var(--m-soft));
@@ -53,6 +70,21 @@
 .acts svg {
   width: var(--icon-md);
   height: var(--icon-md);
+}
+
+/* What to know before the recording starts (decision 215): a short list, read top to bottom. */
+.notice {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: var(--sp-5);
+  text-align: left;
+}
+
+/* The seconds left of a checking time. */
+.count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .status:empty {
@@ -187,6 +219,108 @@
   opacity: 1;
 }
 
+/* The button that shows or folds away the video. */
+.videoToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--sp-1);
+  min-height: var(--target);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.videoToggle svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+/* The video is folded away on every screen until asked for (decision 218): it plays on out of
+   sight, as a part not yet playing does, and its cover takes no click there. */
+.in:not([data-video-open]) > .video[data-on] {
+  position: absolute;
+  opacity: 0;
+}
+
+.in:not([data-video-open]) > .video[data-on] .cover {
+  pointer-events: none;
+}
+
+/* While the recording plays, and in a checking time, the player is one slim bar (decision 218,
+   owner, 16 December 2026): the part, the track, the time, the volume and the video's button on
+   one line, so the questions get the room. */
+.player:has(.in[data-slim]) {
+  padding-block: var(--sp-2);
+}
+
+.in[data-slim] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  max-width: var(--player-wide);
+}
+
+.in[data-slim] > h2 {
+  font-size: var(--fs-base);
+  white-space: nowrap;
+}
+
+.in[data-slim] > .track {
+  flex: 1 1 8rem;
+}
+
+.in[data-slim] > .volume {
+  flex: 0 1 12rem;
+}
+
+.in[data-slim] > .waiting,
+.in[data-slim] > .video[data-on] {
+  flex: 0 0 100%;
+}
+
+.in[data-slim] > .video[data-on] {
+  max-width: var(--video-w);
+}
+
+.time {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* On a phone the bar is three short lines: the part and the time, the track, the volume and the
+   video's button. */
+@media (max-width: 759.98px) {
+  .in[data-slim] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--sp-1) var(--sp-3);
+  }
+
+  .in[data-slim] > * {
+    grid-column: 1 / -1;
+  }
+
+  .in[data-slim] > h2,
+  .in[data-slim] > .volume {
+    grid-column: 1;
+  }
+
+  .in[data-slim] > .time,
+  .in[data-slim] > .videoToggle {
+    grid-column: 2;
+  }
+}
+
 .frameSpot,
 .frameSpot > * {
   width: 100%;
@@ -204,7 +338,10 @@
   pointer-events: auto;
 }
 
-.questions {
+/* The questions sit under the player at every width. The pane's own rule stacks Reading's two
+   panes in one cell on a phone; here that put the questions over the player and hid it. */
+.body .questions {
+  grid-area: auto;
   border-left: 0;
 }
 

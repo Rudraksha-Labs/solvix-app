@@ -167,7 +167,7 @@ describe("a Listening Express file of four parts", () => {
     return text(JSON.stringify({ ...raw, kind: "express", title: "ABC", listening }));
   }
 
-  it("makes four Draft Express Mocks, ABC #1 to ABC #4, each listed in the report", async () => {
+  it("makes four Draft Express Mocks, ABC (Part 1) to ABC (Part 4), each listed in the report", async () => {
     const report = await importZip(
       zipFiles([
         { name: "abc/test.json", bytes: expressFile() },
@@ -175,13 +175,18 @@ describe("a Listening Express file of four parts", () => {
       ]),
     );
     expect(report.tests.map((test) => [test.folder, test.title, test.kind, test.outcome])).toEqual(
-      [1, 2, 3, 4].map((n) => ["abc", `ABC #${String(n)}`, "express", "accepted"]),
+      [1, 2, 3, 4].map((n) => ["abc", `ABC (Part ${String(n)})`, "express", "accepted"]),
     );
     const listed = await listTests(database().db, { module: "listening" });
-    expect(listed.map((row) => row.title).sort()).toEqual(["ABC #1", "ABC #2", "ABC #3", "ABC #4"]);
+    expect(listed.map((row) => row.title).sort()).toEqual([
+      "ABC (Part 1)",
+      "ABC (Part 2)",
+      "ABC (Part 3)",
+      "ABC (Part 4)",
+    ]);
   });
 
-  it("gives each its own part and times, its questions from 1, and the one recording", async () => {
+  it("gives each its own part and times, its own question numbers, and the one recording (decision 210)", async () => {
     const report = await importZip(
       zipFiles([
         { name: "abc/test.json", bytes: expressFile() },
@@ -192,9 +197,11 @@ describe("a Listening Express file of four parts", () => {
     const parts = third?.content.module === "listening" ? third.content.listening.parts : [];
     expect(parts).toHaveLength(1);
     expect(parts[0]).toMatchObject({ from: "13:00", to: "20:30" });
-    expect(parts[0]?.groups[0]?.questions[0]?.number).toBe(1);
+    // Part 3 keeps the numbers the file gives it, not 1, 2, 3.
+    expect(parts[0]?.groups[0]?.questions[0]?.number).toBeGreaterThan(1);
     expect(third?.files).toEqual([{ name: "abc.mp3", kind: "audio", present: true }]);
-    expect(third?.minutes).toBe(8 + 1);
+    // 7:30 of recording and its 30 seconds of checking time (decision 215).
+    expect(third?.minutes).toBe(8);
   });
 });
 

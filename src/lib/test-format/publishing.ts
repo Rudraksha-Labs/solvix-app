@@ -7,7 +7,7 @@ import {
   youtubeIds,
 } from "./contents";
 import { YOUTUBE_PLACEHOLDER } from "./media";
-import { LISTENING_CHECK_MINUTES, partStretches } from "./listening";
+import { LISTENING_CHECK_SECONDS, partStretches } from "./listening";
 import type { ListeningTest, TestFile } from "./schema";
 import {
   CURRENT_RELEASE,
@@ -65,24 +65,24 @@ function moduleShape(test: TestFile): string[] {
 
 const ONE_OF = { reading: "passage", listening: "part", writing: "task" } as const;
 
-/** The longest an Express Mock lasts, its checking minute included. */
+/** The longest an Express Mock lasts, its checking time included. */
 const EXPRESS_MINUTES = 15;
 
 /**
  * A Listening Express file holds one to four parts; each becomes its own Express Mock on import
- * (decision 204), so each part must fit in an Express Mock with its checking minute.
+ * (decision 204), so each part must fit in an Express Mock with its checking time.
  */
 function listeningExpressShape(test: ListeningTest): string[] {
-  const longest = EXPRESS_MINUTES - LISTENING_CHECK_MINUTES.express;
+  const longest = EXPRESS_MINUTES * 60 - LISTENING_CHECK_SECONDS;
   const parts = test.listening.parts;
   return [
     ...(parts.length > 4
       ? [`a Listening Express file has 1 to 4 parts (this has ${String(parts.length)})`]
       : []),
     ...partStretches(test.listening).flatMap((part, index) =>
-      part.to - part.from > longest * 60
+      part.to - part.from > longest
         ? [
-            `Part ${String(index + 1)} is longer than ${String(longest)} minutes; an Express Mock lasts ${String(EXPRESS_MINUTES)} minutes at most, with its checking minute`,
+            `Part ${String(index + 1)} is longer than 14 minutes 30 seconds; an Express Mock lasts ${String(EXPRESS_MINUTES)} minutes at most, with its 30 seconds of checking time`,
           ]
         : [],
     ),

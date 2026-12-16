@@ -113,6 +113,19 @@ function readingIn(test: ReadingTest): Work | null {
   return { module: "reading", ...top(test), passages };
 }
 
+/** The question numbers a part's groups hold. */
+function numbersOfPart(part: ListeningTest["listening"]["parts"][number]): number[] {
+  return part.groups.flatMap((group) => group.questions.map((question) => question.number));
+}
+
+/** An Express Mock's first question number, kept when it is not 1 (decision 210). */
+function keptFirst(test: ListeningTest): { readonly firstNumber?: number } {
+  const first = Math.min(...test.listening.parts.flatMap(numbersOfPart));
+  return test.kind === "express" && Number.isFinite(first) && first > 1
+    ? { firstNumber: first }
+    : {};
+}
+
 function listeningIn(test: ListeningTest): Work | null {
   const parts = test.listening.parts.map((part) => {
     const groups = groupsIn(part.groups);
@@ -122,7 +135,7 @@ function listeningIn(test: ListeningTest): Work | null {
   const { audio = "", youtube = "" } = test.listening.recording;
   const source = audio === "" ? ("youtube" as const) : ("audio" as const);
   const recording = { source, audio, youtube };
-  return { module: "listening", ...top(test), minutes: null, recording, parts };
+  return { module: "listening", ...top(test), minutes: null, ...keptFirst(test), recording, parts };
 }
 
 function writingIn(test: WritingTest): Work {
@@ -182,11 +195,26 @@ export function sameValue(first: unknown, second: unknown): boolean {
   return keys.every((key) => sameValue(Reflect.get(first, key), Reflect.get(second, key)));
 }
 
+/**
+ * The value with what the format takes as said left out: `"choose": 1` on a group means the same
+ * as no `choose`, and the form writes none. A file that writes it is still held (16 December
+ * 2026: such a Test could not be opened in the form).
+ */
+function withoutDefaults(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutDefaults);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key, item]) => !(key === "choose" && item === 1))
+      .map(([key, item]: [string, unknown]) => [key, withoutDefaults(item)]),
+  );
+}
+
 /** The Test as work for the form; null when the form cannot hold it unchanged. */
 export function fromTestFile(test: TestFile): Work | null {
   const made = workOf(test);
   if (made === null) return null;
   const work = withOwnGaps(made);
   const back: FormatValue = toTestFile(work);
-  return sameValue(back, { ...test, format: 2 }) ? work : null;
+  return sameValue(back, withoutDefaults({ ...test, format: 2 })) ? work : null;
 }

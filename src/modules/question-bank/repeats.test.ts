@@ -119,7 +119,7 @@ describe("Express Mocks never use overlapping times of one video", () => {
       listeningFile("express", "DEF", [{ from: "12:00", to: "18:00" }]),
     );
     expect(report.tests[0]?.problems).toEqual([
-      'Part 1: its times overlap "ABC #2", which uses the same video',
+      'Part 1: its times overlap "ABC (Part 2)", which uses the same video',
     ]);
   });
 
@@ -128,7 +128,7 @@ describe("Express Mocks never use overlapping times of one video", () => {
     const again = await imported(listeningFile("express", "ABC", FOUR));
     expect(again.tests).toEqual([expect.objectContaining({ outcome: "refused" })]);
     expect(again.tests[0]?.problems).toContain(
-      'Part 1: its times overlap "ABC #1", which uses the same video',
+      'Part 1: its times overlap "ABC (Part 1)", which uses the same video',
     );
     expect(await listTests(database().db, { module: "listening" })).toHaveLength(4);
   });

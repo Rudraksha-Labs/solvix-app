@@ -52,7 +52,7 @@ The examples have no recordings (there is no real audio for sample content); the
 | Module | Express (short) | Module (full exam length) |
 | --- | --- | --- |
 | Reading | One short passage, a few questions, 5 to 15 minutes | Three passages, 40 questions, 60 minutes |
-| Listening | One part of a video, a few questions, 1 minute to check (one file of 1 to 4 parts makes one for each part) | Four parts of one video, 40 questions, 2 minutes to check |
+| Listening | One part of a video, a few questions, 30 seconds to check (one file of 1 to 4 parts makes one for each part) | Four parts of one video, 40 questions, 30 seconds to check after each part |
 | Writing | One short task, about 10 minutes | Task 1 and Task 2, 60 minutes |
 | Speaking | One part, a few questions | Parts 1, 2 and 3 |
 
@@ -170,7 +170,7 @@ Any field not described on this page is refused, so a mistyped name is caught.
 
 **Express Mocks: the same shape, with `"kind": "express"`**
 
-An Express file is written exactly like a Module file. Only `kind` differs. It holds 1 to 4 parts of another video, and on import **each part becomes its own Express Mock**, titled with `#1`, `#2`… after the file's title:
+An Express file is written exactly like a Module file. Only `kind` differs. It holds 1 to 4 parts of another video, and on import **each part becomes its own Express Mock**, titled with `(Part 1)`, `(Part 2)`… after the file's title:
 
 ```json
 {
@@ -187,16 +187,16 @@ An Express file is written exactly like a Module file. Only `kind` differs. It h
 }
 ```
 
-This file makes four Express Mocks: "Listening Express 1 #1" (Part 1) to "Listening Express 1 #4" (Part 4). **Write the title once, with no number:** Solvix adds `#1`, `#2`… itself, and the checker refuses one at the end of an Express file's title when the file has several parts. A file with one part keeps its title as written. Each one plays its own part, then gives 1 minute to check. Solvix numbers each one's questions again from 1.
+This file makes four Express Mocks: "Listening Express 1 (Part 1)" to "Listening Express 1 (Part 4)". **Write the title once, with no part:** Solvix adds `(Part 1)`, `(Part 2)`… itself, and the checker refuses one at the end of an Express file's title when the file has several parts. A plain number is allowed, as in "IELTS Listening Express Set 1". A file with one part keeps its title as written. Each one plays its own part, then gives 1 minute to check. Each one **keeps its question numbers**: the Express Mock made from Part 3 shows questions 21 to 30, because the recording says "questions 21 to 24". So a Listening Express file may also hold only a later part and start past 1; its numbers must still run on with none skipped.
 
 - **`kind` decides what the file becomes:**
   - `"module"`: one Module Mock with four parts and 40 questions.
-  - `"express"`: one Express Mock for each part (1 to 4 parts). Each part is at most 14 minutes long.
+  - `"express"`: one Express Mock for each part (1 to 4 parts). Each part is at most 14 minutes 30 seconds long.
 - Number the questions exactly as the source does, straight through the file (1 to 40 for a full test), in both kinds.
 - `recording`: the one recording, given once for the whole Test: `{ "youtube": "dQw4w9WgXcQ" }` (the 11-character video id, not the whole link) or `{ "audio": "a-file.mp3" }` (a file in the folder).
 - `from` and `to` on **every** part: where the part starts and ends in the recording. `to` comes after `from`. A part's `from` is never before the previous part's `to`. Any gap between parts is skipped.
 - Times are written `m:ss` or `h:mm:ss`: `0:42`, `12:05`, `1:02:05`. They count from the start of the **whole** recording, never from the part's start. This holds for each question's `source` too.
-- **No `minutes`, no `checkMinutes`.** Solvix works out how long the Test lasts from the parts' times, then gives a fixed time to check answers: **2 minutes** after the last part of a Module Mock, **1 minute** after an Express Mock's part. An Express Mock lasts 15 minutes at most, so each Express part is at most 14 minutes long.
+- **No `minutes`, no `checkMinutes`.** Solvix works out how long the Test lasts from the parts' times, then gives a fixed time to check answers: **30 seconds after each part** (decision 215, 16 December 2026). A Module Mock plays Part 1, stops for 30 seconds, plays Part 2, and so on; the Student sees a part's questions when that part starts. An Express Mock lasts 15 minutes at most, so each Express part is at most 14 minutes 30 seconds long.
 - A part has no `recording` of its own; the checker refuses one.
 - `groups`: as for Reading (section 7); `source` is the time in the recording where the answer is heard.
 
@@ -220,7 +220,7 @@ Questions come in groups, as in the real exam: a few questions of one Question T
 
 | Field | What to write |
 | --- | --- |
-| `number` | Its number. Numbers run 1, 2, 3… through the whole Test, none skipped or repeated. A "choose two" question uses two numbers (7.3). |
+| `number` | Its number. Numbers run 1, 2, 3… through the whole Test, none skipped or repeated (a Listening Express may start past 1, see section 6). A "choose two" question uses two numbers (7.3). |
 | `answers` | Every accepted answer, as a list. See each type, and section 10. |
 | `explanation` | Optional. Why the correct answer is right, in a sentence or two. Shown to Max Students as "Why this is right". |
 | `source` | Optional (needed for Matching Headings). Reading: the paragraph letter, `"C"`. Listening: the time in the recording, `"1:42"`. |
@@ -231,8 +231,8 @@ Questions come in groups, as in the real exam: a few questions of one Question T
 | `type` | Reading | Listening | What the Student does | Published from |
 | --- | --- | --- | --- | --- |
 | `multiple_choice` | Yes | Yes | Picks one option, or two or three with `choose` | Release 1 |
-| `true_false_not_given` | Yes | | Picks TRUE, FALSE or NOT GIVEN | Release 1 |
-| `yes_no_not_given` | Yes | | Picks YES, NO or NOT GIVEN | Release 1 |
+| `true_false_not_given` | Yes | Yes | Picks TRUE, FALSE or NOT GIVEN | Release 1 |
+| `yes_no_not_given` | Yes | Yes | Picks YES, NO or NOT GIVEN | Release 1 |
 | `matching_headings` | Yes | | Picks a heading for each paragraph | Release 1 |
 | `sentence_completion` | Yes | Yes | Types words into a gap in a sentence | Release 1 |
 | `summary_completion` | Yes | Yes | Types into numbered gaps in a summary, notes or a form | Release 1 |
@@ -489,7 +489,7 @@ A Test that passes the checks arrives as a Draft. It can be published when:
 | --- | --- |
 | Reading Express | One passage; 15 minutes at most |
 | Reading Module | Three passages; 40 questions; 60 minutes |
-| Listening Express | 1 to 4 parts, each with `from` and `to` and at most 14 minutes long; each part becomes its own Express Mock |
+| Listening Express | 1 to 4 parts, each with `from` and `to` and at most 14 minutes 30 seconds long; each part becomes its own Express Mock |
 | Listening Module | Four parts of one recording, each with `from` and `to`; 40 questions |
 | Writing Express | One task with a Model Answer |
 | Writing Module | Task 1 and Task 2, each with a Model Answer; 60 minutes |
@@ -519,6 +519,7 @@ Everything can be prepared and uploaded now; a Test waits as a Draft until its R
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 2 | 16 December 2026 | Listening: the time to check answers is 30 seconds after each part (it was 2 minutes after a Module Mock and 1 minute after an Express Mock); an Express part may be 14 minutes 30 seconds long. `yes_no_not_given` and `true_false_not_given` may be used in Listening. No file changes shape. |
 | 2 | 12 December 2026 | Listening: one `recording` for the whole Test; every part gives its `from` and `to` in it. Express and Module files have the same shape; `kind` decides: a Module file is one Module Mock, an Express file of 1 to 4 parts becomes one Express Mock for each part ("Title #1"…). A part's own `recording`, a Listening `minutes` and `checkMinutes` are refused: Solvix works out the length and gives 2 minutes to check (Module) or 1 (Express). Times may be `h:mm:ss`. One video is used by Express Mocks or Module Mocks, never both. `multiple_choice` with `choose`, word lists, `table_completion`, `flow_chart_completion` and `map_labelling` move to Release 1. A placeholder video id keeps a Test as a Draft in the checker too (decision 204). |
 | 2 | 8 December 2026 | `matching_information`, `matching_features`, `short_answer` and `diagram_label_completion` move to Release 1 and may give `whyNot` for a wrong letter. Files written before are still read. |
 | 2 | 2 December 2026 | No `transcript` for Listening (none is provided). Every Academic IELTS Question Type (eight more, `choose`, word lists), Speaking, the safety rules for uploads, hand-over folders and zips, `whyNot`, AI instructions. Version 1 files are still read. |

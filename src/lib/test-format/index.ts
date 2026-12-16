@@ -18,12 +18,14 @@ export {
   sectionCount,
   sizeWords,
   testMinutes,
+  testSeconds,
   youtubeIds,
 } from "./contents";
 export type { NamedMedia } from "./contents";
 export type { QuestionGroup } from "./groups";
 export {
-  LISTENING_CHECK_MINUTES,
+  LISTENING_CHECK_SECONDS,
+  listeningSeconds,
   listeningMinutes,
   partStretches,
   RECORDING_TIME,

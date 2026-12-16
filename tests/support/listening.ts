@@ -175,7 +175,7 @@ function partOf(recording: SheetRecording, number: number): SheetPart {
  */
 export const LISTENING_SHEET: ListeningSheet = {
   module: "listening",
-  checkMinutes: 1,
+  checkSeconds: 30,
   parts: [
     partOf({ kind: "audio", url: "https://store.test/read/part-1", from: 0, to: 300 }, 1),
     partOf({ kind: "youtube", videoId: "abcdefghijk", from: 300, to: 600 }, 2),

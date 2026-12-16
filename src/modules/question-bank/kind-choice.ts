@@ -16,7 +16,7 @@ import { keptWork } from "./work-rows";
 /**
  * Choosing at the end (decision 204; spec stories 22 to 30): a Listening Test made in the form
  * keeps its Test Kind open until the Admin chooses. "One Module Mock" keeps the Test as a Module
- * Mock; "Express Mocks" makes one Draft for each part, named "Title #1"… with its questions
+ * Mock; "Express Mocks" makes one Draft for each part, named "Title (Part 1)"… with its questions
  * numbered from 1, as an import of the same file would. The Test itself becomes the first.
  */
 

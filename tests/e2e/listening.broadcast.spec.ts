@@ -96,7 +96,9 @@ const timer = (page: Page) => page.getByRole("timer", { name: "Time left" });
 async function started(page: Page, testId: string): Promise<void> {
   await page.goto(`/tests/${testId}`);
   await expect(
-    page.getByText("One recording, played once. A sound check comes first."),
+    page.getByText(
+      "One recording, played once, then 30 seconds to check your answers. A sound check comes first.",
+    ),
   ).toBeVisible();
   await expect(page.getByText("The recording cannot be paused, rewound or skipped.")).toBeVisible();
   await page.getByRole("button", { name: "Start the 5-minute timer" }).click();
@@ -111,19 +113,27 @@ async function listen(page: Page): Promise<void> {
   await expect(player(page).getByRole("heading", { level: 2 })).toHaveText(
     "Step 1 of 2: sound check",
   );
-  await expect(timer(page)).toHaveText("5:00");
+  await expect(timer(page)).toHaveText("4:30");
   await player(page).getByRole("button", { name: "Play the test sound" }).click();
   await expect(player(page).getByRole("status")).toContainText("The test sound is playing.");
   await player(page).getByRole("slider", { name: "Volume" }).fill("50");
   await player(page).getByRole("button", { name: "I can hear it" }).click();
-  await expect(timer(page)).toHaveText("5:00");
+  // The notice before the start (decision 215): an Express Mock's words.
+  const notice = player(page).getByRole("list");
+  await expect(notice).toContainText("It keeps playing if you leave the page.");
+  await expect(notice).toContainText(
+    "After the recording you get 30 seconds to check your answers.",
+  );
+  await expect(notice).toContainText("The test ends by itself when the time is over.");
+  await expect(timer(page)).toHaveText("4:30");
   await player(page).getByRole("button", { name: "Start the recording" }).click();
   await expect(player(page).getByRole("heading", { level: 2 })).toHaveText(
     "The recording has finished",
     { timeout: 20_000 },
   );
-  await expect(player(page)).toContainText(/The test submits itself in [01]:\d\d\./);
-  await expect(timer(page)).toHaveText(/^[01]:\d\d/);
+  await expect(player(page)).toContainText("Half a minute is left to check your answers.");
+  await expect(player(page)).toContainText(/The test submits itself in 0:\d\d\./);
+  await expect(timer(page)).toHaveText(/^0:\d\d/);
 }
 
 /** A chosen answer is violet, never green or red, and nothing moves (decision 133). */
@@ -207,7 +217,10 @@ test("a Student takes a Listening Express Mock with a local audio file", async (
   const size = page.viewportSize();
   await confirmedStudent(page, request);
   const testId = await publishedTest(browser, baseURL);
+  // The Tests page shows a few Express Mocks; "Show all" has every one, in pages, with a search.
   await page.goto("/tests?module=listening");
+  await page.getByRole("link", { name: "Show all: Listening Express Mocks" }).click();
+  await page.getByRole("searchbox", { name: "Search by title" }).fill("Library visit");
   await expect(page.getByRole("link", { name: /Library visit/ }).first()).toBeVisible();
   await started(page, testId);
   await listen(page);

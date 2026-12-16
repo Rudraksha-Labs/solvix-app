@@ -64,9 +64,14 @@ export function numbersUsedBy(group: WorkGroup): number {
   return group.questions.length * numbersPerQuestion(group);
 }
 
-/** Each group's numbers, section by section, counted through the whole Test. */
+/** The number the Test's questions start at: 1, or a Listening Express Mock's own (decision 210). */
+export function firstNumber(work: Work): number {
+  return work.module === "listening" && work.kind === "express" ? (work.firstNumber ?? 1) : 1;
+}
+
+/** Each group's numbers, section by section, counted through the whole Test from its first. */
 export function groupRanges(work: Work): readonly (readonly GroupRange[])[] {
-  let last = 0;
+  let last = firstNumber(work) - 1;
   return sectionsWithGroups(work).map((section) =>
     section.groups.map((group) => {
       const from = last + 1;

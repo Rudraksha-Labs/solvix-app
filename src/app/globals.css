@@ -409,10 +409,12 @@
   --target-mark-small: 1.375rem;
   --lit-reach: 15rem;
   /* the Listening player (10.10 `.player`; ticket 25): its column, the 16 px progress track, a
-     video part's box (YouTube asks for at least 200 px) and the still bars beside "playing" */
+     video part's box (200 px, the least YouTube allows; the owner asked for it small, 16 December
+     2026) and the still bars beside "playing" */
   --player-max: 42.5rem;
+  --player-wide: 56rem;
   --track-h: 1rem;
-  --video-w: 15rem;
+  --video-w: 12.5rem;
   --bars-h: 1.125rem;
   /* Progress (10.21 charts, 10.20 `.pfilters`, the Goal's stones; ticket 36): chart text, lines
      and the range bar, a legend swatch, the tooltip's width, a stone, a filter select */

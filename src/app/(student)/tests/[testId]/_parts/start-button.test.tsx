@@ -6,7 +6,7 @@ import {
   askWords,
   noneLeftWords,
   notOnTierWords,
-  partWords,
+  questionsWords,
   passageWords,
   recordingWords,
   START,
@@ -102,9 +102,14 @@ describe("the start page's words", () => {
   it("names what is inside", () => {
     expect(passageWords(1, "After dark")).toBe("One passage: “After dark”");
     expect(passageWords(3, null)).toBe("3 passages");
-    expect(recordingWords(1)).toBe("One recording, played once. A sound check comes first.");
-    expect(recordingWords(4)).toBe("4 parts, each played once. A sound check comes first.");
-    expect(partWords("multiple_choice", 1)).toBe("Multiple Choice: 1 question");
+    expect(recordingWords(1)).toBe(
+      "One recording, played once, then 30 seconds to check your answers. A sound check comes first.",
+    );
+    expect(recordingWords(4)).toBe(
+      "4 parts, each played once, with 30 seconds after each to check your answers. A sound check comes first.",
+    );
+    expect(questionsWords(1)).toBe("1 question");
+    expect(questionsWords(40)).toBe("40 questions");
   });
 
   it("names a Writing Test's tasks, their minimum and their pictures (ticket 27)", () => {

@@ -8,6 +8,8 @@ import {
 } from "@/lib/test-format";
 import { normalisedAnswer } from "@/modules/objective-marking";
 
+import { gapWords } from "./gap-words";
+
 /**
  * A question of a Result in words (ticket 23; prototype: a Result's rows): its prompt, an answer
  * as the Student sees it (a chosen option or heading with its text, True / False / Not given in
@@ -19,17 +21,13 @@ export type Question = QuestionGroup["questions"][number];
 
 const FIXED: readonly string[] = [...TRUE_FALSE, ...YES_NO];
 
-/** Where a gap with no prompt of its own is (ticket 07). */
-const GAP_PLACE: Partial<Record<QuestionGroup["type"], string>> = {
-  summary_completion: "summary",
-  table_completion: "table",
-  flow_chart_completion: "flow chart",
-};
-
-/** The prompt beside the answer; a gap in a sentence shown as "……". */
+/**
+ * The prompt beside the answer; a gap in a sentence shown as "……". A gap with no prompt of its
+ * own shows the words around it (decision 217), never "Gap 32 in the summary".
+ */
 export function promptWords(group: QuestionGroup, question: Question): string {
   if ("prompt" in question) return question.prompt.replace(GAP, "……");
-  return `Gap ${String(question.number)} in the ${GAP_PLACE[group.type] ?? "notes"}`;
+  return gapWords(group, question.number) ?? `Question ${String(question.number)}`;
 }
 
 /** The list a question's answer is chosen from, where it has one. */

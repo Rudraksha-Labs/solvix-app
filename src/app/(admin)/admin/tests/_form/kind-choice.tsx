@@ -15,7 +15,7 @@ import styles from "./form.module.css";
 
 /**
  * Choosing at the end (decision 204; spec stories 22 to 30): a Listening Test made in the form
- * becomes one Module Mock, or Express Mocks, one Draft for each part, named "Title #1"… as an
+ * becomes one Module Mock, or Express Mocks, one Draft for each part, named "Title (Part 1)"… as an
  * import names them. Each choice says how long it lasts. The work is saved first.
  */
 
@@ -31,11 +31,11 @@ export function choiceLines(work: ListeningWork): Readonly<Record<TestKind, stri
   const several = work.parts.length > 1;
   const each = lengths.express.map(
     (minutes, index) =>
-      `"${titleOf(work)}${several ? ` #${String(index + 1)}` : ""}", ${String(minutes)} minutes`,
+      `"${titleOf(work)}${several ? ` (Part ${String(index + 1)})` : ""}", ${String(minutes)} minutes`,
   );
   return {
-    module: `Every part in one test: ${String(lengths.module)} minutes, with 2 minutes to check at the end`,
-    express: `${each.join("; ")}; each with 1 minute to check`,
+    module: `Every part in one test: ${String(lengths.module)} minutes, with 30 seconds to check after each part`,
+    express: `${each.join("; ")}; each with 30 seconds to check`,
   };
 }
 

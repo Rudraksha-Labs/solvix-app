@@ -90,10 +90,10 @@ const question = (group: QuestionGroup) => {
 describe("a Result's question in words", () => {
   it.each([
     [HEADINGS, "Paragraph A", "iii. From luxury to everyday transport"],
-    [SUMMARY, "Gap 3 in the summary", "tram or (the) trams"],
+    [SUMMARY, "Growing …… networks moved cyclists aside.", "tram or (the) trams"],
     [YES_NO, "Cycling is safe.", "No"],
-    [TABLE, "Gap 7 in the table", "wool"],
-    [WORD_LIST, "Gap 8 in the summary", "A. wool"],
+    [TABLE, "Ashby · ……", "wool"],
+    [WORD_LIST, "Traders sold …….", "A. wool"],
     [INFORMATION, "a request for smoother roads", "Paragraph B"],
     [FEATURES, "Roads were improved.", "C. Chen Li"],
   ])("says the prompt and the correct answer %#", (group, prompt, correct) => {
@@ -181,8 +181,23 @@ describe("the Question Types brought forward", () => {
   it("names a table's and a flow chart's gap by where it is (ticket 07)", () => {
     const [table, steps] = [TABLE.questions[0], STEPS.questions[0]];
     if (table === undefined || steps === undefined) throw new Error("no question");
-    expect(promptWords(TABLE, table)).toBe("Gap 7 in the table");
-    expect(promptWords(STEPS, steps)).toBe("Gap 9 in the flow chart");
+    expect(promptWords(TABLE, table)).toBe("Ashby · ……");
+    expect(promptWords(STEPS, steps)).toBe("Fill in the ……");
+    // Notes of many lines: only the gap's own line, with every gap in it as "……".
+    const notes: QuestionGroup = {
+      type: "summary_completion",
+      instruction: "Complete the notes.",
+      wordLimit: 1,
+      text: "Library\nOpens at {1}\nBring a {2} and a {3}",
+      questions: [
+        { number: 1, answers: ["nine"] },
+        { number: 2, answers: ["card"] },
+        { number: 3, answers: ["pen"] },
+      ],
+    };
+    const [, second] = notes.questions;
+    if (second === undefined) throw new Error("no question");
+    expect(promptWords(notes, second)).toBe("Bring a …… and a ……");
   });
 
   it("gives a map's letter plain (ticket 08)", () => {

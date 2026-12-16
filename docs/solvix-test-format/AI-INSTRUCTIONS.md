@@ -50,7 +50,7 @@ You are converting IELTS-style test material into the Solvix Standard Test Forma
 - Give **every** part `"from"` and `"to"`: where it starts and ends in the video, such as `"6:30"` and `"13:00"`. Never guess a time; ask for it.
 - Write every time as `m:ss` or `h:mm:ss`, counted from the start of the whole video.
 - Do not write `minutes` or `checkMinutes` for Listening.
-- Express and Module files have the same shape. Only `kind` differs. An Express file has 1 to 4 parts; each becomes its own Express Mock. Write the `title` once, with no number ("ABC"): Solvix names them "ABC #1" to "ABC #4".
+- Express and Module files have the same shape. Only `kind` differs. An Express file has 1 to 4 parts; each becomes its own Express Mock. Write the `title` once, with no part ("ABC"): Solvix names them "ABC (Part 1)" to "ABC (Part 4)".
 - A video is for Express Mocks **or** Module Mocks, never both: its YouTube title and playlist say which ("Solvix Listening Express 01" or "Solvix Listening Module 01").
 
 **Safety**

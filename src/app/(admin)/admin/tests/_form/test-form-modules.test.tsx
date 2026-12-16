@@ -117,11 +117,13 @@ describe("choosing at the end of a Listening Test", () => {
     );
     const choice = screen.getByRole("group", { name: /How will it be used/ });
     expect(within(choice).getByRole("radio", { name: /One Module Mock/ })).toHaveAccessibleName(
-      /16 minutes/,
+      /15 minutes, with 30 seconds to check after each part/,
     );
     expect(
       within(choice).getByRole("radio", { name: /Express Mocks, one for each part/ }),
-    ).toHaveAccessibleName(/"Around town #1", 8 minutes; "Around town #2", 8 minutes/);
+    ).toHaveAccessibleName(
+      /"Around town \(Part 1\)", 7 minutes; "Around town \(Part 2\)", 8 minutes/,
+    );
   });
 
   it("saves, then makes the Express Mocks and goes to the Question Bank", async () => {

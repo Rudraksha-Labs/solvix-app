@@ -465,7 +465,8 @@ describe("a Listening Test whose Test Kind is chosen at the end", () => {
     work = changePartTimes(work, 0, { from: "0:00", to: "6:30" });
     work = changePartTimes(work, 1, { from: "6:30", to: "13:10" });
     if (work.module !== "listening") throw new Error("not Listening");
-    expect(listeningLengths(work)).toEqual({ module: 14 + 2, express: [7 + 1, 7 + 1] });
+    // 6:30 and 6:40, each with its 30 seconds of checking time, rounded up (decision 215).
+    expect(listeningLengths(work)).toEqual({ module: 15, express: [7, 8] });
   });
 
   it("counts nothing while a part has no good times", () => {

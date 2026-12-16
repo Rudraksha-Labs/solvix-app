@@ -1,9 +1,15 @@
+import {
+  CHECK_SECONDS,
+  isChecking,
+  type PlaceInRecording as RecordingPlace,
+} from "@/lib/forms/recording-place";
 import type { RecordingState } from "@/modules/attempts";
 
 /**
  * The steps of a Listening test's recording on screen (ticket 25; stories 97 to 104 and 108;
  * prototype: Listening test): the sound check, then "Start the recording" once every part can be
- * played, then playing part by part, then the checking time. A recording that cannot be played
+ * played, then each part followed by its 30 seconds of checking time (decision 215), the next
+ * part starting by itself. A recording that cannot be played
  * before it has ever started is broken: the Attempt is cancelled. A page reopened after the start
  * waits for a press to carry on (a browser plays sound only after one). Pure, so it is tested on
  * its own; the screen and the players follow it.
@@ -14,9 +20,11 @@ export type Phase = "check" | "ready" | "resume" | "playing" | "checking" | "bro
 export type Flow = {
   readonly phase: Phase;
   readonly parts: number;
-  /** The part playing, or to play next (from 0). */
+  /** Each part's length in seconds. */
+  readonly lengths: readonly number[];
+  /** The part playing, to play next, or just ended and in its checking time (from 0). */
   readonly part: number;
-  /** The place in that part, in seconds. */
+  /** The seconds since that part started; past its length they are its checking time. */
   readonly seconds: number;
   readonly duration: number | null;
   /** Which parts can be played. */
@@ -34,6 +42,10 @@ export type FlowEvent =
   | { readonly type: "ended"; readonly part: number }
   /** The browser wants a press before the next part plays. */
   | { readonly type: "blocked" }
+  /** While the page waited for a press, the recording went on to here, or ended (decision 209). */
+  | { readonly type: "moved"; readonly place: RecordingPlace; readonly ended: boolean }
+  /** The checking time went on to here by the clock; past it, the next part starts. */
+  | { readonly type: "checked"; readonly place: RecordingPlace }
   | { readonly type: "waiting"; readonly waiting: boolean };
 
 function phaseFrom(state: RecordingState): Phase {
@@ -42,10 +54,12 @@ function phaseFrom(state: RecordingState): Phase {
 }
 
 /** The steps as the server last left them. */
-export function initialFlow(parts: number, state: RecordingState): Flow {
+export function initialFlow(lengths: readonly number[], state: RecordingState): Flow {
+  const parts = lengths.length;
   return {
     phase: phaseFrom(state),
     parts,
+    lengths,
     part: Math.min(state.place?.part ?? 0, Math.max(0, parts - 1)),
     seconds: state.place?.seconds ?? 0,
     duration: null,
@@ -68,10 +82,27 @@ function loaded(flow: Flow, part: number): Flow {
   return { ...flow, loaded: flow.loaded.map((done, index) => done || index === part) };
 }
 
+/** The end of a part's checking time, in seconds since the part started. */
+const checkEnd = (flow: Flow, part: number): number => (flow.lengths[part] ?? 0) + CHECK_SECONDS;
+
+/** The checking time after the last part: nothing plays after it. */
+export function isLastCheck(flow: Flow): boolean {
+  return flow.phase === "checking" && flow.part >= flow.parts - 1;
+}
+
+/** A part ended: its checking time starts (decision 215). */
 function ended(flow: Flow, part: number): Flow {
   if (flow.phase !== "playing" || part !== flow.part) return flow;
-  if (part + 1 >= flow.parts) return { ...flow, phase: "checking", waiting: false };
-  return { ...flow, part: part + 1, seconds: 0, duration: null, waiting: false };
+  return { ...flow, phase: "checking", seconds: flow.lengths[part] ?? 0, waiting: false };
+}
+
+/** The checking time goes on; when the clock is past it, the next part plays. */
+function checked(flow: Flow, place: RecordingPlace): Flow {
+  if (flow.phase !== "checking") return flow;
+  if (place.part === flow.part) return { ...flow, seconds: Math.max(flow.seconds, place.seconds) };
+  if (place.part < flow.part) return flow;
+  if (isLastCheck(flow)) return { ...flow, seconds: checkEnd(flow, flow.part) };
+  return { ...flow, phase: "playing", part: flow.part + 1, seconds: 0, duration: null };
 }
 
 function failed(flow: Flow): Flow {
@@ -91,6 +122,28 @@ function blocked(flow: Flow): Flow {
 
 function started(flow: Flow): Flow {
   return flow.phase === "ready" || flow.phase === "resume" ? { ...flow, phase: "playing" } : flow;
+}
+
+function moved(flow: Flow, place: RecordingPlace, ended: boolean): Flow {
+  if (flow.phase !== "resume") return flow;
+  const last = Math.max(0, flow.parts - 1);
+  if (ended)
+    return {
+      ...flow,
+      phase: "checking",
+      part: last,
+      seconds: checkEnd(flow, last),
+      waiting: false,
+    };
+  if (isChecking(flow.lengths, place))
+    return { ...flow, ...place, phase: "checking", duration: null, waiting: false };
+  return place.part === flow.part
+    ? { ...flow, seconds: Math.max(flow.seconds, place.seconds) }
+    : { ...flow, ...place, duration: null };
+}
+
+function waited(flow: Flow, waiting: boolean): Flow {
+  return { ...flow, waiting: playing(flow) ? waiting : false };
 }
 
 function progressed(flow: Flow, seconds: number, duration: number | null): Flow {
@@ -115,7 +168,11 @@ export function flowStep(flow: Flow, event: FlowEvent): Flow {
       return ended(flow, event.part);
     case "blocked":
       return blocked(flow);
+    case "moved":
+      return moved(flow, event.place, event.ended);
+    default:
+      return checked(flow, event.place);
     case "waiting":
-      return { ...flow, waiting: playing(flow) ? event.waiting : false };
+      return waited(flow, event.waiting);
   }
 }

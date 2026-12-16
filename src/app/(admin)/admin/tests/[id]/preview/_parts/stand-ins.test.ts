@@ -60,7 +60,7 @@ describe("the preview's stand-ins", () => {
   });
 
   it("starts a recording's clock, then the checking time once the last part ends", async () => {
-    const listening = { checkMinutes: 2, parts: 4 };
+    const listening = { checkSeconds: 30, parts: 4, seconds: 40 * 60 };
     const { clock, standIns } = setup({ module: "listening", minutes: 40, listening });
     clock.now += MINUTE;
     const started = await standIns.recordingActions.start({ attemptId: "p" });
@@ -72,6 +72,6 @@ describe("the preview's stand-ins", () => {
       standIns.recordingActions.report({ attemptId: "p", part, seconds: 30, ended: true });
     clock.now += 10 * MINUTE;
     expect(await report(2)).toMatchObject({ data: { deadline: clock.now + 30 * MINUTE } });
-    expect(await report(3)).toMatchObject({ data: { deadline: clock.now + 2 * MINUTE } });
+    expect(await report(3)).toMatchObject({ data: { deadline: clock.now + MINUTE / 2 } });
   });
 });

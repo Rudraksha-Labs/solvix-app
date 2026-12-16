@@ -58,9 +58,9 @@ Reading and Listening are marked by the computer comparing the Student's answer 
   - Give every part its start and end: `"from": "6:30", "to": "13:00"`. Solvix plays only those times.
   - Express and Module files look the same. Only `"kind"` differs:
     - `"kind": "module"`: one Module Mock, four parts.
-    - `"kind": "express"`: 1 to 4 parts; each part becomes its own Express Mock. Write the title once, with no number, such as "ABC": Solvix names them "ABC #1", "ABC #2"… (one part keeps "ABC").
+    - `"kind": "express"`: 1 to 4 parts; each part becomes its own Express Mock. Write the title once, with no part, such as "ABC": Solvix names them "ABC (Part 1)", "ABC (Part 2)"… (one part keeps "ABC").
   - Times are times in the whole video, like `0:42` or `1:02:05`.
-  - Do not write `minutes` or `checkMinutes`. Solvix adds 2 minutes to check after a Module Mock and 1 after an Express Mock.
+  - Do not write `minutes` or `checkMinutes`. Solvix adds 30 seconds to check after each part.
   - Using an AI to convert Listening material? Give it `LISTENING-AI-INSTRUCTIONS.md`. It holds everything.
 - **Listening: no repeats.** A video is for Express Mocks **or** Module Mocks, never both.
   - Title each video with its kind: `Solvix Listening Module 01`, `Solvix Listening Express 01`.

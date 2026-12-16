@@ -1,6 +1,6 @@
 import {
   chooseOf,
-  LISTENING_CHECK_MINUTES,
+  LISTENING_CHECK_SECONDS,
   numbersOf,
   partStretches,
   type PartStretch,
@@ -109,7 +109,8 @@ export type SheetPart = {
 export type ListeningSheet = {
   readonly module: "listening";
   /** The time to check answers after the last part, in minutes. */
-  readonly checkMinutes: number;
+  /** The checking time after each part, in seconds (decision 215). */
+  readonly checkSeconds: number;
   readonly parts: readonly SheetPart[];
 };
 
@@ -248,7 +249,7 @@ export function listeningSheet(
   const { parts } = test.listening;
   return {
     module: "listening",
-    checkMinutes: LISTENING_CHECK_MINUTES[test.kind],
+    checkSeconds: LISTENING_CHECK_SECONDS,
     parts: partStretches(test.listening).map((stretch, index) => ({
       recording: sheetRecording(stretch, address),
       groups: (parts[index]?.groups ?? []).map((group) => sheetGroup(group, [], addressOf)),

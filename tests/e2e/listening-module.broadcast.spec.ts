@@ -11,7 +11,7 @@ import { silentMp3 } from "./support/audio";
 import { givePremium } from "./support/premium";
 
 // Ticket 09 (decision 204; spec stories 10, 11 and 20): one recording for a whole Listening Test.
-// An Admin imports an Express file of four parts and gets four Drafts, "Title #1" to "Title #4",
+// An Admin imports an Express file of four parts and gets four Drafts, "Title (Part 1)" to "Title (Part 4)",
 // each numbered from 1 and playing its own stretch. A Student takes a Module Mock whose four parts
 // are four stretches of one audio file, with a table, a flow chart, a word list, a map and a
 // "choose two" question; each fits every width, light and dark; the Result counts each number.
@@ -234,24 +234,28 @@ async function plusStudent(page: Page, request: APIRequestContext): Promise<void
 const player = (page: Page) => page.getByRole("region", { name: "The recording" });
 const questions = (page: Page) => page.getByRole("region", { name: "Questions", exact: true });
 
-/** Sound check, then the four stretches one after another; then the checking time. */
-async function listenThrough(page: Page, testId: string): Promise<void> {
+const heading = (page: Page) => player(page).getByRole("heading", { level: 2 });
+const strip = (page: Page) =>
+  page.getByRole("navigation", { name: "Questions" }).getByRole("button");
+
+/** Sound check and the notice, then Part 1 plays (decision 215). */
+async function startListening(page: Page, testId: string): Promise<void> {
   await page.goto(`/tests/${testId}`);
   await page.getByRole("button", { name: /^Start the \d+-minute timer$/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Start the test" }).click();
   await expect(page).toHaveURL(/\/attempts\/[0-9a-f-]{36}$/);
   await player(page).getByRole("button", { name: "Play the test sound" }).click();
   await player(page).getByRole("button", { name: "I can hear it" }).click();
+  const notice = player(page).getByRole("list");
+  await expect(notice).toContainText("There are 4 parts.");
+  await expect(notice).toContainText("After each part you get 30 seconds to check your answers.");
+  await expect(notice).toContainText("The test ends by itself when the time is over.");
   await player(page).getByRole("button", { name: "Start the recording" }).click();
-  await expect(player(page).getByRole("heading", { level: 2 })).toHaveText(
-    "The recording has finished",
-    { timeout: 40_000 },
-  );
-  await expect(player(page)).toContainText(/The test submits itself in [12]:\d\d\./);
+  await expect(heading(page)).toContainText("Part 1 of 4");
 }
 
-/** A table gap, a word from the list, a place on the map and two picks: five right numbers. */
-async function answerTheNewTypes(page: Page): Promise<void> {
+/** Part 1: a table gap and a word from the list, two right numbers. */
+async function answerPartOne(page: Page): Promise<void> {
   const pane = questions(page);
   const table = pane.getByRole("region", { name: "Table to complete" });
   await expect(table.getByRole("columnheader", { name: "Cost each week" })).toBeVisible();
@@ -259,6 +263,11 @@ async function answerTheNewTypes(page: Page): Promise<void> {
   await expect(pane.getByText("Pay the")).toBeVisible();
   await expect(pane.getByRole("list", { name: "Words to choose from" })).toContainText("library");
   await pane.getByRole("combobox", { name: "Answer to question 5" }).selectOption("B");
+}
+
+/** Part 2: a place on the map and two picks, three right numbers. */
+async function answerPartTwo(page: Page): Promise<void> {
+  const pane = questions(page);
   await expect(pane.getByRole("img", { name: /Label the map below/ })).toBeVisible();
   await pane.getByRole("combobox", { name: /Café/ }).selectOption("D");
   await expect(pane.getByText("0 of two picked")).toBeVisible();
@@ -296,12 +305,29 @@ test("a Student takes a Listening Module Mock of four stretches of one recording
 }) => {
   const size = page.viewportSize();
   await plusStudent(page, request);
+  // Four short parts, and 30 seconds of checking time after each.
+  test.setTimeout(240_000);
   const testId = await publishedModuleMock(browser, baseURL);
-  await listenThrough(page, testId);
-  await expect(page.getByRole("navigation", { name: "Questions" }).getByRole("button")).toHaveCount(
-    40,
-  );
-  await answerTheNewTypes(page);
+  await startListening(page, testId);
+  // Only the part that has started is open (decision 215).
+  await expect(strip(page)).toHaveCount(10);
+  await expect(questions(page).getByRole("heading", { name: "Part 2" })).toHaveCount(0);
+  await expect(heading(page)).toHaveText("Part 1 has finished", { timeout: 20_000 });
+  await expect(player(page)).toContainText("You have 30 seconds to check your answers.");
+  await expect(player(page)).toContainText(/Part 2 starts in \d+ seconds?\./);
+  await expect(player(page).getByRole("button")).toHaveCount(0);
+  await answerPartOne(page);
+  // Part 2 starts by itself and its questions open; Part 1 stays open and can be changed.
+  await expect(heading(page)).toContainText("Part 2 of 4", { timeout: 40_000 });
+  await expect(strip(page)).toHaveCount(20);
+  await expect(questions(page).getByRole("heading", { name: "Part 2" })).toBeInViewport();
+  await answerPartTwo(page);
+  const first = questions(page).getByRole("textbox", { name: "Answer to question 1" });
+  await first.fill("59");
+  await first.fill("95");
+  await expect(heading(page)).toHaveText("The recording has finished", { timeout: 120_000 });
+  await expect(player(page)).toContainText("Half a minute is left to check your answers.");
+  await expect(strip(page)).toHaveCount(40);
   await page.reload();
   await expect(questions(page).getByText("2 of two picked")).toBeVisible();
   await fits(page);
@@ -332,9 +358,11 @@ test.describe(() => {
       page.getByRole("heading", { name: /^4 Tests accepted/ }),
     );
     for (const number of [1, 2, 3, 4])
-      await expect(page.getByText(`Imported: ${title} #${String(number)} (club)`)).toBeVisible();
+      await expect(
+        page.getByText(`Imported: ${title} (Part ${String(number)}) (club)`),
+      ).toBeVisible();
     await page.getByRole("link", { name: "Open the Test" }).nth(1).click();
-    await expect(page.getByRole("heading", { name: `${title} #2`, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: `${title} (Part 2)`, level: 1 })).toBeVisible();
     await expect(page.getByRole("main")).toContainText("0:02");
     await expect(page.getByRole("main")).toContainText("When does the club meet, by speaker 4?");
   });

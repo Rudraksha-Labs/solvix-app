@@ -124,20 +124,26 @@ export const LISTENING = {
   sampled: "The test sound is playing. Press “I can hear it” when you hear it.",
   heard: "I can hear it",
   readyTitle: "Step 2 of 2: start when you are ready",
-  readyText:
-    "The recording plays once. You cannot pause it, rewind it or skip ahead. Read the questions first if you like.",
+  readyStarts: "The test starts when you press “Start the recording”. The recording plays once.",
+  readyNoPause:
+    "You cannot pause it, rewind it or skip ahead. It keeps playing if you leave the page.",
+  readyOnePart: "After the recording you get 30 seconds to check your answers.",
+  readyEnds: "The test ends by itself when the time is over. You can submit before that.",
   start: "Start the recording",
   loading: "Getting the recording ready…",
-  resumeTitle: "The recording stopped when the page closed",
+  resumeTitle: "The recording kept playing while you were away",
   resumeText:
-    "It carries on from where it stopped, never earlier. The timer kept running while you were away.",
+    "It carries on from where it is now. The part you missed is not played again, and the timer kept running.",
   carryOn: "Carry on with the recording",
   playing: "The recording is playing",
   progress: "How far through the recording",
-  once: "It cannot be paused or replayed",
+  showVideo: "Show the video",
+  hideVideo: "Hide the video",
   waiting: "Waiting for the connection. The recording carries on from here when it is back.",
   volume: "Volume",
   endedTitle: "The recording has finished",
+  checkNow: "You have 30 seconds to check your answers.",
+  lastCheck: "Half a minute is left to check your answers.",
   brokenTitle: "This recording cannot be played",
   brokenText:
     "Your test was stopped before it began, so it was not counted: your Monthly Allowance is as it was.",
@@ -164,15 +170,42 @@ export function placeWords(seconds: number, duration: number | null): string {
   return duration === null ? here : `${here} of ${minutesAndSeconds(duration)}`;
 }
 
-/** The playing title with its part: "The recording is playing · Part 2 of 4". */
+/** The playing title, short for the slim bar (decision 218): "Playing · Part 2 of 4". */
 export function playingWords(part: number, parts: number): string {
   if (parts < 2) return LISTENING.playing;
-  return `${LISTENING.playing} · ${partName(part)} of ${String(parts)}`;
+  return `Playing · ${partName(part)} of ${String(parts)}`;
 }
 
-/** The checking time's line (story 104). */
+/** The last checking time's line (story 104; decision 215). */
 export function checkingWords(left: string): string {
-  return `Check your answers. The test submits itself in ${left}.`;
+  return `The test submits itself in ${left}.`;
+}
+
+/** What the start step says before the recording starts, by how many parts (decision 215). */
+export function readyLines(parts: number): readonly string[] {
+  const middle =
+    parts < 2
+      ? [LISTENING.readyOnePart]
+      : [
+          `There are ${String(parts)} parts. A part's questions show when that part starts.`,
+          "After each part you get 30 seconds to check your answers. You can go back to an earlier part, but not on to a later one.",
+        ];
+  return [LISTENING.readyStarts, LISTENING.readyNoPause, ...middle, LISTENING.readyEnds];
+}
+
+/** A part's checking time: "Part 1 has finished". */
+export function partEndedWords(part: number): string {
+  return `${partName(part)} has finished`;
+}
+
+/** "Part 2 starts in 24 seconds." */
+export function nextPartWords(part: number, left: number): string {
+  return `${partName(part)} starts in ${String(left)} second${left === 1 ? "" : "s"}.`;
+}
+
+/** What a screen reader hears when a later part starts. */
+export function partStartedWords(part: number): string {
+  return `${partName(part)} has started. Its questions are on the screen.`;
 }
 
 /** The Writing screen's words (ticket 27; stories 109 to 117; prototype: Writing test). */

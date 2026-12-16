@@ -40,6 +40,8 @@ export const TYPES_FOR: Readonly<Record<"reading" | "listening", readonly FormTy
   ],
   listening: [
     "multiple_choice",
+    "true_false_not_given",
+    "yes_no_not_given",
     "sentence_completion",
     "summary_completion",
     "table_completion",

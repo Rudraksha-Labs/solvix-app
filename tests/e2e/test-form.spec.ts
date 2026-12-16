@@ -196,8 +196,8 @@ test("an Admin enters a Listening Test, chooses Express Mocks, and changes a tim
   await choice.getByText("Express Mocks, one for each part").click();
   await page.getByRole("button", { name: "Make them" }).click();
   await expect(page).toHaveURL(/\/admin\/tests\?module=listening/, { timeout: 20_000 });
-  await expect(page.getByRole("link", { name: `${title} #1` })).toBeVisible();
-  await page.getByRole("link", { name: `${title} #2` }).click();
+  await expect(page.getByRole("link", { name: `${title} (Part 1)` })).toBeVisible();
+  await page.getByRole("link", { name: `${title} (Part 2)` }).click();
   await expect(page).toHaveURL(/\/admin\/tests\/[0-9a-f-]{36}$/);
   await page.goto(`${page.url()}/edit`);
   const ends = page.getByLabel("Ends at", { exact: true });

@@ -48,10 +48,12 @@ const NO_MINUTES =
   'a Listening Test has no "minutes": Solvix works out its length from the parts\' "from" and "to", plus the checking time';
 
 /**
- * An Express file of several parts gives its title once; Solvix adds "#1" to "#4" itself
- * (decision 204). A one-part Test may end in a number: each Express Mock made is one.
+ * An Express file of several parts gives its title once; Solvix adds "(Part 1)" to
+ * "(Part 4)" itself (decision 211; "#1" to "#4" before it). So such a title may not already end
+ * in a part, in either way of writing it; a plain number at the end ("Set 1") is fine. A one-part
+ * Test may end in either: each Express Mock made is one.
  */
-const NUMBERED_TITLE = /#\s*\d+\s*$/;
+const NUMBERED_TITLE = /(#\s*\d+|\(\s*part\s*\d+\s*\))\s*$/i;
 
 const listeningTest = strict(
   { ...BASE, module: z.literal("listening"), listening: listeningSchema },
@@ -64,7 +66,7 @@ const listeningTest = strict(
     problem(
       context,
       ["title"],
-      '"title" is written once, without a number: Solvix names each part\'s Express Mock "Title #1", "Title #2"…',
+      '"title" is written once, without a part: Solvix names each part\'s Express Mock "Title (Part 1)", "Title (Part 2)"…',
     );
 });
 

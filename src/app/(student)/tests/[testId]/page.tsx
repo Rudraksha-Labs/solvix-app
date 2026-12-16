@@ -32,7 +32,7 @@ import { StartAction as Action } from "./_parts/start-action";
 import styles from "./_parts/start.module.css";
 import {
   allowanceWords,
-  partWords,
+  questionsWords,
   passageWords,
   recordingWords,
   START,
@@ -109,7 +109,7 @@ function Inside({ facts }: Readonly<{ facts: StartFacts }>): ReactNode {
                 <FileText key="p" aria-hidden="true" strokeWidth={2.4} />,
                 passageWords(facts.passages, facts.passageTitle),
               ],
-          ...facts.parts.map((part): Line => [icon, partWords(part.type, part.questions)]),
+          [icon, questionsWords(facts.parts.reduce((total, part) => total + part.questions, 0))],
         ];
   return (
     <section className={styles["card"]} aria-labelledby="inside-title">

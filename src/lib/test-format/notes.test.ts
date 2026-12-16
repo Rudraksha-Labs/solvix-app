@@ -1,6 +1,6 @@
 import { formatFolders } from "@tests/support/format-checker";
 
-import { checkTestJson, expressTests, notesOn } from ".";
+import { checkTestJson, expressTests, notesOn, type TestFile } from ".";
 import { numberRuns } from "./notes";
 
 // One line for the questions without an explanation (16 December 2026), and an Express Mock
@@ -61,5 +61,35 @@ describe("the note on questions without an explanation", () => {
       expect(lines).toHaveLength(1);
       expect(lines[0]).not.toBe(wholeLine);
     }
+  });
+});
+
+describe("a Listening Express that starts past 1 (decision 210)", () => {
+  /** The template's second Express Mock: one part whose numbers start past 1. */
+  function second(): TestFile {
+    const split = expressTests(templateWithout("listening-express"));
+    const piece = split.ok ? split.tests[1] : undefined;
+    if (piece === undefined) throw new Error("no second piece");
+    return piece;
+  }
+
+  /** The Test checked again with its question numbers changed. */
+  function checkedWith(test: TestFile, change: (number: number, index: number) => number) {
+    let index = 0;
+    const text = JSON.stringify(test, (key, value: unknown) =>
+      key === "number" && typeof value === "number" ? change(value, index++) : value,
+    );
+    return checkTestJson(new TextEncoder().encode(text));
+  }
+
+  it("is accepted alone: its numbers run on from its first", () => {
+    expect(checkedWith(second(), (number) => number).ok).toBe(true);
+  });
+
+  it("is refused when a number is skipped, naming where they must run on from", () => {
+    const skipped = checkedWith(second(), (number, index) => (index === 0 ? number : number + 1));
+    expect(skipped.ok ? "" : skipped.problems.join(" ")).toMatch(
+      /must run on from \d+ with none skipped/,
+    );
   });
 });

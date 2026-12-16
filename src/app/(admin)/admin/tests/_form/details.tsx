@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { LISTENING_CHECK_MINUTES } from "@/lib/test-format";
 import {
   changeTop,
   EXPRESS_MINUTES_MAX,
@@ -84,7 +83,7 @@ function OpenLength({ work }: Readonly<{ work: ListeningWork }>): ReactNode {
             : `As one Module Mock: ${String(lengths.module)} minutes. As Express Mocks: ${lengths.express.map(String).join(", ")} minutes.`}
         </span>
         <span className={styles["hint"]}>
-          The parts&apos; times, then 2 minutes to check a Module Mock, 1 minute each Express Mock.
+          The parts&apos; times, with 30 seconds to check answers after each part.
         </span>
       </div>
     </div>
@@ -99,7 +98,6 @@ function ListeningLength(): ReactNode {
   const { work } = useForm();
   if (work.module !== "listening") return null;
   if (work.kindOpen === true) return <OpenLength work={work} />;
-  const check = LISTENING_CHECK_MINUTES[work.kind];
   const minutes = listeningWorkMinutes(work);
   return (
     <div className={styles["rule"]}>
@@ -111,7 +109,7 @@ function ListeningLength(): ReactNode {
             : `${String(minutes)} minutes`}
         </span>
         <span className={styles["hint"]}>
-          {`The parts' times, then ${String(check)} minute${check === 1 ? "" : "s"} to check answers.`}
+          The parts&apos; times, with 30 seconds to check answers after each part.
         </span>
       </div>
     </div>

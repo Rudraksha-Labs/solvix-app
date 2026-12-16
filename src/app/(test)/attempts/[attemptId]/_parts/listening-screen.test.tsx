@@ -86,6 +86,29 @@ async function startPlaying() {
   return shown;
 }
 
+/** A part ends as its player says so. */
+async function endPart(deck: ReturnType<typeof fakeDeck>, part: number): Promise<void> {
+  await act(async () => {
+    deck.parts[part]?.events.onEnded();
+    await Promise.resolve();
+  });
+}
+
+/** The clock in hand, for the 30 seconds of checking time (decision 215). */
+function holdTheClock(): void {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+}
+
+async function passCheckingTime(): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30_000);
+  });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("before the recording (stories 97 and 98)", () => {
   it("holds the timer at the Test's length through the sound check", () => {
     show();
@@ -93,6 +116,28 @@ describe("before the recording (stories 97 and 98)", () => {
     expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
       "Step 1 of 2: sound check",
     );
+  });
+
+  it("is a page of its own: no questions until the recording starts (decision 208)", async () => {
+    const { deck } = show();
+    expect(screen.queryByRole("region", { name: "Questions" })).not.toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("data-alone");
+    fireEvent.click(screen.getByRole("button", { name: "I can hear it" }));
+    // The notice says how the test runs before it starts (decision 215).
+    const notice = within(player()).getByRole("list");
+    expect(notice).toHaveTextContent("The test starts when you press “Start the recording”.");
+    expect(notice).toHaveTextContent("It keeps playing if you leave the page.");
+    expect(notice).toHaveTextContent("There are 2 parts.");
+    expect(notice).toHaveTextContent("After each part you get 30 seconds to check your answers.");
+    expect(notice).toHaveTextContent("The test ends by itself when the time is over.");
+    expect(screen.queryByRole("region", { name: "Questions" })).not.toBeInTheDocument();
+    loadAll(deck);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Start the recording" }));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("region", { name: "Questions" })).toBeInTheDocument();
+    expect(screen.getByRole("main")).not.toHaveAttribute("data-alone");
   });
 
   it("plays the sample at the chosen volume, and the volume reaches every part", () => {
@@ -129,12 +174,13 @@ describe("while it plays (stories 99 to 103)", () => {
   it("shows that it is playing, its part and how far through, with only the volume to change", async () => {
     await startPlaying();
     expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
-      "The recording is playing · Part 1 of 2",
+      "Playing · Part 1 of 2",
     );
     expect(
       within(player()).getByRole("progressbar", { name: "How far through the recording" }),
     ).toBeInTheDocument();
-    expect(within(player()).getByText("It cannot be paused or replayed")).toBeInTheDocument();
+    // One slim bar (decision 218): the part, the track, the time and the volume.
+    expect(player().querySelector("[data-slim]")).not.toBeNull();
     expect(within(player()).getByRole("slider", { name: "Volume" })).toBeInTheDocument();
     expect(within(player()).queryAllByRole("button")).toEqual([]);
   });
@@ -142,7 +188,7 @@ describe("while it plays (stories 99 to 103)", () => {
   it("keeps the questions on screen, and saves a chosen answer", async () => {
     const { save } = await startPlaying();
     const questions = screen.getByRole("region", { name: "Questions" });
-    expect(within(questions).getByRole("heading", { name: "Part 2" })).toBeInTheDocument();
+    expect(within(questions).getByRole("heading", { name: "Part 1" })).toBeInTheDocument();
     const [first] = within(questions).getAllByRole("radio", { name: /Second/ });
     if (first === undefined) throw new Error("no option");
     fireEvent.click(first);
@@ -153,12 +199,63 @@ describe("while it plays (stories 99 to 103)", () => {
     });
   });
 
+  it("opens a part's questions when it starts, after 30 seconds to check the part before (decision 215)", async () => {
+    holdTheClock();
+    const { deck } = await startPlaying();
+    const questions = screen.getByRole("region", { name: "Questions" });
+    const partTwo = () => within(questions).queryByRole("heading", { name: "Part 2" });
+    const strip = (): readonly string[] =>
+      within(screen.getByRole("contentinfo"))
+        .getAllByRole("button", { name: /^Question \d+/ })
+        .map((button) => button.textContent);
+    expect(partTwo()).not.toBeInTheDocument();
+    expect(strip()).toEqual(["1"]);
+    await endPart(deck, 0);
+    expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Part 1 has finished",
+    );
+    expect(within(player()).getByRole("status")).toHaveTextContent(
+      "You have 30 seconds to check your answers.",
+    );
+    expect(within(player()).getByText("Part 2 starts in 30 seconds.")).toBeInTheDocument();
+    // Nothing skips the wait, and the next part stays shut during it.
+    expect(within(player()).queryAllByRole("button")).toEqual([]);
+    expect(partTwo()).not.toBeInTheDocument();
+    expect(deck.parts[1]?.plays).toEqual([]);
+    await passCheckingTime();
+    expect(deck.parts[1]?.plays).toEqual([0]);
+    expect(partTwo()).toBeInTheDocument();
+    expect(strip()).toEqual(["1", "2"]);
+    expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent("Part 2 of 2");
+    expect(within(player()).getByRole("status")).toHaveTextContent("Part 2 has started.");
+    // The earlier part stays open: its answer can still be changed.
+    expect(within(questions).getByRole("heading", { name: "Part 1" })).toBeInTheDocument();
+    expect(within(questions).getAllByRole("radio").length).toBeGreaterThan(3);
+  });
+
   it("says when the connection holds the sound up", async () => {
     const { deck } = await startPlaying();
     act(() => {
       deck.parts[0]?.events.onWaiting(true);
     });
     expect(within(player()).getByRole("status")).toHaveTextContent("Waiting for the connection.");
+  });
+
+  it("has a button that shows and folds away a playing video, and none for an audio part", async () => {
+    holdTheClock();
+    const { deck } = await startPlaying();
+    // Part 1 is an audio file: nothing to show.
+    expect(screen.queryByRole("button", { name: "Show the video" })).not.toBeInTheDocument();
+    await endPart(deck, 0);
+    await passCheckingTime();
+    const toggle = screen.getByRole("button", { name: "Show the video" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Hide the video" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(toggle.parentElement).toHaveAttribute("data-video-open");
   });
 
   it("puts a video part under a cover that takes every click, hidden from screen readers", () => {
@@ -170,22 +267,21 @@ describe("while it plays (stories 99 to 103)", () => {
 });
 
 describe("after the last part (story 104)", () => {
-  it("gives the checking time with the time left to submit", async () => {
+  it("gives the last half minute with the time left to submit", async () => {
+    holdTheClock();
     const { deck, server } = await startPlaying();
-    await act(async () => {
-      deck.parts[0]?.events.onEnded();
-      await Promise.resolve();
-    });
-    await act(async () => {
-      deck.parts[1]?.events.onEnded();
-      await Promise.resolve();
-    });
+    await endPart(deck, 0);
+    await passCheckingTime();
+    await endPart(deck, 1);
     expect(server.calls.report.at(-1)).toMatchObject({ part: 1, ended: true });
     expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
       "The recording has finished",
     );
+    expect(within(player()).getByRole("status")).toHaveTextContent(
+      "Half a minute is left to check your answers.",
+    );
     expect(
-      within(player()).getByText(/^Check your answers\. The test submits itself in \d+:\d\d\.$/),
+      within(player()).getByText(/^The test submits itself in \d+:\d\d\.$/),
     ).toBeInTheDocument();
   });
 });
@@ -211,10 +307,10 @@ describe("a recording that cannot be played (story 108)", () => {
 });
 
 describe("a page opened again (story 103)", () => {
-  it("carries on from the place kept, after a press, never earlier", async () => {
+  it("carries on from where the recording is now, after a press, never earlier", async () => {
     const { deck, server } = show({ started: true, place: { part: 1, seconds: 30 }, ended: false });
     expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
-      "The recording stopped when the page closed",
+      "The recording kept playing while you were away",
     );
     const carryOn = screen.getByRole("button", { name: "Carry on with the recording" });
     expect(carryOn).toBeDisabled();
@@ -223,7 +319,9 @@ describe("a page opened again (story 103)", () => {
       fireEvent.click(carryOn);
       await Promise.resolve();
     });
-    expect(deck.parts[1]?.plays).toEqual([30]);
+    expect(deck.parts[1]?.plays).toHaveLength(1);
+    expect(deck.parts[1]?.plays[0]).toBeGreaterThanOrEqual(30);
+    expect(deck.parts[1]?.plays[0]).toBeLessThan(35);
     expect(server.calls.start).toEqual([]);
     expect(screen.getByRole("timer", { name: "Time left" })).toHaveTextContent("15:00");
   });

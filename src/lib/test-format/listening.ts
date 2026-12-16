@@ -1,28 +1,25 @@
 import { z } from "zod";
 
+import { CHECK_SECONDS } from "@/lib/forms/recording-place";
+
 import { list, problem, strict } from "./fields";
 import { groupsSchema, type QuestionGroup } from "./groups";
 import { mediaName, youtubeIdSchema } from "./media";
-import type { TestKind } from "./words";
 
 /**
  * Listening (README section 6; decision 204, 12 December 2026): one recording for the whole
  * Test, an audio file or a YouTube video, never cut. Each part gives its own "from" and "to" in
  * that recording, and the parts play one after another. A Listening Test has no "minutes" and
- * no "checkMinutes": its length is its parts' times plus a fixed checking time (2 minutes after
- * a Module Mock's last part, 1 after an Express Mock's part). A `source` is a time in the
- * recording.
+ * no "checkMinutes": its length is its parts' times plus a fixed checking time, 30 seconds
+ * after each part (decision 215, 16 December 2026). A `source` is a time in the recording.
  */
 
 /** A time in a recording: 7:45, 12:05 or 1:02:05. */
 export const RECORDING_TIME = /^\d{1,2}:[0-5]\d(?::[0-5]\d)?$/;
 const TIME_WORDS = "written like 7:45 or 1:02:05";
 
-/** The checking time after the recording ends, fixed by the kind of Test (decision 204). */
-export const LISTENING_CHECK_MINUTES: Readonly<Record<TestKind, number>> = {
-  module: 2,
-  express: 1,
-};
+/** The checking time after each part, in seconds, for both Test Kinds (decision 215). */
+export const LISTENING_CHECK_SECONDS = CHECK_SECONDS;
 
 /** A time in a recording, in seconds. */
 export function secondsOf(time: string): number {
@@ -103,7 +100,7 @@ function orderRule(content: { readonly parts: Times }, context: z.RefinementCtx)
 }
 
 const CHECK_MINUTES =
-  'there is no "checkMinutes": Solvix gives 2 minutes to check answers after a Module Mock and 1 minute after an Express Mock';
+  'there is no "checkMinutes": Solvix gives 30 seconds to check answers after each part';
 
 /** A Listening Test's content. */
 export const listeningSchema = strict(
@@ -147,8 +144,15 @@ export function partStretches(content: ListeningContent): readonly PartStretch[]
   }));
 }
 
-/** How long a Listening Test lasts, in whole minutes: its parts, then its checking time. */
-export function listeningMinutes(content: ListeningContent, kind: TestKind): number {
-  const seconds = partStretches(content).reduce((total, each) => total + each.to - each.from, 0);
-  return Math.ceil(seconds / 60) + LISTENING_CHECK_MINUTES[kind];
+/** How long a Listening Test lasts, in seconds: each part, then its checking time. */
+export function listeningSeconds(content: ListeningContent): number {
+  return partStretches(content).reduce(
+    (total, each) => total + each.to - each.from + LISTENING_CHECK_SECONDS,
+    0,
+  );
+}
+
+/** How long a Listening Test lasts, in whole minutes, rounded up (cards and lists). */
+export function listeningMinutes(content: ListeningContent): number {
+  return Math.ceil(listeningSeconds(content) / 60);
 }

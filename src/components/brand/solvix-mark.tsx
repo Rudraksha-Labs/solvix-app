@@ -66,13 +66,14 @@ export function MarkShapes({
   );
 }
 
-/** The words under the loader (owner, 8 December 2026); screen readers hear "Loading". */
+/** The words under the reload splash (owner, 8 December 2026); screen readers hear "Loading". */
 export const LOADER_WORDS = "Getting it ready…";
 
 /**
- * A page that is coming (story 265; DS-20; owner, 7 December 2026): the mark's corner chase and
- * the words "Getting it ready…", in the middle of the space the page will take. Never a blank screen. With
- * `cover`, it covers the page on the paper colour (a tab switching, decision 192).
+ * A page that is coming (story 265; DS-20; owner, 7 December 2026): the mark's corner chase in
+ * the middle of the space the page will take. Never a blank screen. It has no words (owner, 16
+ * December 2026, decision 212): the words "Getting it ready…" belong to the reload splash only;
+ * a page or tab switching shows the mark alone. Screen readers still hear "Loading".
  */
 export function MarkLoader({ section = false }: Readonly<{ section?: boolean }>): ReactNode {
   return (
@@ -84,7 +85,6 @@ export function MarkLoader({ section = false }: Readonly<{ section?: boolean }>)
       data-section={section ? "true" : undefined}
     >
       <MarkShapes moving="always" />
-      <span>{LOADER_WORDS}</span>
     </div>
   );
 }

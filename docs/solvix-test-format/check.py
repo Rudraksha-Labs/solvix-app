@@ -35,8 +35,8 @@ FIXED = {"true_false_not_given": ("TRUE", "FALSE", "NOT GIVEN"), "yes_no_not_giv
 # completion and map labelling on 12 December 2026 (decision 204).
 TYPES = {
     "multiple_choice": (("reading", "listening"), 1),
-    "true_false_not_given": (("reading",), 1),
-    "yes_no_not_given": (("reading",), 1),
+    "true_false_not_given": (("reading", "listening"), 1),
+    "yes_no_not_given": (("reading", "listening"), 1),
     "matching_headings": (("reading",), 1),
     "sentence_completion": (("reading", "listening"), 1),
     "summary_completion": (("reading", "listening"), 1),
@@ -417,7 +417,7 @@ class Test:
 
     def listening(self, l):
         if isinstance(l, dict) and "checkMinutes" in l:
-            self.err("listening", 'there is no "checkMinutes": Solvix gives 2 minutes to check answers after a Module Mock and 1 minute after an Express Mock')
+            self.err("listening", 'there is no "checkMinutes": Solvix gives 30 seconds to check answers after each part')
             l = {k: v for k, v in l.items() if k != "checkMinutes"}
         if not self.only(l, ("recording", "parts"), "listening"):
             return 0
@@ -560,8 +560,8 @@ class Test:
         self.text(data, "title", "", max_len=120)
         minutes = data.get("minutes")
         several = isinstance(data.get("listening"), dict) and isinstance(data["listening"].get("parts"), list) and len(data["listening"]["parts"]) > 1
-        if module == "listening" and kind == "express" and several and isinstance(data.get("title"), str) and re.search(r"#\s*\d+\s*$", data["title"]):
-            self.err("", '"title" is written once, without a number: Solvix names each part\'s Express Mock "Title #1", "Title #2"…')
+        if module == "listening" and kind == "express" and several and isinstance(data.get("title"), str) and re.search(r"(#\s*\d+|\(\s*part\s*\d+\s*\))\s*$", data["title"], re.I):
+            self.err("", '"title" is written once, without a part: Solvix names each part\'s Express Mock "Title (Part 1)", "Title (Part 2)"…')
         if module == "listening":
             if "minutes" in data:
                 self.err("", 'a Listening Test has no "minutes": Solvix works out its length from the parts\' "from" and "to", plus the checking time')
@@ -583,12 +583,15 @@ class Test:
             which = "Question" if len(self.no_explanation) == 1 else "Questions"
             self.warn("", f'{which} {number_runs(self.no_explanation)}: no "explanation", so Max Students will see only the correct answer')
         nums = self.numbers
-        if nums and sorted(nums) != list(range(1, len(nums) + 1)):
+        # A Listening Express keeps the numbers of its part of the recording (the recording says
+        # "questions 21 to 24"), so it may start past 1; every other Test starts at 1.
+        start = max(1, min(nums)) if nums and module == "listening" and kind == "express" else 1
+        if nums and sorted(nums) != list(range(start, start + len(nums))):
             dup = sorted({n for n in nums if nums.count(n) > 1})
             if dup:
                 self.err("", f"question number {', '.join(map(str, dup))} appears more than once (a \"choose two\" question uses two numbers)")
             else:
-                self.err("", "question numbers must run 1, 2, 3 with none skipped")
+                self.err("", "question numbers must run 1, 2, 3 with none skipped" if start == 1 else f"question numbers must run on from {start} with none skipped")
         elif nums != sorted(nums):
             self.err("", "questions must be in number order")
         for f in self.files:
@@ -615,8 +618,8 @@ class Test:
                 if count > 4:
                     todo.append(f"a Listening Express file has 1 to 4 parts (this has {count})")
                 for pi, secs in enumerate(self.part_lengths, 1):
-                    if secs > 14 * 60:
-                        todo.append(f"Part {pi} is longer than 14 minutes; an Express Mock lasts 15 minutes at most, with its checking minute")
+                    if secs > 14 * 60 + 30:
+                        todo.append(f"Part {pi} is longer than 14 minutes 30 seconds; an Express Mock lasts 15 minutes at most, with its 30 seconds of checking time")
             elif count != 1:
                 todo.append(f"an Express Test has one {'passage' if module == 'reading' else 'part' if module == 'listening' else 'task'} (this has {count})")
             if module != "listening" and isinstance(minutes, int) and minutes > 15:

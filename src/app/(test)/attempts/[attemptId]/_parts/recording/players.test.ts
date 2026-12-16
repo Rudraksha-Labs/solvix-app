@@ -189,6 +189,9 @@ function fakeYouTube(): { readonly api: YouTubeApi; readonly made: FakeVideo[] }
     destroy(): void {
       this.calls.push("destroy");
     }
+    unloadModule(name: string): void {
+      this.calls.push(`unload ${name}`);
+    }
   }
   return { api: { Player }, made };
 }
@@ -209,6 +212,15 @@ describe("a YouTube video", () => {
     if (made === undefined) throw new Error("no player made");
     return { made, told, player };
   }
+
+  it("takes the captions away when it is ready and each time it starts to play", async () => {
+    const { made } = await video();
+    expect(PLAYER_VARS).toMatchObject({ cc_load_policy: 0 });
+    made.options.events.onReady();
+    expect(made.calls.filter((call) => call === "unload captions")).toHaveLength(1);
+    made.options.events.onStateChange({ data: YT_STATE.playing });
+    expect(made.calls.filter((call) => call === "unload captions")).toHaveLength(2);
+  });
 
   it("is YouTube's no-cookie player with its controls, keyboard and related videos off", async () => {
     const { made, told, player } = await video();

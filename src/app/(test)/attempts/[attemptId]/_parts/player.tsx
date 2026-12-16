@@ -1,21 +1,20 @@
 "use client";
 
-import { Headphones, TriangleAlert, Volume2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown, ChevronUp, Headphones, TriangleAlert, Volume2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { Button, ButtonLink } from "@/components/form/button";
-import { clockWords } from "@/components/test/clock";
-import { useTimeLeft } from "@/components/test/timer";
 import type { ListeningSheet } from "@/modules/attempts";
 import { Fill } from "@/components/ui/fill";
 
 import { ReportButton } from "../../../../(student)/_help/report-button";
 
 import styles from "./listening.module.css";
+import { Checking } from "./checking-step";
 import { allLoaded, type Flow } from "./recording/flow";
 import type { RecordingEngine, RecordingView } from "./recording/engine";
 import type { Clock } from "./use-attempt";
-import { checkingWords, LISTENING, placeWords, playingWords } from "./words";
+import { LISTENING, partStartedWords, placeWords, playingWords, readyLines } from "./words";
 
 /**
  * The Listening player (ticket 25; stories 97 to 104 and 108; design system 10.10 `.player`;
@@ -69,17 +68,26 @@ function SoundCheck({ view, engine }: Readonly<{ view: RecordingView; engine: En
 
 type StartProps = {
   readonly title: string;
-  readonly text: string;
+  /** What to know before pressing: one line, or a short list (decision 215). */
+  readonly lines: readonly string[];
   readonly button: string;
   readonly ready: boolean;
   readonly onStart: () => void;
 };
 
-function StartStep({ title, text, button, ready, onStart }: StartProps): ReactNode {
+function StartStep({ title, lines, button, ready, onStart }: StartProps): ReactNode {
   return (
     <>
       <h2>{title}</h2>
-      <p>{text}</p>
+      {lines.length === 1 ? (
+        <p>{lines[0]}</p>
+      ) : (
+        <ul className={styles["notice"]}>
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       <div className={styles["acts"]}>
         <Button disabled={!ready} onClick={onStart}>
           {button}
@@ -123,10 +131,7 @@ function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engin
       >
         <Fill share={share} />
       </div>
-      <div className={styles["place"]}>
-        <span>{placeWords(flow.seconds, flow.duration)}</span>
-        <span>{LISTENING.once}</span>
-      </div>
+      <span className={styles["time"]}>{placeWords(flow.seconds, flow.duration)}</span>
       {flow.waiting ? (
         <p className={styles["waiting"]} role="status">
           <TriangleAlert aria-hidden="true" strokeWidth={2.4} />
@@ -134,22 +139,13 @@ function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engin
         </p>
       ) : null}
       <Volume view={view} engine={engine} />
+      {flow.part > 0 ? (
+        <p className="sr-only" role="status">
+          {partStartedWords(flow.part)}
+        </p>
+      ) : null}
     </>
   );
-}
-
-function Checking({ clock }: Readonly<{ clock: Clock }>): ReactNode {
-  const left = useTimeLeft({ deadline: clock.deadline, serverNow: clock.now, onZero: noop });
-  return (
-    <>
-      <h2>{LISTENING.endedTitle}</h2>
-      <p>{checkingWords(clockWords(left))}</p>
-    </>
-  );
-}
-
-function noop(): void {
-  return;
 }
 
 function Broken({
@@ -200,27 +196,33 @@ function Step({ view, engine, clock, testId }: StepProps): ReactNode {
     case "check":
       return <SoundCheck view={view} engine={engine} />;
     case "ready":
-      return <StartStep {...LISTEN_READY} ready={ready} onStart={start} />;
+      return (
+        <StartStep
+          title={LISTENING.readyTitle}
+          lines={readyLines(view.flow.parts)}
+          button={LISTENING.start}
+          ready={ready}
+          onStart={start}
+        />
+      );
     case "resume":
       return <StartStep {...LISTEN_RESUME} ready={ready} onStart={start} />;
     case "playing":
       return <Playing view={view} engine={engine} />;
     case "checking":
-      return <Checking clock={clock} />;
+      return (
+        <Checking flow={view.flow} clock={clock}>
+          <Volume view={view} engine={engine} />
+        </Checking>
+      );
     case "broken":
       return <Broken view={view} engine={engine} testId={testId} />;
   }
 }
 
-const LISTEN_READY = {
-  title: LISTENING.readyTitle,
-  text: LISTENING.readyText,
-  button: LISTENING.start,
-} as const;
-
 const LISTEN_RESUME = {
   title: LISTENING.resumeTitle,
-  text: LISTENING.resumeText,
+  lines: [LISTENING.resumeText],
   button: LISTENING.carryOn,
 } as const;
 
@@ -247,11 +249,42 @@ function Videos({ sheet, mount, view }: Pick<PlayerProps, "sheet" | "mount" | "v
   );
 }
 
+type ToggleProps = { readonly open: boolean; readonly onToggle: () => void };
+
+/**
+ * On a phone the video is folded away until asked for (owner, 16 December 2026): it takes room
+ * the questions need, and the test is heard, not watched. The sound plays on either way. From
+ * 760 px the video always shows and this button is not drawn (CSS).
+ */
+function VideoToggle({ open, onToggle }: Readonly<ToggleProps>): ReactNode {
+  return (
+    <button type="button" className={styles["videoToggle"]} aria-expanded={open} onClick={onToggle}>
+      {open ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+      {open ? LISTENING.hideVideo : LISTENING.showVideo}
+    </button>
+  );
+}
+
 export function Player({ sheet, mount, ...step }: PlayerProps): ReactNode {
+  const [videoOpen, setVideoOpen] = useState(false);
+  const { flow } = step.view;
+  const video = flow.phase === "playing" && sheet.parts[flow.part]?.recording.kind === "youtube";
   return (
     <section className={styles["player"]} aria-label={LISTENING.player}>
-      <div className={styles["in"]}>
+      <div
+        className={styles["in"]}
+        data-video-open={videoOpen ? "" : undefined}
+        data-slim={flow.phase === "playing" || flow.phase === "checking" ? "" : undefined}
+      >
         <Step {...step} />
+        {video ? (
+          <VideoToggle
+            open={videoOpen}
+            onToggle={() => {
+              setVideoOpen((now) => !now);
+            }}
+          />
+        ) : null}
         <Videos sheet={sheet} mount={mount} view={step.view} />
       </div>
     </section>

@@ -1,6 +1,6 @@
 import {
   checkTest,
-  LISTENING_CHECK_MINUTES,
+  LISTENING_CHECK_SECONDS,
   publishProblems,
   RECORDING_TIME,
   secondsOf,
@@ -176,9 +176,9 @@ export function listeningLengths(
 ): { readonly module: number; readonly express: readonly number[] } | null {
   const lengths = work.parts.map(partSeconds);
   if (lengths.length === 0 || lengths.some((seconds) => seconds === null)) return null;
-  const seconds = lengths.reduce<number>((total, each) => total + (each ?? 0), 0);
+  const each = lengths.map((seconds) => (seconds ?? 0) + LISTENING_CHECK_SECONDS);
   return {
-    module: Math.ceil(seconds / 60) + LISTENING_CHECK_MINUTES.module,
-    express: lengths.map((each) => Math.ceil((each ?? 0) / 60) + LISTENING_CHECK_MINUTES.express),
+    module: Math.ceil(each.reduce((total, seconds) => total + seconds, 0) / 60),
+    express: each.map((seconds) => Math.ceil(seconds / 60)),
   };
 }

@@ -17,8 +17,8 @@ export const CURRENT_RELEASE = 1;
 /** README section 7: every Question Type, the Modules that may use it, and its Release. */
 export const QUESTION_TYPES = {
   multiple_choice: { modules: ["reading", "listening"], release: 1 },
-  true_false_not_given: { modules: ["reading"], release: 1 },
-  yes_no_not_given: { modules: ["reading"], release: 1 },
+  true_false_not_given: { modules: ["reading", "listening"], release: 1 },
+  yes_no_not_given: { modules: ["reading", "listening"], release: 1 },
   matching_headings: { modules: ["reading"], release: 1 },
   sentence_completion: { modules: ["reading", "listening"], release: 1 },
   summary_completion: { modules: ["reading", "listening"], release: 1 },

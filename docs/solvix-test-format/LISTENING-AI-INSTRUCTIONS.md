@@ -77,7 +77,7 @@ The whole video is uploaded **once**. Nobody cuts it into parts. Each part says 
 }
 ```
 
-On import, Solvix turns **each part of an Express file into its own Express Mock**: "Listening Express 2 #1" (Part 1), "#2", "#3" and "#4". Each one plays its own part, then gives 1 minute to check. Solvix numbers each one's questions again from 1, so you do not.
+On import, Solvix turns **each part of an Express file into its own Express Mock**: "Listening Express 2 (Part 1)", "(Part 2)", "(Part 3)" and "(Part 4)". Each one plays its own part, then gives 30 seconds to check. Each one keeps its question numbers as you wrote them (Part 3's Express Mock shows 21 to 30, as the recording says them), so number exactly as the source does.
 
 Rules:
 
@@ -87,8 +87,8 @@ Rules:
 - **Every** part has `from` and `to`. `to` comes after `from`. A part's `from` is never before the previous part's `to`.
 - Take every time from the person or the source. **Never guess a time.** If one is missing, stop and ask.
 - Write times as `m:ss` or `h:mm:ss`: `0:42`, `12:05`, `1:02:05`. Count every time from the start of the **whole video**, never from the start of the part.
-- **Do not write `minutes` or `checkMinutes`.** Solvix works out the length from the parts' times. It gives 2 minutes to check answers after a Module Mock and 1 minute after an Express Mock.
-- Each part of an Express file is at most 14 minutes long (an Express Mock lasts 15 minutes with its checking minute).
+- **Do not write `minutes` or `checkMinutes`.** Solvix works out the length from the parts' times. It gives 30 seconds to check answers after each part (a Module Mock: 2 minutes in all; an Express Mock: 30 seconds).
+- Each part of an Express file is at most 14 minutes 30 seconds long (an Express Mock lasts 15 minutes with its 30 seconds of checking time).
 - Do not add a transcript. There is no transcript field.
 
 ### 3. Express or Module, and no repeats
@@ -97,8 +97,8 @@ Rules:
 
 | `kind` | Parts in the file | What Solvix makes |
 | --- | --- | --- |
-| `"module"` | 4 | One Module Mock: all four parts, 40 questions, then 2 minutes to check |
-| `"express"` | 1 to 4 | One Express Mock for each part, titled "Title #1" to "Title #4"; each part, then 1 minute to check |
+| `"module"` | 4 | One Module Mock: all four parts, 40 questions, with 30 seconds to check after each part |
+| `"express"` | 1 to 4 | One Express Mock for each part, titled "Title (Part 1)" to "Title (Part 4)"; each part, then 30 seconds to check |
 
 - In both kinds, number the questions **exactly as the source does**, straight through the file (1 to 40 for a full test). Do not number each part from 1.
 - Choose `kind` from the **video's title and playlist**:
@@ -107,14 +107,14 @@ Rules:
 - If the title does not say Express or Module, stop and ask.
 - **A video is used for Express Mocks or for Module Mocks, never both.** Never make a second file for the same video with the other `kind`.
 - Two Express files never use overlapping times of one video.
-- **Write the `title` once, with no number.** For an Express file, Solvix names each part's Express Mock itself:
+- **Write the `title` once, with no part.** For an Express file, Solvix names each part's Express Mock itself:
 
   | You write | Solvix makes |
   | --- | --- |
-  | `"title": "ABC"` with 4 parts | "ABC #1", "ABC #2", "ABC #3", "ABC #4" |
+  | `"title": "ABC"` with 4 parts | "ABC (Part 1)", "ABC (Part 2)", "ABC (Part 3)", "ABC (Part 4)" |
   | `"title": "ABC"` with 1 part | "ABC" |
 
-  Never write `"ABC #1"`, and never make four files for one video. The checker refuses the title of an Express file of several parts when it ends in `#` and a number.
+  Never write `"ABC (Part 1)"`, and never make four files for one video. The checker refuses the title of an Express file of several parts when it ends in a part, such as `(Part 1)`. A plain number is allowed: `"IELTS Listening Express Set 1"`.
 
 ### 4. Question groups
 
@@ -151,8 +151,12 @@ Choose `type` by what the Student does. Use this table:
 | "What does the speaker say about each…? Choose A–F." (match to a list) | `matching_features` |
 | "Answer the questions below. Write NO MORE THAN THREE WORDS." | `short_answer` |
 | "Complete … using the words in the box, A–F." | the matching completion type, with `wordList` (see 6.9) |
+| "Write Y (or YES) if the statement is true, N (or NO) if it is false." | `yes_no_not_given`, answers `"YES"`, `"NO"` (or `"NOT GIVEN"`) |
+| "Write T (or TRUE) if …, F (or FALSE) if …" | `true_false_not_given`, answers `"TRUE"`, `"FALSE"` (or `"NOT GIVEN"`) |
 
-Listening cannot use `true_false_not_given`, `yes_no_not_given`, `matching_headings`, `matching_information` or `matching_sentence_endings`.
+Never write Y, N, T or F as `options` of `matching_features`: use the two types above (decision 214).
+
+Listening cannot use `matching_headings`, `matching_information` or `matching_sentence_endings`.
 
 If a question fits none of these types, do not force it. Leave it out, and tell the person which question it was.
 

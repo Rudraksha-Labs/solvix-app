@@ -1,64 +1,41 @@
 import type { ActionResult } from "@/lib/entry/server";
 import type { RecordingInput } from "@/lib/forms/attempts";
-import type { CancelResult, ListeningSheet, RecordingState } from "@/modules/attempts";
+import type { ListeningSheet, RecordingState } from "@/modules/attempts";
 
 import type { ClockShown, PlaceShown } from "../../actions";
-import type { Clock } from "../use-attempt";
+import { anchored, catchUp, lockMediaKeys, placeNow, type Anchor } from "./clock";
+import {
+  REPORT_EVERY_TICKS,
+  START_VOLUME,
+  TICK_MS,
+  type Deck,
+  type Ports,
+  type RecordingView,
+} from "./engine-types";
 import { allLoaded, flowStep, initialFlow, type Flow, type FlowEvent } from "./flow";
-import type { MakePlayer, PartEvents, PartPlayer } from "./players";
+import type { PartEvents, PartPlayer } from "./players";
 
 /**
  * The recording of a running Listening test (ticket 25; stories 97 to 104 and 108): it follows
  * the steps in `flow.ts`, drives each part's player, tells the server when the recording starts,
- * where it is every few seconds and when the last part ends, and takes back the clock the server
- * answers. A recording that could not be played before it ever started cancels the Attempt. Plain
+ * where it is every few seconds and when each part ends, counts each part's checking time and
+ * starts the next part by itself (decision 215), and takes back the clock the server answers. A
+ * recording that could not be played before it ever started cancels the Attempt. Plain
  * TypeScript with a subscribe and a snapshot, so React reads it and tests drive it directly.
  */
 
-export type RecordingActions = {
-  readonly start: (input: { readonly attemptId: string }) => Promise<ActionResult<ClockShown>>;
-  readonly report: (input: RecordingInput) => Promise<ActionResult<PlaceShown>>;
-  readonly cancel: (input: { readonly attemptId: string }) => Promise<ActionResult<CancelResult>>;
-};
-
-/** How recordings are played: each part, and the sound check's short sample. */
-export type Deck = {
-  readonly part: MakePlayer;
-  readonly sample: (volume: number) => void;
-};
-
-/** Where the server's answers go. */
-export type Ports = {
-  readonly actions: RecordingActions;
-  readonly onClock: (clock: Clock) => void;
-  /** The Attempt is closed: its time ran out. */
-  readonly onClosed: () => void;
-};
-
-export type Cancelling = "no" | "cancelling" | "done" | "failed";
-
-export type RecordingView = {
-  readonly flow: Flow;
-  readonly volume: number;
-  readonly cancel: Cancelling;
-  /** The sound check's sample has been played. */
-  readonly sampled: boolean;
-};
-
-export const TICK_MS = 1000;
-export const REPORT_EVERY_TICKS = 5;
 const RETRY_MS = 3000;
-/** The volume a Listening test starts at, out of 100 (prototype: 70). */
-export const START_VOLUME = 70;
-const MEDIA_KEYS = [
-  "pause",
-  "seekbackward",
-  "seekforward",
-  "seekto",
-  "previoustrack",
-  "nexttrack",
-  "stop",
-] as const;
+
+export {
+  REPORT_EVERY_TICKS,
+  START_VOLUME,
+  TICK_MS,
+  type Cancelling,
+  type Deck,
+  type Ports,
+  type RecordingActions,
+  type RecordingView,
+} from "./engine-types";
 
 type Engine = {
   readonly attemptId: string;
@@ -70,7 +47,12 @@ type Engine = {
   readonly listeners: Set<() => void>;
   timer: number | undefined;
   ticks: number;
+  /** A place the recording was at, and when: its place now is this plus the time since. */
+  anchor: Anchor;
 };
+
+const lengthsOf = (e: Pick<Engine, "sheet">): readonly number[] =>
+  e.sheet.parts.map((part) => part.recording.to - part.recording.from);
 
 function publish(e: Engine, change: Partial<RecordingView>): void {
   e.view = { ...e.view, ...change };
@@ -107,18 +89,6 @@ function startOnServer(e: Engine): void {
   }, again);
 }
 
-/** Headset and system media keys do nothing while the recording plays (story 99). */
-function lockMediaKeys(): void {
-  const session = typeof navigator === "undefined" ? undefined : navigator.mediaSession;
-  MEDIA_KEYS.forEach((key) => {
-    try {
-      session?.setActionHandler(key, () => undefined);
-    } catch {
-      return;
-    }
-  });
-}
-
 function cancelAttempt(e: Engine): void {
   if (e.view.cancel === "cancelling" || e.view.cancel === "done") return;
   publish(e, { cancel: "cancelling" });
@@ -152,7 +122,14 @@ function phaseChanged(e: Engine): void {
       tick(e);
     }, TICK_MS);
   }
+  if (phase === "checking")
+    e.timer = window.setInterval(() => {
+      checkTick(e);
+    }, TICK_MS);
   if (phase === "broken") cancelAttempt(e);
+  // Waiting for a press: the recording goes on by the clock, not from the press.
+  if (phase === "resume")
+    e.anchor = anchored({ part: e.view.flow.part, seconds: e.view.flow.seconds });
 }
 
 function send(e: Engine, event: FlowEvent): Flow {
@@ -163,19 +140,32 @@ function send(e: Engine, event: FlowEvent): Flow {
 }
 
 async function playPart(e: Engine, part: number, from: number): Promise<void> {
+  e.anchor = anchored({ part, seconds: from });
   const played = await (e.players[part]?.play(from) ?? Promise.resolve(false));
   if (!played) send(e, { type: "blocked" });
 }
 
-/** A part ended: the next one plays, or after the last the checking time starts (story 104). */
+/**
+ * A part ended: its 30 seconds of checking time start now (decision 215), counted from the end
+ * the Student heard, so a held-up part never shortens them.
+ */
 function partEnded(e: Engine, part: number): void {
-  const length = e.players[part]?.duration() ?? e.view.flow.seconds;
-  const flow = send(e, { type: "ended", part });
-  if (flow.phase === "checking") report(e, { part, seconds: length, ended: true });
-  else if (flow.phase === "playing" && flow.part === part + 1) {
-    report(e, { part: part + 1, seconds: 0, ended: false });
-    void playPart(e, part + 1, 0);
-  }
+  const before = e.view.flow;
+  if (before.phase !== "playing" || before.part !== part) return;
+  const seconds = before.lengths[part] ?? before.seconds;
+  e.anchor = anchored({ part, seconds });
+  send(e, { type: "ended", part });
+  report(e, { part, seconds, ended: part >= before.parts - 1 });
+}
+
+/** A second of checking time: when the clock is past it, the next part plays by itself. */
+function checkTick(e: Engine): void {
+  const now = placeNow(lengthsOf(e), e.anchor);
+  const flow = send(e, { type: "checked", place: now.place });
+  if (flow.phase === "playing") {
+    report(e, { part: flow.part, seconds: 0, ended: false });
+    void playPart(e, flow.part, 0);
+  } else if (now.ended) window.clearInterval(e.timer);
 }
 
 function eventsOf(e: Engine, part: number): PartEvents {
@@ -199,7 +189,12 @@ function attach(e: Engine, mounts: readonly (HTMLElement | null)[]): () => void 
   e.players.forEach((player) => {
     player.setVolume(e.view.volume);
   });
+  const shown = (): void => {
+    catchUp(e.view.flow, e.players, { lengths: lengthsOf(e), anchor: e.anchor });
+  };
+  document.addEventListener("visibilitychange", shown);
   return () => {
+    document.removeEventListener("visibilitychange", shown);
     window.clearInterval(e.timer);
     e.players.forEach((player) => {
       player.destroy();
@@ -208,15 +203,33 @@ function attach(e: Engine, mounts: readonly (HTMLElement | null)[]): () => void 
   };
 }
 
+/**
+ * Carry on after a reload or a blocked part (decision 209): from where the recording is now by
+ * the clock, the wait before the press counted too; straight to the checking time when the
+ * recording has ended meanwhile.
+ */
+async function carryOn(e: Engine): Promise<void> {
+  const now = placeNow(lengthsOf(e), e.anchor);
+  const { part, seconds, phase } = send(e, { type: "moved", ...now });
+  if (phase === "checking") {
+    e.anchor = anchored({ part, seconds });
+    report(e, { part, seconds, ended: part >= e.sheet.parts.length - 1 });
+    return;
+  }
+  e.anchor = anchored({ part, seconds });
+  const played = await (e.players[part]?.play(seconds) ?? Promise.resolve(false));
+  if (played) send(e, { type: "started" });
+}
+
 /** "Start the recording", or carry on after a reload: the sound starts inside the press. */
 async function start(e: Engine): Promise<void> {
-  const { phase, part, seconds } = e.view.flow;
+  const { phase } = e.view.flow;
   if (phase === "resume") {
-    const played = await (e.players[part]?.play(seconds) ?? Promise.resolve(false));
-    if (played) send(e, { type: "started" });
+    await carryOn(e);
     return;
   }
   if (phase !== "ready" || !allLoaded(e.view.flow)) return;
+  e.anchor = anchored({ part: 0, seconds: 0 });
   const played = e.players[0]?.play(0) ?? Promise.resolve(false);
   startOnServer(e);
   send(e, { type: "started" });
@@ -244,7 +257,7 @@ type Setup = {
 };
 
 function engineOf(setup: Setup): Engine {
-  const flow = initialFlow(setup.sheet.parts.length, setup.initial);
+  const flow = initialFlow(lengthsOf(setup), setup.initial);
   return {
     ...setup,
     view: { flow, volume: START_VOLUME, cancel: "no", sampled: false },
@@ -252,6 +265,7 @@ function engineOf(setup: Setup): Engine {
     listeners: new Set(),
     timer: undefined,
     ticks: 0,
+    anchor: anchored({ part: flow.part, seconds: flow.seconds }),
   };
 }
 

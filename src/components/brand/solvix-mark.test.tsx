@@ -6,11 +6,12 @@ import { MarkLoader, MarkShapes } from "./solvix-mark";
 // round the corners while a page loads; the logo does the same while the pointer is on it.
 
 describe("the Solvix loader", () => {
-  it('is a status named Loading, with the moving mark and "Getting it ready…"', () => {
+  it("is a status named Loading, with the moving mark and no words (decision 212)", () => {
     render(<MarkLoader />);
     const status = screen.getByRole("status", { name: "Loading" });
     expect(status).toHaveAttribute("aria-busy", "true");
-    expect(status).toHaveTextContent("Getting it ready…");
+    expect(status).toHaveTextContent("");
+    expect(status).not.toHaveTextContent("Getting it ready…");
     expect(status.querySelector("svg")).toHaveAttribute("data-moving", "always");
   });
 

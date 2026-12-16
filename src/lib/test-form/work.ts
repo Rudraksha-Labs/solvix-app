@@ -147,6 +147,11 @@ export const workSchema = z.discriminatedUnion("module", [
      * Module Mock, or Express Mocks, one for each part (decision 204). Kept as an Express file.
      */
     kindOpen: z.literal(true).optional(),
+    /**
+     * The number an Express Mock's questions start at, when not 1 (decision 210): an Express
+     * Mock made from part 3 of a recording keeps 21 to 30, as the recording says them.
+     */
+    firstNumber: z.number().int().min(1).max(200).optional(),
     recording: recordingSchema,
     parts: z.array(partSchema).max(WORK_LIMITS.sections),
   }),
