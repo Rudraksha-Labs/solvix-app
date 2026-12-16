@@ -86,7 +86,8 @@ Husky runs the checks when you commit (not when you push; there is no pre-push h
   project.
 - **commit-msg:** Conventional Commits (`type(scope): summary`, small letter, no full stop, at
   most 72 characters) and no line crediting an AI as co-author
-  (`scripts/check-commit-message.mjs`).
+  (`scripts/check-commit-message.mjs`). The same holds for pull-request descriptions: no
+  `Co-Authored-By:` and no "Generated with" line naming an AI agent or tool.
 
 Never bypass them (`--no-verify` is not allowed). CI (`.github/workflows/ci.yml`) runs all of it
 again on the whole project, plus every test with coverage, the build, `pnpm audit`, the Docker
