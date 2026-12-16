@@ -64,6 +64,23 @@ describe("starting (stories 97 and 98)", () => {
     expect(deck.parts.every((part) => part.volumes.at(-1) === 40)).toBe(true);
   });
 
+  it("starts the server's timer only once the sound plays, and takes one press only", async () => {
+    const made = engineWith();
+    made.engine.heard();
+    made.deck.parts.forEach((part) => {
+      part.events.onReady();
+    });
+    const first = made.engine.start();
+    const second = made.engine.start();
+    // The press is in, the sound is not heard yet: no timer, and the start step still shows.
+    expect(made.actions.calls.start).toEqual([]);
+    expect(made.engine.view().flow.phase).toBe("ready");
+    await Promise.all([first, second]);
+    expect(made.deck.parts[0]?.plays).toEqual([0]);
+    expect(made.actions.calls.start).toEqual([{ attemptId: "a-1" }]);
+    expect(made.engine.view().flow.phase).toBe("playing");
+  });
+
   it("starts the first part from its beginning and the server's timer with it", async () => {
     const { deck, actions, clocks, engine } = await playing();
     await vi.advanceTimersByTimeAsync(0);

@@ -101,7 +101,29 @@ type VideoState = {
   video: YouTubeVideo | null;
   started: boolean;
   volume: number;
+  /** Told when the video is seen to play; `play` waits for it. */
+  heard: (() => void) | null;
 };
+
+/** How long `play` waits for the video to be seen playing before it goes on anyway. */
+export const HEARD_WAIT_MS = 10_000;
+
+/**
+ * Resolves when YouTube says the video plays (owner, 16 December 2026: the timer starts with the
+ * sound, not with the press), or after `HEARD_WAIT_MS` so that nothing waits for ever.
+ */
+function whenHeard(state: VideoState): Promise<boolean> {
+  return new Promise((resolve) => {
+    const done = (): void => {
+      state.heard = null;
+      resolve(true);
+    };
+    state.heard = done;
+    window.setTimeout(() => {
+      if (state.heard === done) done();
+    }, HEARD_WAIT_MS);
+  });
+}
 
 /**
  * Captions off (16 December 2026): a Listening Test is heard, not read. YouTube has no setting
@@ -116,6 +138,7 @@ function captionsOff(video: YouTubeVideo | null): void {
 function onState(state: VideoState, events: PartEvents): (event: { data: number }) => void {
   return ({ data }) => {
     if (data === YT_STATE.playing) captionsOff(state.video);
+    if (data === YT_STATE.playing) state.heard?.();
     if (data === YT_STATE.ended) events.onEnded();
     else if (data === YT_STATE.buffering) events.onWaiting(true);
     else if (data === YT_STATE.playing) events.onWaiting(false);
@@ -145,6 +168,16 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
   });
 }
 
+/** Plays from this second; done when the video is seen to play. */
+function playFrom(state: VideoState, from: number): Promise<boolean> {
+  if (state.video === null) return Promise.resolve(false);
+  state.started = true;
+  const heard = whenHeard(state);
+  state.video.seekTo(from, true);
+  state.video.playVideo();
+  return heard;
+}
+
 /** A YouTube video drawn into `mount`, played once from the place asked; a stretch if given. */
 export function youtubePlayer(
   videoId: string,
@@ -153,19 +186,21 @@ export function youtubePlayer(
   stretch?: { readonly from: number; readonly to: number },
 ): PartPlayer {
   const playerVars = varsFor(stretch);
-  const state: VideoState = { videoId, playerVars, video: null, started: false, volume: 100 };
+  const state: VideoState = {
+    videoId,
+    playerVars,
+    video: null,
+    started: false,
+    volume: 100,
+    heard: null,
+  };
   if (mount === null) queueMicrotask(events.onFailed);
   else
     youtubeApi().then((api) => {
       create(api, mount, state, events);
     }, events.onFailed);
   return {
-    play: (from) => {
-      state.started = true;
-      state.video?.seekTo(from, true);
-      state.video?.playVideo();
-      return Promise.resolve(state.video !== null);
-    },
+    play: (from) => playFrom(state, from),
     position: () => state.video?.getCurrentTime() ?? 0,
     duration: () => {
       const length = state.video?.getDuration() ?? 0;

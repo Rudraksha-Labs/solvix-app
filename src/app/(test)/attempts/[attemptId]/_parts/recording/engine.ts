@@ -49,6 +49,7 @@ type Engine = {
   ticks: number;
   /** A place the recording was at, and when: its place now is this plus the time since. */
   anchor: Anchor;
+  starting: boolean;
 };
 
 const lengthsOf = (e: Pick<Engine, "sheet">): readonly number[] =>
@@ -211,29 +212,27 @@ function attach(e: Engine, mounts: readonly (HTMLElement | null)[]): () => void 
 async function carryOn(e: Engine): Promise<void> {
   const now = placeNow(lengthsOf(e), e.anchor);
   const { part, seconds, phase } = send(e, { type: "moved", ...now });
+  e.anchor = anchored({ part, seconds });
   if (phase === "checking") {
-    e.anchor = anchored({ part, seconds });
     report(e, { part, seconds, ended: part >= e.sheet.parts.length - 1 });
     return;
   }
-  e.anchor = anchored({ part, seconds });
   const played = await (e.players[part]?.play(seconds) ?? Promise.resolve(false));
   if (played) send(e, { type: "started" });
 }
 
-/** "Start the recording", or carry on after a reload: the sound starts inside the press. */
+/** "Start the recording" or carry on: the timer starts once the sound plays (16 December 2026). */
 async function start(e: Engine): Promise<void> {
   const { phase } = e.view.flow;
-  if (phase === "resume") {
-    await carryOn(e);
-    return;
-  }
-  if (phase !== "ready" || !allLoaded(e.view.flow)) return;
+  if (phase === "resume") return carryOn(e);
+  if (phase !== "ready" || !allLoaded(e.view.flow) || e.starting) return;
+  e.starting = true;
+  const played = await (e.players[0]?.play(0) ?? Promise.resolve(false));
+  e.starting = false;
+  if (!played) return;
   e.anchor = anchored({ part: 0, seconds: 0 });
-  const played = e.players[0]?.play(0) ?? Promise.resolve(false);
   startOnServer(e);
   send(e, { type: "started" });
-  if (!(await played)) send(e, { type: "blocked" });
 }
 
 export type RecordingEngine = {
@@ -266,6 +265,7 @@ function engineOf(setup: Setup): Engine {
     timer: undefined,
     ticks: 0,
     anchor: anchored({ part: flow.part, seconds: flow.seconds }),
+    starting: false,
   };
 }
 

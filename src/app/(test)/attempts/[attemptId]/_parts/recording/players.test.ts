@@ -236,17 +236,31 @@ describe("a YouTube video", () => {
     expect(player.position()).toBe(12);
   });
 
+  it("says it plays only when YouTube says so: the timer starts with the sound", async () => {
+    const { made, player } = await video();
+    const heard = vi.fn();
+    const played = player.play(0).then(heard);
+    await Promise.resolve();
+    expect(heard).not.toHaveBeenCalled();
+    made.options.events.onStateChange({ data: YT_STATE.playing });
+    await played;
+    expect(heard).toHaveBeenCalledWith(true);
+  });
+
   it("plays from the place asked, plays on when paused, and tells its end and its errors", async () => {
     const { made, told, player } = await video();
-    expect(await player.play(30)).toBe(true);
-    expect(made.calls).toEqual(["seek 30", "play"]);
+    const played = player.play(30);
+    made.options.events.onStateChange({ data: YT_STATE.playing });
+    expect(await played).toBe(true);
+    const plays = (): string[] => made.calls.filter((call) => !call.startsWith("unload"));
+    expect(plays()).toEqual(["seek 30", "play"]);
     made.options.events.onStateChange({ data: YT_STATE.paused });
-    expect(made.calls).toEqual(["seek 30", "play", "play"]);
+    expect(plays()).toEqual(["seek 30", "play", "play"]);
     made.options.events.onStateChange({ data: YT_STATE.buffering });
     made.options.events.onStateChange({ data: YT_STATE.playing });
     made.options.events.onStateChange({ data: YT_STATE.ended });
     made.options.events.onError();
-    expect(told.seen).toEqual(["waiting", "flowing", "ended", "failed"]);
+    expect(told.seen).toEqual(["flowing", "waiting", "flowing", "ended", "failed"]);
     player.destroy();
     expect(made.calls).toContain("destroy");
   });
