@@ -155,7 +155,12 @@ describe("an audio file", () => {
   });
 });
 
-type FakeVideo = YouTubeVideo & { readonly calls: string[]; readonly options: YouTubeOptions };
+type FakeVideo = YouTubeVideo & {
+  readonly calls: string[];
+  readonly options: YouTubeOptions;
+  /** Whether the video goes forward each time its place is read. */
+  moving: boolean;
+};
 
 function fakeYouTube(): { readonly api: YouTubeApi; readonly made: FakeVideo[] } {
   const made: FakeVideo[] = [];
@@ -174,8 +179,11 @@ function fakeYouTube(): { readonly api: YouTubeApi; readonly made: FakeVideo[] }
     seekTo(seconds: number): void {
       this.calls.push(`seek ${String(seconds)}`);
     }
+    moving = false;
+    time = 12;
     getCurrentTime(): number {
-      return 12;
+      if (this.moving) this.time += 0.1;
+      return this.time;
     }
     getDuration(): number {
       return 0;
@@ -236,22 +244,30 @@ describe("a YouTube video", () => {
     expect(player.position()).toBe(12);
   });
 
-  it("says it plays only when YouTube says so: the timer starts with the sound", async () => {
+  it("says it plays only when the video is seen to move: the timer starts with the sound", async () => {
+    vi.useFakeTimers();
     const { made, player } = await video();
     const heard = vi.fn();
     const played = player.play(0).then(heard);
-    await Promise.resolve();
-    expect(heard).not.toHaveBeenCalled();
+    // YouTube says "playing" a moment before the sound comes: that word is not enough.
     made.options.events.onStateChange({ data: YT_STATE.playing });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(heard).not.toHaveBeenCalled();
+    made.moving = true;
+    await vi.advanceTimersByTimeAsync(200);
     await played;
     expect(heard).toHaveBeenCalledWith(true);
   });
 
   it("plays from the place asked, plays on when paused, and tells its end and its errors", async () => {
     const { made, told, player } = await video();
+    vi.useFakeTimers();
     const played = player.play(30);
+    made.moving = true;
     made.options.events.onStateChange({ data: YT_STATE.playing });
+    await vi.advanceTimersByTimeAsync(300);
     expect(await played).toBe(true);
+    made.moving = false;
     const plays = (): string[] => made.calls.filter((call) => !call.startsWith("unload"));
     expect(plays()).toEqual(["seek 30", "play"]);
     made.options.events.onStateChange({ data: YT_STATE.paused });

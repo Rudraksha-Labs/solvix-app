@@ -51,34 +51,31 @@ async function playing() {
 }
 
 describe("starting (stories 97 and 98)", () => {
-  it("plays the sample at the chosen volume, and starts only when every part can play", async () => {
+  it("plays the sample at the loudest, and starts only when every part can play", async () => {
     const { deck, engine, actions } = engineWith();
-    engine.setVolume(40);
     engine.playSample();
-    expect(deck.samples).toEqual([40]);
+    expect(deck.samples).toEqual([100]);
     expect(engine.view().sampled).toBe(true);
     engine.heard();
     deck.parts[0]?.events.onReady();
     await engine.start();
     expect(actions.calls.start).toHaveLength(0);
-    expect(deck.parts.every((part) => part.volumes.at(-1) === 40)).toBe(true);
+    expect(deck.parts.every((part) => part.volumes.at(-1) === 100)).toBe(true);
   });
 
-  it("starts the server's timer only once the sound plays, and takes one press only", async () => {
+  it("shows the questions at the press and starts the server's timer only once the sound plays", async () => {
     const made = engineWith();
     made.engine.heard();
     made.deck.parts.forEach((part) => {
       part.events.onReady();
     });
-    const first = made.engine.start();
-    const second = made.engine.start();
-    // The press is in, the sound is not heard yet: no timer, and the start step still shows.
+    const pressed = made.engine.start();
+    // The press is in, the sound is not heard yet: the questions show, no timer runs.
+    expect(made.engine.view()).toMatchObject({ flow: { phase: "playing" }, timed: false });
     expect(made.actions.calls.start).toEqual([]);
-    expect(made.engine.view().flow.phase).toBe("ready");
-    await Promise.all([first, second]);
-    expect(made.deck.parts[0]?.plays).toEqual([0]);
+    await pressed;
     expect(made.actions.calls.start).toEqual([{ attemptId: "a-1" }]);
-    expect(made.engine.view().flow.phase).toBe("playing");
+    expect(made.engine.view().timed).toBe(true);
   });
 
   it("starts the first part from its beginning and the server's timer with it", async () => {

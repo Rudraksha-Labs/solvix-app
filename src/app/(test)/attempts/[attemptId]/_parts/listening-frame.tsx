@@ -101,6 +101,8 @@ type Screen = {
   readonly run: RunningTest;
   readonly recording: Recording;
   readonly held: boolean;
+  /** The timer waits at the Test's length: the sound has not started (decision 219). */
+  readonly untimed: boolean;
   /** How many parts have started. */
   readonly open: number;
   readonly dialogs: ReturnType<typeof useDialogs>;
@@ -119,8 +121,9 @@ function useScreen(props: ListeningProps): Screen {
     run,
     recording,
     held,
+    untimed: !recording.view.timed,
     open: held ? 0 : recording.view.flow.part + 1,
-    dialogs: useDialogs(shownClock(run.clock, held, lengthOf(attempt.sheet))),
+    dialogs: useDialogs(shownClock(run.clock, !recording.view.timed, lengthOf(attempt.sheet))),
     flags,
     place: useListeningPlace(flags.flagged),
   };
@@ -200,7 +203,7 @@ export function ListeningFrame(props: ListeningProps): ReactNode {
         chooseTheme={props.chooseTheme}
         show={dialogs.show}
         tools={null}
-        held={screen.held}
+        held={screen.untimed}
       />
       <Body props={props} screen={screen} />
       <ListeningFoot sheet={attempt.sheet} screen={screen} counted={counted} show={dialogs.show} />

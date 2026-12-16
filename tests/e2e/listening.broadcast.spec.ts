@@ -116,7 +116,6 @@ async function listen(page: Page): Promise<void> {
   await expect(timer(page)).toHaveText("4:30");
   await player(page).getByRole("button", { name: "Play the test sound" }).click();
   await expect(player(page).getByRole("status")).toContainText("The test sound is playing.");
-  await player(page).getByRole("slider", { name: "Volume" }).fill("50");
   await player(page).getByRole("button", { name: "I can hear it" }).click();
   // The notice before the start (decision 215): an Express Mock's words.
   const notice = player(page).getByRole("list");

@@ -108,19 +108,35 @@ type VideoState = {
 /** How long `play` waits for the video to be seen playing before it goes on anyway. */
 export const HEARD_WAIT_MS = 10_000;
 
+/** How often the place is read to see the video move. */
+const MOVE_CHECK_MS = 100;
+
 /**
- * Resolves when YouTube says the video plays (owner, 16 December 2026: the timer starts with the
- * sound, not with the press), or after `HEARD_WAIT_MS` so that nothing waits for ever.
+ * Resolves when the video is seen to move (owner, 16 December 2026: the timer starts with the
+ * sound, not with the press). YouTube says "playing" a moment before the sound comes, so after
+ * that word the place is read until it has gone forward. After `HEARD_WAIT_MS` it resolves
+ * anyway, so that nothing waits for ever.
  */
 function whenHeard(state: VideoState): Promise<boolean> {
   return new Promise((resolve) => {
+    const watch: { timer: number | undefined; first: number | null } = {
+      timer: undefined,
+      first: null,
+    };
     const done = (): void => {
+      window.clearInterval(watch.timer);
       state.heard = null;
       resolve(true);
     };
-    state.heard = done;
+    state.heard = () => {
+      watch.timer ??= window.setInterval(() => {
+        const now = state.video?.getCurrentTime() ?? 0;
+        watch.first ??= now;
+        if (now > watch.first) done();
+      }, MOVE_CHECK_MS);
+    };
     window.setTimeout(() => {
-      if (state.heard === done) done();
+      if (state.heard !== null) done();
     }, HEARD_WAIT_MS);
   });
 }

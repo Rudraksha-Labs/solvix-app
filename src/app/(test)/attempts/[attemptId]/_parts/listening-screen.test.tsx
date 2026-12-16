@@ -140,13 +140,14 @@ describe("before the recording (stories 97 and 98)", () => {
     expect(screen.getByRole("main")).not.toHaveAttribute("data-alone");
   });
 
-  it("plays the sample at the chosen volume, and the volume reaches every part", () => {
+  it("plays the sample and every part at the loudest, with no volume control", () => {
     const { deck } = show();
-    fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "40" } });
+    // No volume control (decision 222): the sound is always at its loudest.
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Play the test sound" }));
-    expect(deck.samples).toEqual([40]);
+    expect(deck.samples).toEqual([100]);
     expect(within(player()).getByRole("status")).toHaveTextContent("The test sound is playing.");
-    expect(deck.parts.map((part) => part.volumes.at(-1))).toEqual([40, 40]);
+    expect(deck.parts.map((part) => part.volumes.at(-1))).toEqual([100, 100]);
   });
 
   it("starts only once every part can play, and then the recording and the timer start together", async () => {
@@ -171,7 +172,7 @@ describe("before the recording (stories 97 and 98)", () => {
 });
 
 describe("while it plays (stories 99 to 103)", () => {
-  it("shows that it is playing, its part and how far through, with only the volume to change", async () => {
+  it("shows that it is playing, its part and how far through, with nothing to change", async () => {
     await startPlaying();
     expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
       "Playing · Part 1 of 2",
@@ -179,9 +180,9 @@ describe("while it plays (stories 99 to 103)", () => {
     expect(
       within(player()).getByRole("progressbar", { name: "How far through the recording" }),
     ).toBeInTheDocument();
-    // One slim bar (decision 218): the part, the track, the time and the volume.
+    // One slim bar (decision 218): the part, the track and the time; no volume (decision 222).
     expect(player().querySelector("[data-slim]")).not.toBeNull();
-    expect(within(player()).getByRole("slider", { name: "Volume" })).toBeInTheDocument();
+    expect(within(player()).queryByRole("slider")).not.toBeInTheDocument();
     expect(within(player()).queryAllByRole("button")).toEqual([]);
   });
 
@@ -241,21 +242,13 @@ describe("while it plays (stories 99 to 103)", () => {
     expect(within(player()).getByRole("status")).toHaveTextContent("Waiting for the connection.");
   });
 
-  it("has a button that shows and folds away a playing video, and none for an audio part", async () => {
+  it("shows a playing video part with no button to hide it (decision 221)", async () => {
     holdTheClock();
     const { deck } = await startPlaying();
-    // Part 1 is an audio file: nothing to show.
-    expect(screen.queryByRole("button", { name: "Show the video" })).not.toBeInTheDocument();
     await endPart(deck, 0);
     await passCheckingTime();
-    const toggle = screen.getByRole("button", { name: "Show the video" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Hide the video" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(toggle.parentElement).toHaveAttribute("data-video-open");
+    expect(screen.queryByRole("button", { name: /video/i })).not.toBeInTheDocument();
+    expect(player().querySelectorAll("[data-on]")).toHaveLength(1);
   });
 
   it("puts a video part under a cover that takes every click, hidden from screen readers", () => {

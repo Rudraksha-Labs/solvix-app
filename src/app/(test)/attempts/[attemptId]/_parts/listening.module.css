@@ -165,32 +165,6 @@
   color: var(--warn);
 }
 
-.volume {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sp-3);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.volume span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.volume svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
-}
-
-.volume input {
-  width: 100%;
-  min-height: var(--target);
-  accent-color: var(--listening-edge);
-}
-
 .broken h2 svg {
   color: var(--warn);
 }
@@ -201,7 +175,8 @@
 }
 
 /* A video part's box: YouTube's player under a cover that takes every click (ADR 0005). It is
-   shown only while its part plays; until then it is drawn out of sight so it can load. */
+   shown while its part plays, as YouTube's rules ask (decision 221); until then it is drawn out
+   of sight so it can load. */
 .video {
   position: absolute;
   inset-inline-start: 0;
@@ -219,43 +194,8 @@
   opacity: 1;
 }
 
-/* The button that shows or folds away the video. */
-.videoToggle {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: var(--sp-1);
-  min-height: var(--target);
-  padding: 0 var(--sp-2);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.videoToggle svg {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-}
-
-/* The video is folded away on every screen until asked for (decision 218): it plays on out of
-   sight, as a part not yet playing does, and its cover takes no click there. */
-.in:not([data-video-open]) > .video[data-on] {
-  position: absolute;
-  opacity: 0;
-}
-
-.in:not([data-video-open]) > .video[data-on] .cover {
-  pointer-events: none;
-}
-
 /* While the recording plays, and in a checking time, the player is one slim bar (decision 218,
-   owner, 16 December 2026): the part, the track, the time, the volume and the video's button on
-   one line, so the questions get the room. */
+   owner, 16 December 2026): the part, the track and the time on one line, so the questions get the room. */
 .player:has(.in[data-slim]) {
   padding-block: var(--sp-2);
 }
@@ -277,17 +217,34 @@
   flex: 1 1 8rem;
 }
 
-.in[data-slim] > .volume {
-  flex: 0 1 12rem;
-}
-
-.in[data-slim] > .waiting,
-.in[data-slim] > .video[data-on] {
+.in[data-slim] > .waiting {
   flex: 0 0 100%;
 }
 
+/* A playing video sits at the left of the bar, never under it (decision 221, owner, 16 December
+   2026): the part and the time, then the track, are two short lines beside it. */
+.in[data-slim]:has(> .video[data-on]) {
+  display: grid;
+  grid-template-columns: var(--video-w) minmax(0, 1fr) auto;
+  align-content: center;
+  gap: var(--sp-1) var(--sp-4);
+}
+
+.in[data-slim]:has(> .video[data-on]) > * {
+  grid-column: 2 / -1;
+}
+
+.in[data-slim]:has(> .video[data-on]) > h2 {
+  grid-column: 2;
+}
+
+.in[data-slim]:has(> .video[data-on]) > .time {
+  grid-column: 3;
+}
+
 .in[data-slim] > .video[data-on] {
-  max-width: var(--video-w);
+  grid-column: 1;
+  grid-row: 1 / span 2;
 }
 
 .time {
@@ -297,8 +254,7 @@
   white-space: nowrap;
 }
 
-/* On a phone the bar is three short lines: the part and the time, the track, the volume and the
-   video's button. */
+/* On a phone the bar is two short lines: the part and the time, then the track. */
 @media (max-width: 759.98px) {
   .in[data-slim] {
     display: grid;
@@ -310,14 +266,22 @@
     grid-column: 1 / -1;
   }
 
-  .in[data-slim] > h2,
-  .in[data-slim] > .volume {
+  .in[data-slim] > h2 {
     grid-column: 1;
   }
 
-  .in[data-slim] > .time,
-  .in[data-slim] > .videoToggle {
+  .in[data-slim] > .time {
     grid-column: 2;
+  }
+
+  /* On a phone the video is small at the left: there is no room for 200 px beside the bar. */
+  .in[data-slim]:has(> .video[data-on]) {
+    grid-template-columns: var(--video-phone) minmax(0, 1fr) auto;
+    column-gap: var(--sp-3);
+  }
+
+  .in[data-slim] > .video[data-on] {
+    width: var(--video-phone);
   }
 }
 

@@ -49,7 +49,6 @@ type Engine = {
   ticks: number;
   /** A place the recording was at, and when: its place now is this plus the time since. */
   anchor: Anchor;
-  starting: boolean;
 };
 
 const lengthsOf = (e: Pick<Engine, "sheet">): readonly number[] =>
@@ -221,18 +220,18 @@ async function carryOn(e: Engine): Promise<void> {
   if (played) send(e, { type: "started" });
 }
 
-/** "Start the recording" or carry on: the timer starts once the sound plays (16 December 2026). */
+/** The press shows the questions; the timer starts once the sound plays (decision 219). */
 async function start(e: Engine): Promise<void> {
   const { phase } = e.view.flow;
   if (phase === "resume") return carryOn(e);
-  if (phase !== "ready" || !allLoaded(e.view.flow) || e.starting) return;
-  e.starting = true;
-  const played = await (e.players[0]?.play(0) ?? Promise.resolve(false));
-  e.starting = false;
-  if (!played) return;
+  if (phase !== "ready" || !allLoaded(e.view.flow)) return;
+  const sound = e.players[0]?.play(0) ?? Promise.resolve(false);
+  send(e, { type: "started" });
+  const played = await sound;
   e.anchor = anchored({ part: 0, seconds: 0 });
   startOnServer(e);
-  send(e, { type: "started" });
+  publish(e, { timed: true });
+  if (!played) send(e, { type: "blocked" });
 }
 
 export type RecordingEngine = {
@@ -243,7 +242,6 @@ export type RecordingEngine = {
   readonly playSample: () => void;
   readonly heard: () => void;
   readonly start: () => Promise<void>;
-  readonly setVolume: (volume: number) => void;
   readonly retryCancel: () => void;
 };
 
@@ -259,13 +257,18 @@ function engineOf(setup: Setup): Engine {
   const flow = initialFlow(lengthsOf(setup), setup.initial);
   return {
     ...setup,
-    view: { flow, volume: START_VOLUME, cancel: "no", sampled: false },
+    view: {
+      flow,
+      volume: START_VOLUME,
+      cancel: "no",
+      sampled: false,
+      timed: setup.initial.started,
+    },
     players: [],
     listeners: new Set(),
     timer: undefined,
     ticks: 0,
     anchor: anchored({ part: flow.part, seconds: flow.seconds }),
-    starting: false,
   };
 }
 
@@ -287,12 +290,6 @@ export function recordingEngine(setup: Setup): RecordingEngine {
     },
     heard: () => send(e, { type: "heard" }),
     start: () => start(e),
-    setVolume: (volume) => {
-      e.players.forEach((player) => {
-        player.setVolume(volume);
-      });
-      publish(e, { volume });
-    },
     retryCancel: () => {
       cancelAttempt(e);
     },

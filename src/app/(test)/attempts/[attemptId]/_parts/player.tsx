@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Headphones, TriangleAlert, Volume2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Headphones, TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button, ButtonLink } from "@/components/form/button";
 import type { ListeningSheet } from "@/modules/attempts";
@@ -24,34 +24,13 @@ import { LISTENING, partStartedWords, placeWords, playingWords, readyLines } fro
  * "playing" stand still (no bouncing, 11.4).
  */
 
-type Engine = Pick<RecordingEngine, "playSample" | "heard" | "start" | "setVolume" | "retryCancel">;
-
-function Volume({ view, engine }: Readonly<{ view: RecordingView; engine: Engine }>): ReactNode {
-  return (
-    <label className={styles["volume"]}>
-      <span>
-        <Volume2 aria-hidden="true" strokeWidth={2.4} />
-        {LISTENING.volume}
-      </span>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={view.volume}
-        onChange={(event) => {
-          engine.setVolume(Number(event.target.value));
-        }}
-      />
-    </label>
-  );
-}
+type Engine = Pick<RecordingEngine, "playSample" | "heard" | "start" | "retryCancel">;
 
 function SoundCheck({ view, engine }: Readonly<{ view: RecordingView; engine: Engine }>) {
   return (
     <>
       <h2>{LISTENING.checkTitle}</h2>
       <p>{LISTENING.checkText}</p>
-      <Volume view={view} engine={engine} />
       <div className={styles["acts"]}>
         <Button variant="ghost" onClick={engine.playSample}>
           <Headphones aria-hidden="true" strokeWidth={2.4} />
@@ -111,7 +90,7 @@ function Bars(): ReactNode {
   );
 }
 
-function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engine }>) {
+function Playing({ view }: Readonly<{ view: RecordingView }>) {
   const { flow } = view;
   const share = flow.duration === null ? 0 : Math.min(1, flow.seconds / flow.duration);
   return (
@@ -138,7 +117,6 @@ function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engin
           {LISTENING.waiting}
         </p>
       ) : null}
-      <Volume view={view} engine={engine} />
       {flow.part > 0 ? (
         <p className="sr-only" role="status">
           {partStartedWords(flow.part)}
@@ -208,13 +186,9 @@ function Step({ view, engine, clock, testId }: StepProps): ReactNode {
     case "resume":
       return <StartStep {...LISTEN_RESUME} ready={ready} onStart={start} />;
     case "playing":
-      return <Playing view={view} engine={engine} />;
+      return <Playing view={view} />;
     case "checking":
-      return (
-        <Checking flow={view.flow} clock={clock}>
-          <Volume view={view} engine={engine} />
-        </Checking>
-      );
+      return <Checking flow={view.flow} clock={clock} />;
     case "broken":
       return <Broken view={view} engine={engine} testId={testId} />;
   }
@@ -249,42 +223,19 @@ function Videos({ sheet, mount, view }: Pick<PlayerProps, "sheet" | "mount" | "v
   );
 }
 
-type ToggleProps = { readonly open: boolean; readonly onToggle: () => void };
-
 /**
- * On a phone the video is folded away until asked for (owner, 16 December 2026): it takes room
- * the questions need, and the test is heard, not watched. The sound plays on either way. From
- * 760 px the video always shows and this button is not drawn (CSS).
+ * A playing video part shows at the left of the bar, with no button to hide it (owner, 16
+ * December 2026, decision 221): YouTube's rules ask that its player is seen while it plays.
  */
-function VideoToggle({ open, onToggle }: Readonly<ToggleProps>): ReactNode {
-  return (
-    <button type="button" className={styles["videoToggle"]} aria-expanded={open} onClick={onToggle}>
-      {open ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-      {open ? LISTENING.hideVideo : LISTENING.showVideo}
-    </button>
-  );
-}
-
 export function Player({ sheet, mount, ...step }: PlayerProps): ReactNode {
-  const [videoOpen, setVideoOpen] = useState(false);
   const { flow } = step.view;
-  const video = flow.phase === "playing" && sheet.parts[flow.part]?.recording.kind === "youtube";
   return (
     <section className={styles["player"]} aria-label={LISTENING.player}>
       <div
         className={styles["in"]}
-        data-video-open={videoOpen ? "" : undefined}
         data-slim={flow.phase === "playing" || flow.phase === "checking" ? "" : undefined}
       >
         <Step {...step} />
-        {video ? (
-          <VideoToggle
-            open={videoOpen}
-            onToggle={() => {
-              setVideoOpen((now) => !now);
-            }}
-          />
-        ) : null}
         <Videos sheet={sheet} mount={mount} view={step.view} />
       </div>
     </section>

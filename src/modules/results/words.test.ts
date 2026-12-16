@@ -92,7 +92,7 @@ describe("a Result's question in words", () => {
     [HEADINGS, "Paragraph A", "iii. From luxury to everyday transport"],
     [SUMMARY, "Growing …… networks moved cyclists aside.", "tram or (the) trams"],
     [YES_NO, "Cycling is safe.", "No"],
-    [TABLE, "Ashby · ……", "wool"],
+    [TABLE, "Ashby · Goods: ……", "wool"],
     [WORD_LIST, "Traders sold …….", "A. wool"],
     [INFORMATION, "a request for smoother roads", "Paragraph B"],
     [FEATURES, "Roads were improved.", "C. Chen Li"],
@@ -181,7 +181,7 @@ describe("the Question Types brought forward", () => {
   it("names a table's and a flow chart's gap by where it is (ticket 07)", () => {
     const [table, steps] = [TABLE.questions[0], STEPS.questions[0]];
     if (table === undefined || steps === undefined) throw new Error("no question");
-    expect(promptWords(TABLE, table)).toBe("Ashby · ……");
+    expect(promptWords(TABLE, table)).toBe("Ashby · Goods: ……");
     expect(promptWords(STEPS, steps)).toBe("Fill in the ……");
     // Notes of many lines: only the gap's own line, with every gap in it as "……".
     const notes: QuestionGroup = {
@@ -198,6 +198,21 @@ describe("the Question Types brought forward", () => {
     const [, second] = notes.questions;
     if (second === undefined) throw new Error("no question");
     expect(promptWords(notes, second)).toBe("Bring a …… and a ……");
+    // A gap alone on its line: the question above it is shown, also for the second such gap.
+    const alone: QuestionGroup = {
+      type: "summary_completion",
+      instruction: "Complete the information.",
+      wordLimit: 1,
+      text: "Name TWO characteristics.\n{15}\n{16}",
+      questions: [
+        { number: 15, answers: ["determination"] },
+        { number: 16, answers: ["strength"] },
+      ],
+    };
+    expect(alone.questions.map((each) => promptWords(alone, each))).toEqual([
+      "Name TWO characteristics. ……",
+      "Name TWO characteristics. ……",
+    ]);
   });
 
   it("gives a map's letter plain (ticket 08)", () => {

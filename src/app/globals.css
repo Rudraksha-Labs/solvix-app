@@ -415,6 +415,7 @@
   --player-wide: 56rem;
   --track-h: 1rem;
   --video-w: 12.5rem;
+  --video-phone: 7.5rem;
   --bars-h: 1.125rem;
   /* Progress (10.21 charts, 10.20 `.pfilters`, the Goal's stones; ticket 36): chart text, lines
      and the range bar, a legend swatch, the tooltip's width, a stone, a filter select */

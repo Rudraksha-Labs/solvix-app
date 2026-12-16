@@ -34,11 +34,9 @@ function LastCheck({ clock }: Readonly<{ clock: Clock }>): ReactNode {
 type CheckingProps = {
   readonly flow: Flow;
   readonly clock: Clock;
-  /** The volume, kept in reach for the next part. */
-  readonly children: ReactNode;
 };
 
-export function Checking({ flow, clock, children }: Readonly<CheckingProps>): ReactNode {
+export function Checking({ flow, clock }: Readonly<CheckingProps>): ReactNode {
   if (isLastCheck(flow)) return <LastCheck clock={clock} />;
   return (
     <>
@@ -47,7 +45,6 @@ export function Checking({ flow, clock, children }: Readonly<CheckingProps>): Re
       <p className={styles["count"]}>
         {nextPartWords(flow.part + 1, checkLeft(flow.lengths, flow))}
       </p>
-      {children}
     </>
   );
 }

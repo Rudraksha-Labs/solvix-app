@@ -37,9 +37,11 @@ export type RecordingView = {
   readonly cancel: Cancelling;
   /** The sound check's sample has been played. */
   readonly sampled: boolean;
+  /** The server's timer runs: it starts with the sound, after the press (decision 219). */
+  readonly timed: boolean;
 };
 
 export const TICK_MS = 1000;
 export const REPORT_EVERY_TICKS = 5;
 /** The volume a Listening test starts at, out of 100 (prototype: 70). */
-export const START_VOLUME = 70;
+export const START_VOLUME = 100;
