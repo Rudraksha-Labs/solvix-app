@@ -5,7 +5,8 @@ import type { VideoCheck, VideoFacts } from "@/modules/question-bank";
  * plays, unlisted, for 4 minutes 12 seconds; `videosSaying` answers each id as told (plays when
  * not told) and counts the questions asked.
  */
-export const PLAYING: VideoFacts = { state: "plays", seconds: 252, listed: "unlisted" };
+/** A video that plays, an hour long: longer than any Listening Test's parts (decision 204). */
+export const PLAYING: VideoFacts = { state: "plays", seconds: 3600, listed: "unlisted" };
 
 export const playingVideos: VideoCheck = () => Promise.resolve(PLAYING);
 

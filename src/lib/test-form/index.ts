@@ -4,18 +4,29 @@
  * schema an import is checked by. Pure and safe in the browser: the form edits with it and the
  * Question Bank module checks and keeps it.
  */
-export { checkWork, formWords, problemSection, workCount } from "./check";
+export {
+  checkWork,
+  formWords,
+  KIND_CHOICE_PROBLEM,
+  listeningLengths,
+  listeningWorkMinutes,
+  problemSection,
+  workCount,
+} from "./check";
 export type { WorkCheck, WorkCount } from "./check";
 export {
   addGroup,
+  addGroupOption,
   addHeading,
   changeGroup,
   changeGroupFields,
+  changeGroupOption,
   changeGroupType,
   changeHeading,
   copyGroup,
   moveGroup,
   removeGroup,
+  removeGroupOption,
   removeHeading,
 } from "./edit-groups";
 export type { GroupAt, GroupFields } from "./edit-groups";
@@ -28,6 +39,7 @@ export {
   changeQuestionFields,
   changeWhyNot,
   chooseAnswer,
+  toggleAnswer,
   chooseParagraph,
   copyQuestion,
   moveQuestion,
@@ -46,6 +58,7 @@ export {
   changeParagraphs,
   changePart,
   changePassage,
+  changePartTimes,
   changeRecording,
   changeTask,
   changeTop,
@@ -64,11 +77,13 @@ export {
   questionTotal,
   romanAt,
   sectionRange,
+  numbersPerQuestion,
   textWithNumbers,
   textWithOwnGaps,
 } from "./numbers";
 export type { GroupRange } from "./numbers";
 export {
+  blankListening,
   blankWork,
   EXPRESS_MINUTES_MAX,
   INSTRUCTIONS,
@@ -89,6 +104,7 @@ export type {
   WorkChoice,
   WorkGroup,
   WorkPart,
+  WorkRecording,
   WorkPassage,
   WorkQuestion,
   WorkTask,

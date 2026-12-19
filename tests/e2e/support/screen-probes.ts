@@ -12,8 +12,8 @@ export const CONTROLS =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="tab"], [role="button"], [role="switch"]';
 
 /**
- * Layout at this width and theme (DS-14, DS-15, DS-19, DS-2): sideways scroll, a pane that could
- * show a scrollbar, controls smaller than 44 px, and spacing off the --sp-* scale.
+ * Layout at this width and theme (DS-14, DS-15, DS-19, DS-2): sideways scroll, a sideways row
+ * of controls that could show a scrollbar, controls smaller than 44 px, and spacing off the --sp-* scale.
  */
 export function layoutProblems(controls: string): Problem[] {
   const is = {
@@ -62,10 +62,12 @@ export function layoutProblems(controls: string): Problem[] {
         return !Number.isNaN(size) && size <= 48 && !near;
       });
     },
+    /** A sideways row of controls (filters, tabs) shows no scrollbar; tables and panes may. */
     scrollbar: (element: Element): boolean => {
       const style = getComputedStyle(element);
-      const scrolls = /auto|scroll/.test(style.overflowX + style.overflowY);
-      return scrolls && style.scrollbarWidth !== "none";
+      const sideways = /auto|scroll/.test(style.overflowX) && !/auto|scroll/.test(style.overflowY);
+      const table = element.querySelector("table") !== null;
+      return sideways && !table && style.scrollbarWidth !== "none";
     },
   };
   const root = document.documentElement;
@@ -74,7 +76,9 @@ export function layoutProblems(controls: string): Problem[] {
     ...(root.scrollWidth > root.clientWidth
       ? [`sideways scroll: ${String(root.scrollWidth)} px`]
       : []),
-    ...all.filter(is.scrollbar).map((element) => `a scrollbar can show: ${is.named(element)}`),
+    ...all
+      .filter(is.scrollbar)
+      .map((element) => `a sideways row shows a scrollbar: ${is.named(element)}`),
     ...all
       .filter((element) => element.matches(controls) && is.tooSmall(element))
       .map((element) => `under 44 px: ${is.named(element)}`),

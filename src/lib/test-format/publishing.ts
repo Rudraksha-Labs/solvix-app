@@ -1,9 +1,16 @@
-import { groupsOf, namedMedia, questionCount, sectionCount, youtubeIds } from "./contents";
+import {
+  groupsOf,
+  namedMedia,
+  questionCount,
+  sectionCount,
+  testMinutes,
+  youtubeIds,
+} from "./contents";
 import { YOUTUBE_PLACEHOLDER } from "./media";
-import type { TestFile } from "./schema";
+import { LISTENING_CHECK_SECONDS, partStretches } from "./listening";
+import type { ListeningTest, TestFile } from "./schema";
 import {
   CURRENT_RELEASE,
-  LATER_RELEASE,
   QUESTION_TYPES,
   QUESTION_TYPE_NAMES,
   SPEAKING_RELEASE,
@@ -22,9 +29,6 @@ export function laterReleaseParts(test: TestFile, release = CURRENT_RELEASE): st
   if (test.module === "speaking") parts.set("Speaking", SPEAKING_RELEASE);
   groupsOf(test).forEach((group) => {
     parts.set(QUESTION_TYPE_NAMES[group.type], QUESTION_TYPES[group.type].release);
-    if (group.type === "multiple_choice" && (group.choose ?? 1) > 1)
-      parts.set("Multiple Choice with more than one answer", LATER_RELEASE);
-    if ("wordList" in group && group.wordList !== undefined) parts.set("word lists", LATER_RELEASE);
   });
   return [...parts]
     .filter(([, from]) => from > release)
@@ -53,7 +57,7 @@ function moduleShape(test: TestFile): string[] {
     rule.questions === null || found === rule.questions
       ? ""
       : `it has ${String(rule.questions)} questions (this has ${String(found)})`,
-    rule.minutes === null || test.minutes === rule.minutes
+    rule.minutes === null || testMinutes(test) === rule.minutes
       ? ""
       : `it lasts ${String(rule.minutes)} minutes`,
   ].filter((reason) => reason !== "");
@@ -61,7 +65,32 @@ function moduleShape(test: TestFile): string[] {
 
 const ONE_OF = { reading: "passage", listening: "part", writing: "task" } as const;
 
+/** The longest an Express Mock lasts, its checking time included. */
+const EXPRESS_MINUTES = 15;
+
+/**
+ * A Listening Express file holds one to four parts; each becomes its own Express Mock on import
+ * (decision 204), so each part must fit in an Express Mock with its checking time.
+ */
+function listeningExpressShape(test: ListeningTest): string[] {
+  const longest = EXPRESS_MINUTES * 60 - LISTENING_CHECK_SECONDS;
+  const parts = test.listening.parts;
+  return [
+    ...(parts.length > 4
+      ? [`a Listening Express file has 1 to 4 parts (this has ${String(parts.length)})`]
+      : []),
+    ...partStretches(test.listening).flatMap((part, index) =>
+      part.to - part.from > longest
+        ? [
+            `Part ${String(index + 1)} is longer than 14 minutes 30 seconds; an Express Mock lasts ${String(EXPRESS_MINUTES)} minutes at most, with its 30 seconds of checking time`,
+          ]
+        : [],
+    ),
+  ];
+}
+
 function expressShape(test: TestFile): string[] {
+  if (test.module === "listening") return listeningExpressShape(test);
   const count = sectionCount(test);
   const reasons =
     test.module === "speaking"
@@ -71,7 +100,9 @@ function expressShape(test: TestFile): string[] {
       : count === 1
         ? []
         : [`an Express Test has one ${ONE_OF[test.module]} (this has ${String(count)})`];
-  return test.minutes > 15 ? [...reasons, "an Express Test lasts 15 minutes at most"] : reasons;
+  return testMinutes(test) > 15
+    ? [...reasons, "an Express Test lasts 15 minutes at most"]
+    : reasons;
 }
 
 /** The files the Test names that are not there yet. */

@@ -1,0 +1,37 @@
+# Trying deploy.sh locally (ticket 46): the services deploy.sh switches, with tiny stand-in images
+# (busybox serving the health path) so a deploy, a broken version, a failing migration, a rollback
+# and two deploys at once can be tried in seconds. Used only by try-deploy.sh; never on a server.
+# try-real-deploy.sh tries the real compose.prod.yaml with the real image.
+name: solvix-deploy-test
+
+services:
+  dbdump:
+    image: busybox:1.37
+    command: ["sh", "-c", "echo stand-in database copy"]
+    restart: "no"
+    profiles: ["dump"]
+
+  migrate:
+    image: ${APP_IMAGE:?deploy.sh sets APP_IMAGE}
+    command: ["sh", "-c", "test ! -f /www/fail-migrate"]
+    restart: "no"
+    profiles: ["migrate"]
+
+  app:
+    image: ${APP_IMAGE:?deploy.sh sets APP_IMAGE}
+    command: ["httpd", "-f", "-p", "3000", "-h", "/www"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:3000/api/health/"]
+      interval: 2s
+      timeout: 2s
+      retries: 3
+      start_period: 4s
+      start_interval: 1s
+    ports:
+      - "127.0.0.1:${TEST_APP_PORT:-18310}:3000"
+
+  worker:
+    image: ${APP_IMAGE:?deploy.sh sets APP_IMAGE}
+    command: ["sleep", "infinity"]
+    restart: unless-stopped

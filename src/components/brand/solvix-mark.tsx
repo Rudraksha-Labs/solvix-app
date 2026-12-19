@@ -66,15 +66,25 @@ export function MarkShapes({
   );
 }
 
+/** The words under the reload splash (owner, 8 December 2026); screen readers hear "Loading". */
+export const LOADER_WORDS = "Getting it ready…";
+
 /**
- * A page that is coming (story 265; DS-20; owner, 7 December 2026): the mark's corner chase and
- * the word "Loading", in the middle of the space the page will take. Never a blank screen.
+ * A page that is coming (story 265; DS-20; owner, 7 December 2026): the mark's corner chase in
+ * the middle of the space the page will take. Never a blank screen. It has no words (owner, 16
+ * December 2026, decision 212): the words "Getting it ready…" belong to the reload splash only;
+ * a page or tab switching shows the mark alone. Screen readers still hear "Loading".
  */
-export function MarkLoader(): ReactNode {
+export function MarkLoader({ section = false }: Readonly<{ section?: boolean }>): ReactNode {
   return (
-    <div className={styles["loader"]} role="status" aria-busy="true" aria-label="Loading">
+    <div
+      className={styles["loader"]}
+      role="status"
+      aria-busy="true"
+      aria-label="Loading"
+      data-section={section ? "true" : undefined}
+    >
       <MarkShapes moving="always" />
-      <span>Loading</span>
     </div>
   );
 }

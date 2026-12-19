@@ -16,8 +16,8 @@ import { RecentImports } from "../_parts/recent-imports";
 export const metadata: Metadata = { title: "Import a Test" };
 
 /**
- * Import a Test (stories 211 to 214; prototype: Admin, Import a Test): choose a `.zip` or the
- * files of one Test folder, see what came of every Test, and the latest imports.
+ * Import a Test (stories 211 to 214; prototype: Admin, Import a Test): choose one `.zip` of one
+ * Test folder or many (decision 207), see what came of every Test, and the latest imports.
  */
 export default async function ImportPage(): Promise<ReactNode> {
   await requireAdmin();

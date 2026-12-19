@@ -28,7 +28,7 @@ const PICTURES: readonly FormatRule[] = [
 ];
 
 /**
- * Story 222: a Test's pictures (PNG, JPG or WebP, 2 MB) and recordings (MP3 or M4A, 50 MB).
+ * Story 222: a Test's pictures (PNG, JPG or WebP, 2 MB) and recordings (MP3 or M4A, 10 MB).
  * Story 164: a proof of payment, a picture or a PDF (5 MB). Story 172: a support screenshot, a
  * picture (5 MB). Every picture is re-encoded before it is kept.
  */
@@ -39,7 +39,7 @@ export const FILE_RULES: Readonly<Record<FileKind, FileRule>> = {
       { format: "mp3", contentType: "audio/mpeg" },
       { format: "m4a", contentType: "audio/mp4" },
     ],
-    maxBytes: 50 * MB,
+    maxBytes: 10 * MB,
   },
   proof: {
     formats: [...PICTURES, { format: "pdf", contentType: "application/pdf" }],

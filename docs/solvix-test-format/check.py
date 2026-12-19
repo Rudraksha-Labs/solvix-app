@@ -17,33 +17,48 @@ import sys
 import zipfile
 
 MODULES = ("reading", "listening", "writing", "speaking")
+# A time in a recording: 7:45, 12:05 or 1:02:05 (decision 204).
+TIME = r"\d{1,2}:[0-5]\d(?::[0-5]\d)?"
+
+
+def seconds(time):
+    total = 0
+    for part in time.split(":"):
+        total = total * 60 + int(part)
+    return total
+
 KINDS = ("express", "module")
 FIXED = {"true_false_not_given": ("TRUE", "FALSE", "NOT GIVEN"), "yes_no_not_given": ("YES", "NO", "NOT GIVEN")}
-# Question Type -> (Modules that may use it, the Release from which Solvix can publish it)
+# Question Type -> (Modules that may use it, the Release from which Solvix can publish it).
+# Matching information, matching features, diagram label completion and short answer were
+# brought forward to Release 1 on 8 December 2026 (decision 187); table completion, flow chart
+# completion and map labelling on 12 December 2026 (decision 204).
 TYPES = {
     "multiple_choice": (("reading", "listening"), 1),
-    "true_false_not_given": (("reading",), 1),
-    "yes_no_not_given": (("reading",), 1),
+    "true_false_not_given": (("reading", "listening"), 1),
+    "yes_no_not_given": (("reading", "listening"), 1),
     "matching_headings": (("reading",), 1),
     "sentence_completion": (("reading", "listening"), 1),
     "summary_completion": (("reading", "listening"), 1),
-    "matching_information": (("reading",), 3),
-    "matching_features": (("reading", "listening"), 3),
+    "matching_information": (("reading",), 1),
+    "matching_features": (("reading", "listening"), 1),
     "matching_sentence_endings": (("reading",), 3),
-    "table_completion": (("reading", "listening"), 3),
-    "flow_chart_completion": (("reading", "listening"), 3),
-    "diagram_label_completion": (("reading", "listening"), 3),
-    "map_labelling": (("listening",), 3),
-    "short_answer": (("reading", "listening"), 3),
+    "table_completion": (("reading", "listening"), 1),
+    "flow_chart_completion": (("reading", "listening"), 1),
+    "diagram_label_completion": (("reading", "listening"), 1),
+    "map_labelling": (("listening",), 1),
+    "short_answer": (("reading", "listening"), 1),
 }
 TYPED = ("sentence_completion", "summary_completion", "table_completion", "flow_chart_completion", "diagram_label_completion", "short_answer")
 GAPS_IN_BODY = ("summary_completion", "table_completion", "flow_chart_completion")
 WITH_OPTIONS = ("matching_features", "matching_sentence_endings", "map_labelling")
+# Question Types whose questions may give "whyNot": a reason for each wrong letter (decision 188)
+LETTER_REASONS = ("matching_information", "matching_features")
 GAP = "____"
 # What an upload accepts: extension -> (kind, size limit in bytes)
 ALLOWED = {".json": ("json", 2_000_000), ".png": ("image", 2_000_000), ".jpg": ("image", 2_000_000), ".jpeg": ("image", 2_000_000),
-           ".webp": ("image", 2_000_000), ".mp3": ("audio", 50_000_000), ".m4a": ("audio", 50_000_000)}
-ZIP_MAX, ZIP_FILES_MAX, ZIP_UNPACKED_MAX = 200_000_000, 300, 500_000_000
+           ".webp": ("image", 2_000_000), ".mp3": ("audio", 10_000_000), ".m4a": ("audio", 10_000_000)}
+ZIP_MAX, ZIP_FILES_MAX, ZIP_UNPACKED_MAX = 10_000_000, 300, 10_000_000
 SAFE_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}")
 
 
@@ -73,12 +88,25 @@ def longest_form(answer):
     return re.sub(r"[()]", "", answer)
 
 
+def number_runs(numbers):
+    """Numbers as runs: [1, 2, 3, 5, 7, 8] reads "1–3, 5 and 7–8"."""
+    runs = []
+    for n in sorted(numbers):
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    said = [str(a) if a == b else f"{a}–{b}" for a, b in runs]
+    return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
+
+
 class Test:
     """One Test: its test.json and the files beside it (name -> bytes)."""
 
     def __init__(self, raw, files):
         self.raw, self.files = raw, files
         self.errors, self.warnings, self.numbers = [], [], []
+        self.no_explanation = []   # numbers of the questions without an explanation, said in one line
         self.later, self.media_named, self.speaking_parts = set(), set(), []
 
     def err(self, where, msg):
@@ -135,6 +163,7 @@ class Test:
             v = rec["youtube"]
             if v == "REPLACE_WITH_VIDEO_ID":
                 self.warn(where, "the YouTube video id is still the placeholder")
+                self.placeholder = True
             elif not (isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_-]{11}", v)):
                 self.err(where, "the YouTube value must be the 11-character video id only (the part after v= in the link), not the whole link")
         else:
@@ -256,8 +285,14 @@ class Test:
                             self.err(qw, f'"whyNot" must give, for a wrong choice ({", ".join(FIXED[t])}), why it is wrong, as text')
                         elif answers and answers[0] in wn:
                             self.err(qw, f'"whyNot" gives a reason for "{answers[0]}", which is the correct answer')
+                elif t in LETTER_REASONS and "whyNot" in q:
+                    wn = q.get("whyNot")
+                    if not isinstance(wn, dict) or not all(k in ids and isinstance(v, str) and v.strip() for k, v in wn.items()):
+                        self.err(qw, f'"whyNot" must give, for a wrong letter ({", ".join(ids)}), why it is wrong, as text')
+                    elif answers and answers[0] in wn:
+                        self.err(qw, f'"whyNot" gives a reason for "{answers[0]}", which is the correct answer')
                 elif "whyNot" in q:
-                    self.err(qw, '"whyNot" on a question belongs only to true_false_not_given and yes_no_not_given; for options put it on each wrong option')
+                    self.err(qw, '"whyNot" on a question belongs only to true_false_not_given, yes_no_not_given, matching_information and matching_features; for options put it on each wrong option')
                 if ids:
                     if len(answers) != 1:
                         self.err(qw, "this question has exactly one answer: the id of the right item")
@@ -280,12 +315,12 @@ class Test:
                     if module == "reading":
                         if letters is not None and src not in letters:
                             self.err(qw, f'"source" is "{src}", which is not a paragraph letter of this passage ({", ".join(letters) or "none have letters"})')
-                    elif not (isinstance(src, str) and re.fullmatch(r"\d{1,2}:[0-5]\d", src)):
+                    elif not (isinstance(src, str) and re.fullmatch(TIME, src)):
                         self.err(qw, '"source" must be a time in the recording, written like 0:42 or 12:05')
                 if "explanation" in q:
                     self.text(q, "explanation", qw)
-                else:
-                    self.warn(qw, 'no "explanation", so Max Students will see only the correct answer')
+                elif isinstance(n, int) and not isinstance(n, bool):
+                    self.no_explanation.extend(range(n, n + (choose if t == "multiple_choice" else 1)))
             if t in GAPS_IN_BODY:
                 body = ""
                 if t == "summary_completion":
@@ -348,21 +383,64 @@ class Test:
             self.groups(p.get("groups"), pw, "reading", letters)
         return len(ps)
 
+    def time(self, value, key, where):
+        if value is None:
+            self.err(where, f'"{key}" is missing: a time in the recording, written like 7:45 or 1:02:05')
+            return None
+        if not (isinstance(value, str) and re.fullmatch(TIME, value)):
+            self.err(where, f'"{key}" must be a time in the recording, written like 7:45 or 1:02:05')
+            return None
+        return seconds(value)
+
+    def listening_recording(self, rec, where):
+        shape = '"recording" must be exactly one of {"audio": "a-file-name.mp3"} or {"youtube": "the video id"}'
+        if not isinstance(rec, dict) or not (set(rec) <= {"audio", "youtube"}) or len(rec) != 1:
+            self.err(where, shape)
+        elif "youtube" in rec:
+            v = rec["youtube"]
+            if v == "REPLACE_WITH_VIDEO_ID":
+                self.warn(where, "the YouTube video id is still the placeholder")
+                self.placeholder = True
+            elif not (isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_-]{11}", v)):
+                self.err(where, "the YouTube value must be the 11-character video id only (the part after v= in the link), not the whole link")
+        else:
+            self.media(rec["audio"], "audio", where, "the audio file")
+
+    def part_times(self, p, pw, before):
+        start = self.time(p.get("from"), "from", pw)
+        end = self.time(p.get("to"), "to", pw)
+        if start is not None and end is not None and end <= start:
+            self.err(pw, '"to" must come after "from"')
+        if start is not None and before is not None and start < before:
+            self.err(pw, '"from" must not come before the part before\'s "to"')
+        return start, end
+
     def listening(self, l):
-        if not self.only(l, ("checkMinutes", "parts"), "listening"):
+        if isinstance(l, dict) and "checkMinutes" in l:
+            self.err("listening", 'there is no "checkMinutes": Solvix gives 30 seconds to check answers after each part')
+            l = {k: v for k, v in l.items() if k != "checkMinutes"}
+        if not self.only(l, ("recording", "parts"), "listening"):
             return 0
-        cm = l.get("checkMinutes")
-        if not isinstance(cm, (int, float)) or isinstance(cm, bool) or cm < 0 or cm > 15:
-            self.err("listening", '"checkMinutes" must be a number from 0 to 15: the time to check answers after the recording')
+        self.listening_recording(l.get("recording"), "listening")
         parts = l.get("parts")
         if not isinstance(parts, list) or not parts:
             self.err("listening", '"parts" must be a list with at least one part')
             return 0
+        before, self.listening_seconds, self.part_lengths = None, 0, []
         for pi, p in enumerate(parts, 1):
             pw = f"Part {pi}"
-            if not self.only(p, ("recording", "groups"), pw):
+            if isinstance(p, dict) and "recording" in p:
+                self.err(pw, 'a part has no "recording" of its own: give one "recording" for the whole Test in "listening", and "from" and "to" on each part')
+                p = {k: v for k, v in p.items() if k != "recording"}
+            if not self.only(p, ("from", "to", "groups"), pw):
                 continue
-            self.recording(p.get("recording"), pw)
+            start, end = self.part_times(p, pw, before)
+            if start is not None and end is not None and end > start:
+                self.listening_seconds += end - start
+                self.part_lengths.append(end - start)
+            else:
+                self.part_lengths.append(0)
+            before = end if end is not None else before
             self.groups(p.get("groups"), pw, "listening")
         return len(parts)
 
@@ -481,7 +559,13 @@ class Test:
             self.err("", f'"kind" must be one of: {", ".join(KINDS)}')
         self.text(data, "title", "", max_len=120)
         minutes = data.get("minutes")
-        if not isinstance(minutes, int) or isinstance(minutes, bool) or not 1 <= minutes <= 180:
+        several = isinstance(data.get("listening"), dict) and isinstance(data["listening"].get("parts"), list) and len(data["listening"]["parts"]) > 1
+        if module == "listening" and kind == "express" and several and isinstance(data.get("title"), str) and re.search(r"(#\s*\d+|\(\s*part\s*\d+\s*\))\s*$", data["title"], re.I):
+            self.err("", '"title" is written once, without a part: Solvix names each part\'s Express Mock "Title (Part 1)", "Title (Part 2)"…')
+        if module == "listening":
+            if "minutes" in data:
+                self.err("", 'a Listening Test has no "minutes": Solvix works out its length from the parts\' "from" and "to", plus the checking time')
+        elif not isinstance(minutes, int) or isinstance(minutes, bool) or not 1 <= minutes <= 180:
             self.err("", '"minutes" must be a whole number from 1 to 180')
         for m in MODULES:
             if m in data and m != module:
@@ -495,13 +579,19 @@ class Test:
             self.err("", 'a Speaking Test needs "format": 2')
         count = {"reading": lambda: self.reading(data["reading"]), "listening": lambda: self.listening(data["listening"]),
                  "writing": lambda: self.writing(data["writing"], kind), "speaking": lambda: self.speaking(data["speaking"])}[module]()
+        if self.no_explanation:
+            which = "Question" if len(self.no_explanation) == 1 else "Questions"
+            self.warn("", f'{which} {number_runs(self.no_explanation)}: no "explanation", so Max Students will see only the correct answer')
         nums = self.numbers
-        if nums and sorted(nums) != list(range(1, len(nums) + 1)):
+        # A Listening Express keeps the numbers of its part of the recording (the recording says
+        # "questions 21 to 24"), so it may start past 1; every other Test starts at 1.
+        start = max(1, min(nums)) if nums and module == "listening" and kind == "express" else 1
+        if nums and sorted(nums) != list(range(start, start + len(nums))):
             dup = sorted({n for n in nums if nums.count(n) > 1})
             if dup:
                 self.err("", f"question number {', '.join(map(str, dup))} appears more than once (a \"choose two\" question uses two numbers)")
             else:
-                self.err("", "question numbers must run 1, 2, 3 with none skipped")
+                self.err("", "question numbers must run 1, 2, 3 with none skipped" if start == 1 else f"question numbers must run on from {start} with none skipped")
         elif nums != sorted(nums):
             self.err("", "questions must be in number order")
         for f in self.files:
@@ -524,13 +614,21 @@ class Test:
             if module == "speaking":
                 if len(self.speaking_parts) != 1:
                     todo.append("a Speaking Express Test has one part")
+            elif module == "listening":
+                if count > 4:
+                    todo.append(f"a Listening Express file has 1 to 4 parts (this has {count})")
+                for pi, secs in enumerate(self.part_lengths, 1):
+                    if secs > 14 * 60 + 30:
+                        todo.append(f"Part {pi} is longer than 14 minutes 30 seconds; an Express Mock lasts 15 minutes at most, with its 30 seconds of checking time")
             elif count != 1:
                 todo.append(f"an Express Test has one {'passage' if module == 'reading' else 'part' if module == 'listening' else 'task'} (this has {count})")
-            if isinstance(minutes, int) and minutes > 15:
+            if module != "listening" and isinstance(minutes, int) and minutes > 15:
                 todo.append("an Express Test lasts 15 minutes at most")
         missing = sorted(n for n in self.media_named if n not in self.files)
         if missing:
             todo.append("these files are missing: " + ", ".join(missing))
+        if getattr(self, "placeholder", False):
+            todo.append("the YouTube video id is still the placeholder")
         if self.later:
             todo.append("it uses " + ", ".join(sorted(self.later)) + ", which Solvix can publish from that Release")
         size = f"{q} questions" if module in ("reading", "listening") else f"{count} task(s)" if module == "writing" else f"{count} speaking question(s)"

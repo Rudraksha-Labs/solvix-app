@@ -6,10 +6,12 @@ import type { ListedTest } from "@/modules/question-bank";
 import type { Taken } from "@/modules/results";
 
 import { TestsView } from "./tests-view";
-import { testsView, type ViewInput } from "./view";
+import { testsPlan, testsView, type CardInput, type PlanInput } from "./view";
 
 // Ticket 24 (stories 56, 60 to 69; prototype: Tests, under All and under one Module): the
 // filters, the two views and the badges, from what the server decided.
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 const test = (
   id: string,
@@ -39,17 +41,32 @@ const twice: Taken = {
   best: { right: 5, total: 5, band: null },
 };
 
+type ViewInput = PlanInput & CardInput;
+
 function draw(change: Partial<ViewInput> = {}, running: React.ReactNode = null): void {
+  const tests = change.details === undefined ? TESTS : [...change.details.values()];
   const input: ViewInput = {
     filter: "all",
-    tests: TESTS,
+    show: null,
+    index: tests.map(({ id, title, module, kind }) => ({ id, title, module, kind })),
+    details: new Map(tests.map((item) => [item.id, item])),
     taken: new Map(),
+    opened: new Set(),
     offers: { express: OPEN, module: OPEN },
-    takeable: (module) => module === "reading",
+    takeable: (module: ListedTest["module"]) => module === "reading",
     ...change,
   };
-  render(<TestsView view={testsView(input)} running={running} />);
+  render(<TestsView view={testsView(testsPlan(input), input)} running={running} />);
 }
+
+const only = (...tests: ListedTest[]): Partial<ViewInput> => ({
+  details: new Map(tests.map((item) => [item.id, item])),
+});
+
+/** Five Reading Express Mocks, "Night trains 1" to "Night trains 5". */
+const FIVE = Array.from({ length: 5 }, (_, index) =>
+  test(`n${String(index + 1)}`, "reading", "express", `Night trains ${String(index + 1)}`),
+);
 
 describe("the head and the Module filters (story 60)", () => {
   it("has the title, the one-line introduction and the filters as links, All chosen", () => {
@@ -83,24 +100,34 @@ describe("the head and the Module filters (story 60)", () => {
   });
 });
 
-describe("under All (stories 61 and 68)", () => {
-  it("shows each Module with its next two Tests and See all N Tests, then what is coming", () => {
+describe("under All (stories 61 and 68; decision 186)", () => {
+  it("shows each Module with two boxes of its first Tests, then what is coming", () => {
     draw({ taken: new Map([["r1", twice]]) });
     const reading = within(screen.getByRole("region", { name: "Reading" }));
-    expect(reading.getByRole("link", { name: /See all 3 Tests/ })).toHaveAttribute(
-      "href",
-      "/tests?module=reading",
-    );
     expect(reading.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Express Mocks 2",
       "Market towns",
+      "Rooftop gardens",
+      "Module Mocks 1",
       "Academic Reading 1",
     ]);
+    expect(reading.queryByRole("link", { name: /Show all/ })).toBeNull();
     expect(
-      within(screen.getByRole("region", { name: "Writing" })).getByText(/No Tests here yet/),
-    ).toBeInTheDocument();
+      within(screen.getByRole("region", { name: "Writing" })).getAllByText(/here yet/),
+    ).toHaveLength(2);
     expect(screen.getByRole("heading", { name: "Speaking" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Full Mock" })).toBeInTheDocument();
     expect(screen.getAllByText("Coming soon").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("offers Show all, with no number, when a box has more than it shows", () => {
+    draw(only(...FIVE));
+    const reading = within(screen.getByRole("region", { name: "Reading" }));
+    const box = within(reading.getByRole("region", { name: /Express Mocks/ }));
+    const link = box.getByRole("link", { name: "Show all: Reading Express Mocks" });
+    expect(link).toHaveTextContent(/^Show all$/);
+    expect(link).toHaveAttribute("href", "/tests?show=reading-express");
+    expect(link).toHaveAttribute("id", "show-reading-express");
   });
 
   it("shows a Module whose screen comes later as Coming soon, not a link", () => {
@@ -111,18 +138,13 @@ describe("under All (stories 61 and 68)", () => {
   });
 });
 
-describe("under one Module (story 62)", () => {
-  it("shows two boxes, new Tests first, then Taken before", () => {
+describe("under one Module (decision 186)", () => {
+  it("shows that Module's two boxes of up to four, not taken first, and nothing coming", () => {
     draw({ filter: "reading", taken: new Map([["r1", twice]]) });
-    expect(screen.queryByRole("link", { name: /See all/ })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Full Mock" })).toBeNull();
     const express = within(screen.getByRole("region", { name: /Express Mocks/ }));
-    const titles = express.getAllByRole("heading", { level: 3 });
-    expect(titles[0]).toHaveTextContent("Express Mocks");
-    const order = express.getAllByText(/Rooftop gardens|Market towns|Taken before/);
-    expect(order.map((node) => node.textContent)).toEqual([
+    expect(express.getAllByText(/Rooftop gardens|Market towns/).map((n) => n.textContent)).toEqual([
       "Market towns",
-      "Taken before",
       "Rooftop gardens",
     ]);
     expect(screen.getByRole("region", { name: /Module Mocks/ })).toBeInTheDocument();
@@ -146,6 +168,32 @@ describe("under one Module (story 62)", () => {
   });
 });
 
+describe("the Show all pop-up (decision 186)", () => {
+  it("opens from the address with the Module's Tests of that kind", () => {
+    draw({
+      ...only(...FIVE),
+      filter: "reading",
+      show: { module: "reading", kind: "express", query: "", page: 1 },
+    });
+    const dialog = within(screen.getByRole("dialog", { name: "Reading Express Mocks" }));
+    const titles = FIVE.map((item) => item.title);
+    expect(
+      dialog.getAllByRole("link").map((link) => /Night trains \d/.exec(link.textContent)?.[0]),
+    ).toEqual(titles);
+    expect(dialog.getByRole("searchbox", { name: "Search by title" })).toBeInTheDocument();
+  });
+
+  it("says when no Test matches the search", () => {
+    draw({
+      ...only(...FIVE),
+      show: { module: "reading", kind: "express", query: "boats", page: 1 },
+    });
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("No Tests match")).toBeInTheDocument();
+    expect(dialog.getByRole("searchbox")).toHaveValue("boats");
+  });
+});
+
 describe("each card and its badge (stories 63, 64, 56 and 67)", () => {
   it("shows the length and size, and New with a mark", () => {
     draw({ filter: "reading" });
@@ -154,6 +202,30 @@ describe("each card and its badge (stories 63, 64, 56 and 67)", () => {
     expect(card.getByText("5 questions")).toBeInTheDocument();
     const tag = card.getByText("New");
     expect(tag.querySelector("svg")).not.toBeNull();
+  });
+
+  it("has no Express Mock or Module Mock badge: the box it sits in already says (owner, 8 December 2026)", () => {
+    draw({ filter: "reading" });
+    for (const card of screen.getAllByRole("link", { name: /Market towns|Rooftop gardens/ })) {
+      expect(within(card).queryByText(/^(Express|Module) Mock$/)).toBeNull();
+    }
+  });
+
+  it("shows no badge on a Test opened but never taken (decision 184)", () => {
+    draw({ filter: "reading", opened: new Set(["r2"]) });
+    const card = within(screen.getByRole("link", { name: /Market towns/ }));
+    expect(card.queryByText("New")).toBeNull();
+    expect(card.queryByText(/Taken/)).toBeNull();
+    expect(
+      within(screen.getByRole("link", { name: /Rooftop gardens/ })).getByText("New"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows Taken, not New, on a Test opened and taken (decision 184)", () => {
+    draw({ filter: "reading", opened: new Set(["r1"]), taken: new Map([["r1", twice]]) });
+    const card = within(screen.getByRole("link", { name: /Rooftop gardens/ }));
+    expect(card.getByText("Taken 2 times")).toBeInTheDocument();
+    expect(card.queryByText("New")).toBeNull();
   });
 
   it("shows Taken with the count, the last score and the best", () => {
@@ -208,7 +280,7 @@ describe("each card and its badge (stories 63, 64, 56 and 67)", () => {
 
   it("shows a hostile title as plain text", () => {
     const [hostile = "<b>x</b>"] = HOSTILE_STRINGS;
-    draw({ filter: "reading", tests: [test("x", "reading", "express", hostile)] });
+    draw({ filter: "reading", ...only(test("x", "reading", "express", hostile)) });
     expect(screen.getByText(hostile)).toBeInTheDocument();
   });
 });

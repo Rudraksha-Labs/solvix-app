@@ -13,6 +13,7 @@ import {
   OPTIONS_MAX,
   OPTIONS_MIN,
   removeOption,
+  toggleAnswer,
   type QuestionAt,
   type WorkQuestion,
 } from "@/lib/test-form";
@@ -32,21 +33,26 @@ type QuestionProps = {
   readonly at: QuestionAt;
   readonly question: WorkQuestion;
   readonly number: number;
+  /** How many options are correct: 1, or 2 or 3 for "choose two" (ticket 05). */
+  readonly choose?: number;
 };
 
 type OptionProps = QuestionProps & { readonly index: number };
 
-function CorrectRadio({ at, question, number, index }: Readonly<OptionProps>): ReactNode {
+function CorrectRadio({ at, question, number, index, choose }: Readonly<OptionProps>): ReactNode {
   const { edit } = useForm();
   const letter = letterAt(index);
+  const many = (choose ?? 1) > 1;
   return (
     <label className={styles["radio"]}>
       <input
-        type="radio"
+        type={many ? "checkbox" : "radio"}
         name={`correct-${String(number)}`}
-        checked={question.answers[0] === letter}
+        checked={many ? question.answers.includes(letter) : question.answers[0] === letter}
         onChange={() => {
-          edit((work) => chooseAnswer(work, at, letter));
+          edit((work) =>
+            many ? toggleAnswer(work, at, letter, choose ?? 1) : chooseAnswer(work, at, letter),
+          );
         }}
         aria-label={`Option ${letter} is correct`}
       />
@@ -89,7 +95,11 @@ export function OptionsField(props: Readonly<QuestionProps>): ReactNode {
   const { at, question } = props;
   return (
     <fieldset className={styles["choices"]}>
-      <legend>Options. Mark the correct one.</legend>
+      <legend>
+        {(props.choose ?? 1) > 1
+          ? `Options. Mark the ${String(props.choose)} correct ones.`
+          : "Options. Mark the correct one."}
+      </legend>
       {question.options.map((_, index) => (
         <OptionRow key={letterAt(index)} {...props} index={index} />
       ))}
@@ -114,7 +124,7 @@ export function OptionsField(props: Readonly<QuestionProps>): ReactNode {
 export function OptionReasons({ at, question }: Readonly<QuestionProps>): ReactNode {
   const { edit } = useForm();
   return question.options.map((option, index) =>
-    question.answers[0] === letterAt(index) ? null : (
+    question.answers.includes(letterAt(index)) ? null : (
       <TextInput
         key={letterAt(index)}
         label={`Why ${letterAt(index)} is wrong`}

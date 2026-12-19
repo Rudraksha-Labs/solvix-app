@@ -39,9 +39,10 @@ export type { Deck, RecordingActions } from "./recording/engine";
 /**
  * A running Listening test (ticket 25; stories 97 to 108; prototype: Listening test): the bar and
  * foot every test has, the player above the questions, and the questions scrolling under it. The
- * timer is held at the Test's length until the recording starts, then follows the server's clock;
- * when the last part ends, the server brings the deadline forward to the checking time and the
- * page submits at zero as any test does. A recording that cannot be played before it ever
+ * timer is held at the Test's length until the recording starts, then follows the server's clock.
+ * Each part is followed by 30 seconds of checking time, and a part's questions show only once it
+ * has started (decision 215); after the last checking time the page submits at zero as any test
+ * does. A recording that cannot be played before it ever
  * started leaves only the player's message: the Attempt is cancelled.
  */
 
@@ -78,15 +79,32 @@ function useListening({ attempt, actions, deck }: ListeningProps, run: RunningTe
   });
 }
 
+/** The Test's whole length in seconds: each part, then its checking time (decision 215). */
+function lengthOf(sheet: ListeningSheet): number {
+  return sheet.parts.reduce(
+    (total, part) => total + part.recording.to - part.recording.from + sheet.checkSeconds,
+    0,
+  );
+}
+
 /** The clock the page shows: the Test's whole length while the recording waits to start. */
-function shownClock(clock: Clock, held: boolean, minutes: number): Clock {
-  return held ? { deadline: clock.now + minutes * 60_000, now: clock.now } : clock;
+function shownClock(clock: Clock, held: boolean, seconds: number): Clock {
+  return held ? { deadline: clock.now + seconds * 1000, now: clock.now } : clock;
+}
+
+/** The sheet with only the parts that have started (decision 215). */
+function openSheet(sheet: ListeningSheet, open: number): ListeningSheet {
+  return { ...sheet, parts: sheet.parts.slice(0, open) };
 }
 
 type Screen = {
   readonly run: RunningTest;
   readonly recording: Recording;
   readonly held: boolean;
+  /** The timer waits at the Test's length: the sound has not started (decision 219). */
+  readonly untimed: boolean;
+  /** How many parts have started. */
+  readonly open: number;
   readonly dialogs: ReturnType<typeof useDialogs>;
   readonly flags: Flags;
   readonly place: ListeningPlace;
@@ -103,7 +121,9 @@ function useScreen(props: ListeningProps): Screen {
     run,
     recording,
     held,
-    dialogs: useDialogs(shownClock(run.clock, held, attempt.minutes)),
+    untimed: !recording.view.timed,
+    open: held ? 0 : recording.view.flow.part + 1,
+    dialogs: useDialogs(shownClock(run.clock, !recording.view.timed, lengthOf(attempt.sheet))),
     flags,
     place: useListeningPlace(flags.flagged),
   };
@@ -113,7 +133,12 @@ function Body({ props, screen }: Readonly<{ props: ListeningProps; screen: Scree
   const { attempt } = props;
   const { run, recording, flags } = screen;
   return (
-    <main id="main" className={`${styles["body"] ?? ""} ${listening["body"] ?? ""}`} tabIndex={-1}>
+    <main
+      id="main"
+      className={`${styles["body"] ?? ""} ${listening["body"] ?? ""}`}
+      data-alone={screen.held ? "" : undefined}
+      tabIndex={-1}
+    >
       <Player
         sheet={attempt.sheet}
         mount={recording.mount}
@@ -122,8 +147,11 @@ function Body({ props, screen }: Readonly<{ props: ListeningProps; screen: Scree
         clock={run.clock}
         testId={attempt.testId}
       />
-      {recording.view.flow.phase === "broken" ? null : (
+      {/* The sound check and the start step are a page of their own (decision 208): the
+          questions show only once the recording has started. */}
+      {screen.held || recording.view.flow.phase === "broken" ? null : (
         <ListeningQuestions
+          open={screen.open}
           sheet={attempt.sheet}
           place={screen.place}
           answering={{
@@ -140,18 +168,20 @@ function Body({ props, screen }: Readonly<{ props: ListeningProps; screen: Scree
 }
 
 type FootProps = {
+  readonly sheet: ListeningSheet;
   readonly screen: Screen;
   readonly counted: Counted;
   readonly show: (open: Open) => void;
 };
 
-/** The foot, gone with the questions when the recording could not be played. */
-function ListeningFoot({ screen, counted, show }: FootProps): ReactNode {
-  if (screen.recording.view.flow.phase === "broken") return null;
+/** The foot, gone with the questions: before the recording starts, and when it cannot play. */
+function ListeningFoot({ sheet, screen, counted, show }: FootProps): ReactNode {
+  if (screen.held || screen.recording.view.flow.phase === "broken") return null;
   return (
     <Foot
       run={screen.run}
       counted={counted}
+      only={sheetNumbers(openSheet(sheet, screen.open))}
       strip={screen.place}
       onSubmit={() => {
         show("submit");
@@ -173,10 +203,10 @@ export function ListeningFrame(props: ListeningProps): ReactNode {
         chooseTheme={props.chooseTheme}
         show={dialogs.show}
         tools={null}
-        held={screen.held}
+        held={screen.untimed}
       />
       <Body props={props} screen={screen} />
-      <ListeningFoot screen={screen} counted={counted} show={dialogs.show} />
+      <ListeningFoot sheet={attempt.sheet} screen={screen} counted={counted} show={dialogs.show} />
       <Dialogs
         open={dialogs.shown.open}
         show={dialogs.show}

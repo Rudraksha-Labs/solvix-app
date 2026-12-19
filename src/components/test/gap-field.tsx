@@ -22,10 +22,59 @@ type GapFieldProps = {
   readonly onAnswer: (number: number, value: string) => void;
   /** The question's number shown inside an empty gap of a summary. */
   readonly showNumber?: boolean;
+  /** A box of its own under its question (Short Answer, a diagram's label), full width. */
+  readonly wide?: boolean;
+  /** A word list to choose from (ticket 06): the gap is a menu of its letters, not typed. */
+  readonly words?: readonly { readonly id: string; readonly text: string }[] | null | undefined;
 };
 
-export function GapField({ number, value, onAnswer, showNumber }: GapFieldProps): ReactNode {
+export const CHOOSE_WORD = "Choose";
+
+type Word = { readonly id: string; readonly text: string };
+
+/** A gap chosen from a word list (ticket 06): a menu of the list's letters, by keyboard too. */
+function WordMenu({
+  number,
+  value,
+  onAnswer,
+  showNumber,
+  words,
+}: Omit<GapFieldProps, "words" | "wide"> & { readonly words: readonly Word[] }): ReactNode {
+  const chosen = value ?? "";
+  return (
+    <select
+      className={styles["gap"]}
+      aria-label={gapLabel(number)}
+      value={chosen}
+      data-has={chosen === "" ? undefined : ""}
+      data-word=""
+      onChange={(event) => {
+        onAnswer(number, event.target.value);
+      }}
+    >
+      <option value="">
+        {showNumber === true ? `${String(number)}: ${CHOOSE_WORD}` : CHOOSE_WORD}
+      </option>
+      {words.map((word) => (
+        <option key={word.id} value={word.id}>
+          {word.id === word.text ? word.id : `${word.id}. ${word.text}`}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function GapField({
+  number,
+  value,
+  onAnswer,
+  showNumber,
+  wide,
+  words,
+}: GapFieldProps): ReactNode {
   const typed = value ?? "";
+  if (words !== undefined && words !== null)
+    return <WordMenu {...{ number, value, onAnswer, words }} showNumber={showNumber === true} />;
   return (
     <input
       type="text"
@@ -34,6 +83,7 @@ export function GapField({ number, value, onAnswer, showNumber }: GapFieldProps)
       placeholder={showNumber === true ? String(number) : undefined}
       value={typed}
       data-has={typed.trim() === "" ? undefined : ""}
+      data-wide={wide === true ? "" : undefined}
       maxLength={ANSWER_MAX}
       autoComplete="off"
       autoCapitalize="off"

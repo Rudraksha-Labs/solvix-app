@@ -1,4 +1,12 @@
-import { allLoaded, flowStep, hasStarted, initialFlow, type Flow, type FlowEvent } from "./flow";
+import {
+  allLoaded,
+  flowStep,
+  hasStarted,
+  initialFlow,
+  isLastCheck,
+  type Flow,
+  type FlowEvent,
+} from "./flow";
 
 // Ticket 25 (stories 97 to 104 and 108): the steps of a Listening recording on screen.
 
@@ -8,7 +16,7 @@ function after(flow: Flow, ...events: readonly FlowEvent[]): Flow {
   return events.reduce(flowStep, flow);
 }
 
-const twoParts = (): Flow => initialFlow(2, NOT_STARTED);
+const twoParts = (): Flow => initialFlow([60, 60], NOT_STARTED);
 const loadedBoth = (): Flow =>
   after(twoParts(), { type: "loaded", part: 0 }, { type: "loaded", part: 1 });
 
@@ -46,11 +54,28 @@ describe("playing (stories 99 to 103)", () => {
     expect(flow).toMatchObject({ seconds: 40, duration: 300 });
   });
 
-  it("plays the parts in order, then the checking time follows the last", () => {
-    const second = after(playing(), { type: "ended", part: 0 });
+  it("gives each part its checking time, then plays the next; nothing plays after the last (decision 215)", () => {
+    const check = after(playing(), { type: "ended", part: 0 });
+    expect(check).toMatchObject({ phase: "checking", part: 0, seconds: 60 });
+    expect(isLastCheck(check)).toBe(false);
+    const still = after(check, { type: "checked", place: { part: 0, seconds: 75 } });
+    expect(still).toMatchObject({ phase: "checking", part: 0, seconds: 75 });
+    const second = after(still, { type: "checked", place: { part: 1, seconds: 0.4 } });
     expect(second).toMatchObject({ phase: "playing", part: 1, seconds: 0, duration: null });
     expect(after(second, { type: "ended", part: 0 }).part).toBe(1);
-    expect(after(second, { type: "ended", part: 1 }).phase).toBe("checking");
+    const last = after(second, { type: "ended", part: 1 });
+    expect(last.phase).toBe("checking");
+    expect(isLastCheck(last)).toBe(true);
+    expect(after(last, { type: "checked", place: { part: 1, seconds: 500 } }).phase).toBe(
+      "checking",
+    );
+  });
+
+  it("opens a reloaded page in a checking time when the clock is in one", () => {
+    const kept = { started: true, place: { part: 0, seconds: 50 }, ended: false };
+    const flow = initialFlow([60, 60], kept);
+    const moved = after(flow, { type: "moved", place: { part: 0, seconds: 70 }, ended: false });
+    expect(moved).toMatchObject({ phase: "checking", part: 0, seconds: 70 });
   });
 
   it("waits out a lost connection without stopping, and never cancels once started", () => {
@@ -68,21 +93,25 @@ describe("playing (stories 99 to 103)", () => {
 
 describe("a page opened again (story 103)", () => {
   it("carries on from the server's place after a press", () => {
-    const flow = initialFlow(4, { started: true, place: { part: 2, seconds: 61.5 }, ended: false });
+    const flow = initialFlow([90, 90, 90, 90], {
+      started: true,
+      place: { part: 2, seconds: 61.5 },
+      ended: false,
+    });
     expect(flow).toMatchObject({ phase: "resume", part: 2, seconds: 61.5 });
     expect(hasStarted(flow)).toBe(true);
     expect(after(flow, { type: "failed", part: 2 }).phase).toBe("resume");
   });
 
   it("goes straight to the checking time when the recording had ended", () => {
-    const flow = initialFlow(1, { started: true, place: { part: 0, seconds: 90 }, ended: true });
+    const flow = initialFlow([90], { started: true, place: { part: 0, seconds: 90 }, ended: true });
     expect(flow.phase).toBe("checking");
     expect(after(flow, { type: "progress", seconds: 1, duration: 2 }).seconds).toBe(90);
   });
 
   it("never names a part the Test does not have", () => {
     expect(
-      initialFlow(1, { started: true, place: { part: 5, seconds: 3 }, ended: false }).part,
+      initialFlow([90], { started: true, place: { part: 5, seconds: 3 }, ended: false }).part,
     ).toBe(0);
   });
 });

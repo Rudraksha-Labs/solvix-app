@@ -20,7 +20,14 @@ import { fieldProblem, Group, NotSaved, Row, SaveBar } from "./parts";
 import styles from "./settings.module.css";
 import { Steady } from "./steady";
 import { useSettingSave, type SettingSave } from "./use-setting-save";
-import { aiProviderFieldsOf, type AiProviderFields, type AiProviderShown } from "./words";
+import {
+  aiProviderFieldsOf,
+  withProvider,
+  type AiProviderFields,
+  type AiProviderShown,
+  type ServerAiShown,
+} from "./words";
+import { ServerSetProvider } from "./server-set";
 
 type Draft = {
   readonly draft: AiProviderFields;
@@ -76,6 +83,20 @@ function useAiDraft(shown: AiProviderShown): KeyState & Pick<Draft, "draft" | "s
 export function AiProviderSection({
   shown,
   checklistVersion,
+  server = null,
+}: Readonly<{
+  shown: AiProviderShown;
+  checklistVersion: number;
+  server?: ServerAiShown;
+}>): ReactNode {
+  if (server !== null)
+    return <ServerSetProvider server={server} checklistVersion={checklistVersion} />;
+  return <AiProviderForm shown={shown} checklistVersion={checklistVersion} />;
+}
+
+function AiProviderForm({
+  shown,
+  checklistVersion,
 }: Readonly<{ shown: AiProviderShown; checklistVersion: number }>): ReactNode {
   const form = useAiDraft(shown);
   const saving = useSettingSave(saveAiProvider, aiProviderDraft);
@@ -110,7 +131,7 @@ function Provider({ draft, setDraft, problem }: Readonly<Draft>): ReactNode {
         value={draft.provider}
         onChange={(event) => {
           const provider = AI_PROVIDERS.find((one) => one === event.currentTarget.value);
-          if (provider !== undefined) setDraft({ ...draft, provider });
+          if (provider !== undefined) setDraft(withProvider(draft, provider));
         }}
       >
         {AI_PROVIDERS.map((provider) => (

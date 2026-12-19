@@ -136,7 +136,10 @@ async function startThroughThePage(page: Page, testId: string): Promise<string> 
   await page.goto(`/tests/${testId}`);
   await expect(page.getByRole("heading", { name: "What is inside" })).toBeVisible();
   await expect(page.getByText("One passage: “After dark”")).toBeVisible();
-  await expect(page.getByText("Multiple Choice: 3 questions")).toBeVisible();
+  // One line with the count, not a line for each Question Type (decision 216).
+  const inside = page.getByRole("region", { name: "What is inside" });
+  await expect(inside.getByText(/^\d+ questions$/)).toBeVisible();
+  await expect(page.getByText(/^Multiple Choice: /)).toHaveCount(0);
   await expect(page.getByText("The timer cannot be paused.")).toBeVisible();
   await expect(
     page.getByText(/Uses 1 of this month's Express Mocks\. You have \d+ left/),
@@ -256,7 +259,7 @@ test("another Student's Attempt and an unknown Test are not found", async ({
   ]) {
     await other.goto(address);
     await sentTo(other, "/");
-    await expect(other.getByText("Night markets")).toHaveCount(0);
+    await expect(other.getByText("Night markets open after dark")).toHaveCount(0);
   }
   await other.context().close();
 

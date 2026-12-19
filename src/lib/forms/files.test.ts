@@ -13,7 +13,7 @@ const MB = 1024 * 1024;
 describe("the kinds of private file and their limits", () => {
   it.each([
     ["image", ["image/png", "image/jpeg", "image/webp"], 2 * MB],
-    ["audio", ["audio/mpeg", "audio/mp4"], 50 * MB],
+    ["audio", ["audio/mpeg", "audio/mp4"], 10 * MB],
     ["proof", ["image/png", "image/jpeg", "image/webp", "application/pdf"], 5 * MB],
     ["screenshot", ["image/png", "image/jpeg", "image/webp"], 5 * MB],
   ] as const)("%s takes %j up to its size", (kind, types, maxBytes) => {
@@ -33,7 +33,7 @@ describe("asking to upload", () => {
   it("takes a kind, a size and a type the kind allows", () => {
     expect(uploadRequestSchema.safeParse(good).success).toBe(true);
     expect(
-      uploadRequestSchema.safeParse({ kind: "audio", bytes: 50 * MB, contentType: "audio/mpeg" })
+      uploadRequestSchema.safeParse({ kind: "audio", bytes: 10 * MB, contentType: "audio/mpeg" })
         .success,
     ).toBe(true);
   });

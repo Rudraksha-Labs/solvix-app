@@ -14,6 +14,10 @@ const EMAIL_COLOURS = {
   onBrand: "#FFFFFF",
 } as const;
 
+/** The last line of every email: where to get help (decision 226; replies go to Support). */
+const HELP_LINE =
+  "Reply to this email if you cannot log in. For other help, use Support in Solvix.";
+
 export type MailAction = { readonly label: string; readonly url: string };
 
 export type MailContent = {
@@ -71,6 +75,7 @@ function renderHtml(content: MailContent): string {
     `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;">${escapeHtml(content.heading)}</h1>`,
     `${paragraphs}${actionHtml(content.action)}</div>`,
     `<p style="margin:24px 0 0;font-size:13px;color:${EMAIL_COLOURS.ink2};">${escapeHtml(content.footer)}</p>`,
+    `<p style="margin:8px 0 0;font-size:13px;color:${EMAIL_COLOURS.ink2};">${HELP_LINE}</p>`,
     "</div></body></html>",
   ].join("");
 }
@@ -85,7 +90,7 @@ function renderText(content: MailContent): string {
     content.heading,
     ...content.paragraphs,
     ...action,
-    `--\n${content.footer}`,
+    `--\n${content.footer}\n${HELP_LINE}`,
   ].join("\n\n");
 }
 

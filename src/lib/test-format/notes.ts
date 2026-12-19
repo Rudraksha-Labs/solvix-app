@@ -1,4 +1,4 @@
-import { groupsOf } from "./contents";
+import { chooseOf, groupsOf } from "./contents";
 import { placeOf } from "./problems";
 import type { TestFile } from "./schema";
 import { wordCount } from "./words";
@@ -35,15 +35,35 @@ function markupNotes(test: TestFile): string[] {
     });
 }
 
+/** Numbers as runs: [1, 2, 3, 5, 7, 8] reads "1–3, 5 and 7–8". */
+export function numberRuns(numbers: readonly number[]): string {
+  const runs: [number, number][] = [];
+  for (const number of [...numbers].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last !== undefined && number === last[1] + 1) last[1] = number;
+    else runs.push([number, number]);
+  }
+  const said = runs.map(([from, to]) =>
+    from === to ? String(from) : `${String(from)}–${String(to)}`,
+  );
+  return said.length < 2
+    ? said.join("")
+    : `${said.slice(0, -1).join(", ")} and ${said.at(-1) ?? ""}`;
+}
+
+/** One line for every question without an explanation, not one line each. */
 function explanationNotes(test: TestFile): string[] {
-  return groupsOf(test).flatMap((group) =>
+  // A "choose two" question uses two numbers, and both are named.
+  const missing = groupsOf(test).flatMap((group) =>
     group.questions
       .filter((question) => question.explanation === undefined)
-      .map(
-        (question) =>
-          `Question ${String(question.number)}: no "explanation", so Max Students will see only the correct answer`,
+      .flatMap((question) =>
+        Array.from({ length: chooseOf(group) }, (_, step) => question.number + step),
       ),
   );
+  if (missing.length === 0) return [];
+  const which = `${missing.length === 1 ? "Question" : "Questions"} ${numberRuns(missing)}`;
+  return [`${which}: no "explanation", so Max Students will see only the correct answer`];
 }
 
 function writingNotes(test: TestFile): string[] {

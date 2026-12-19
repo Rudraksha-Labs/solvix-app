@@ -167,7 +167,14 @@ function standInsFor(test: PreviewTest, send: PreviewAction): StandIns {
   const { sheet } = test;
   const listening =
     sheet.module === "listening"
-      ? { checkMinutes: sheet.checkMinutes, parts: sheet.parts.length }
+      ? {
+          checkSeconds: sheet.checkSeconds,
+          parts: sheet.parts.length,
+          seconds: sheet.parts.reduce(
+            (total, part) => total + part.recording.to - part.recording.from + sheet.checkSeconds,
+            0,
+          ),
+        }
       : null;
   const now = () => Date.now();
   return previewStandIns({

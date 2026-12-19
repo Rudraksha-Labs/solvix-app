@@ -5,6 +5,12 @@
   gap: var(--sp-8);
 }
 
+/* The waiting cards sit close under the page head, "See N more" in its row (owner, 8 December
+   2026): the head's own space and the page's gap together come to one --sp-4. */
+.page > :first-child {
+  margin-bottom: calc(var(--sp-4) - var(--sp-8));
+}
+
 .section {
   display: grid;
   gap: var(--sp-3);
@@ -12,15 +18,6 @@
 
 .section h2 {
   margin: 0;
-}
-
-/* "Waiting" with "See N more" at its top right (owner, 6 December 2026). */
-.sectionHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2) var(--sp-3);
 }
 
 /* Approve and Reject side by side in one row; on a narrow phone they stack. */
@@ -31,9 +28,21 @@
   gap: var(--sp-3);
 }
 
-/* The other waiting requests, in their pop-up: one card under another. */
+/* The other waiting requests, in their pop-up (owner, 8 December 2026): three columns of
+   cards in a shorter box that scrolls; one column on a phone. */
+.others {
+  max-height: min(60dvh, 32rem);
+  overflow-y: auto;
+}
+
 .others .list {
   grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 700px) {
+  .others .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .list {
@@ -402,4 +411,12 @@
 .bad {
   background: var(--bad-soft);
   color: var(--bad);
+}
+
+/* "Opening…" on a pressed card while its pop-up is on its way (owner, 8 December 2026). */
+.opening {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
 }

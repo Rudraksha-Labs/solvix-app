@@ -26,8 +26,15 @@ function group(type: SheetGroup["type"], numbers: readonly number[]): SheetGroup
     text: null,
     headings: null,
     wordList: null,
+    letters: null,
+    lettersReusable: false,
+    image: null,
+    choose: 1,
+    table: null,
+    steps: null,
     questions: numbers.map((number) => ({
-      number,
+      number: number,
+      numbers: [number],
       prompt: `Statement ${String(number)}`,
       options:
         type === "multiple_choice"

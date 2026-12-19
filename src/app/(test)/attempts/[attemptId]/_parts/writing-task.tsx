@@ -1,9 +1,8 @@
 "use client";
 
-import { Maximize2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Dialog } from "@/components/dialog/dialog";
+import { EnlargePicture } from "@/components/test/enlarge-picture";
 import { useMoreBelow } from "@/components/test/pane-fade";
 import { WritingBox } from "@/components/test/writing-box";
 import { BrowserImage } from "@/components/ui/browser-image";
@@ -26,32 +25,17 @@ const PHONE = "(max-width: 759px)";
 const PICTURE_SIZE = { width: 720, height: 480 } as const;
 
 function Picture({ src, task }: Readonly<{ src: string; task: string }>): ReactNode {
-  const [enlarged, setEnlarged] = useState(false);
   const alt = WRITING.picture(task);
   return (
     <figure className={styles["picture"]}>
-      <BrowserImage src={src} alt={alt} unoptimized {...PICTURE_SIZE} />
-      <button
-        type="button"
-        className={styles["tool"]}
-        onClick={() => {
-          setEnlarged(true);
-        }}
-      >
-        <Maximize2 aria-hidden="true" strokeWidth={2.4} />
-        {WRITING.enlarge}
-      </button>
-      <Dialog
-        open={enlarged}
-        onOpenChange={setEnlarged}
+      <EnlargePicture
+        src={src}
+        alt={alt}
+        label={WRITING.enlarge}
         title={WRITING.pictureTitle(task)}
-        student
-        still
       >
-        <div className={styles["large"]}>
-          <BrowserImage src={src} alt={alt} unoptimized {...PICTURE_SIZE} />
-        </div>
-      </Dialog>
+        <BrowserImage src={src} alt={alt} unoptimized {...PICTURE_SIZE} />
+      </EnlargePicture>
     </figure>
   );
 }

@@ -7,6 +7,7 @@ import { namedMedia } from "@/lib/test-format";
 import { zipFiles, type ZipFile } from "@/lib/zip";
 import { fileBytes, type FileStorage } from "@/modules/files";
 
+import { realEnding } from "./check-folder";
 import type { FormatDownload } from "./kit";
 import { latestVersions, type Latest } from "./reads";
 import { testMedia } from "./tables";
@@ -72,4 +73,33 @@ export async function exportTest(
     fileName: `${folder}.zip`,
     bytes: zipFiles([{ name: `${folder}/test.json`, bytes: json }, ...media]),
   };
+}
+
+const PICTURE_TYPES: Readonly<Record<string, KeptPicture["mediaType"]>> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+};
+
+/** A picture a Test Version keeps, with its real type (read from its bytes, never its name). */
+export type KeptPicture = {
+  readonly bytes: Uint8Array;
+  readonly mediaType: "image/png" | "image/jpeg" | "image/webp";
+};
+
+/**
+ * A picture a Test Version names, as kept (owner, 9 December 2026: a Writing task's picture is
+ * sent to the AI Provider with the answer). Null when the version keeps no such picture, it is
+ * over the picture limit, or its bytes are not a PNG, JPG or WebP picture.
+ */
+export async function keptPicture(
+  db: Executor,
+  storage: FileStorage,
+  input: { readonly versionId: string; readonly name: string },
+): Promise<KeptPicture | null> {
+  const fileId = (await keptFiles(db, input.versionId)).get(input.name);
+  if (fileId === undefined) return null;
+  const bytes = await fileBytes(db, storage, fileId, importLimitOf("image"));
+  const mediaType = bytes === null ? undefined : PICTURE_TYPES[realEnding(bytes) ?? ""];
+  return bytes === null || mediaType === undefined ? null : { bytes, mediaType };
 }

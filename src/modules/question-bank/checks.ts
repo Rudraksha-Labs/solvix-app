@@ -90,9 +90,8 @@ async function checkAudio(
 /** Every YouTube video id the Test's recordings give. */
 export function videoIdsOf(test: TestFile): readonly string[] {
   if (test.module !== "listening") return [];
-  return test.listening.parts.flatMap((part) =>
-    part.recording.youtube === undefined ? [] : [part.recording.youtube],
-  );
+  const { youtube } = test.listening.recording;
+  return youtube === undefined ? [] : [youtube];
 }
 
 type Versioned = { readonly versionId: string; readonly test: TestFile };
@@ -118,7 +117,7 @@ export async function checkVersions(
   );
   const audioNames = (version: Versioned): readonly string[] =>
     version.test.module === "listening"
-      ? version.test.listening.parts.flatMap((part) => part.recording.audio ?? [])
+      ? [version.test.listening.recording.audio ?? []].flat()
       : [];
   const fileIds = versions.flatMap((version) =>
     audioNames(version).flatMap((name) => files.get(version.versionId)?.get(name) ?? []),

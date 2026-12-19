@@ -28,6 +28,8 @@
  */
 export { attemptAbout } from "./about";
 export type { AttemptAbout } from "./about";
+export { attemptDiagrams } from "./diagrams";
+export type { DiagramsInput, ResultDiagram } from "./diagrams";
 export { openAttempt } from "./open";
 export type { OpenAttempt, OpenInput, RunningAttempt } from "./open";
 export { OVERDUE_ATTEMPTS, OVERDUE_ATTEMPTS_CRON, overdueAttemptsJob } from "./overdue-job";

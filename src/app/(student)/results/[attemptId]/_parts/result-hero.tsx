@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 
 import { ModuleChip } from "@/components/brand/module-chip";
@@ -24,6 +23,7 @@ import {
   scoreWords,
   timeWords,
 } from "../words";
+import { ExpressNote } from "./express-note";
 import styles from "./result.module.css";
 import type { ResultShown } from "./shown";
 
@@ -147,18 +147,7 @@ function Stats({ shown }: Readonly<{ shown: ResultShown }>): ReactNode {
 /** Under the stats: an Express Mock's quiet line, or the way to the Tiers for a locked band. */
 function After({ shown, preview }: Readonly<HeroProps>): ReactNode {
   const { result, comesWith } = shown;
-  if (result.kind === "express")
-    return (
-      <p className={styles["note"]}>
-        {RESULT.expressNote}
-        {preview === true ? null : (
-          <>
-            {" "}
-            <Link href="/tests">{RESULT.openTests}</Link>
-          </>
-        )}
-      </p>
-    );
+  if (result.kind === "express") return <ExpressNote preview={preview === true} />;
   if (!result.locked.band || comesWith.band === null || preview === true) return null;
   return <ButtonLink href={TIERS_PAGE}>{RESULT.seeTiers}</ButtonLink>;
 }

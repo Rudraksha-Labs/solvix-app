@@ -153,6 +153,18 @@
   background: var(--paper);
 }
 
+/* While a tab switches, the loader covers only the section below the tabs (decision 194): the
+   header and the tabs stay. The mark sits near the section's top, so it is seen at once even when
+   the section is long. */
+.loader[data-section="true"] {
+  position: absolute;
+  z-index: 1;
+  place-items: start center;
+  align-content: start;
+  padding-block-start: var(--sp-8);
+  background: var(--paper);
+}
+
 .loader .shapes,
 .splash .shapes {
   width: var(--loader-mark);

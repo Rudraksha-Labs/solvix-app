@@ -3,14 +3,16 @@ import { eq } from "drizzle-orm";
 import type { Database, Executor } from "@/lib/db";
 import type { NotificationInput } from "@/lib/forms/notifications";
 import { allStudentIds } from "@/modules/accounts";
+import { KIND_CHOICE_PROBLEM } from "@/lib/test-form";
 import { MODULES, TEST_KINDS, type TestKind, type TestModule } from "@/lib/test-format";
 import { markReadWhere, notifyMany } from "@/modules/notifications";
 
 import { versionProblems } from "./problems";
 import { latestVersions } from "./reads";
+import { repeatProblems } from "./repeats";
 import { tests } from "./tables";
 import { lockedTest, record, type ChangeInput } from "./changes";
-import { keptWork, unfinishedProblems } from "./work-rows";
+import { keptWork, kindIsOpen, unfinishedProblems } from "./work-rows";
 
 /**
  * Publishing and hiding (stories 226 and 227). Publishing is refused, with every reason, while
@@ -92,7 +94,9 @@ async function problemsNow(tx: Executor, testId: string): Promise<readonly strin
   if (unfinished !== null) return unfinished;
   const latest = (await latestVersions(tx, [testId])).get(testId);
   if (latest === undefined) return ["it has no content"];
-  return versionProblems(tx, latest, "publish");
+  const repeats = await repeatProblems(tx, [latest.test], { testId });
+  const choice = kindIsOpen(work) ? [KIND_CHOICE_PROBLEM] : [];
+  return [...(await versionProblems(tx, latest, "publish")), ...repeats, ...choice];
 }
 
 /** The Test as its news names it; the database's checks keep the Module and Kind to the lists. */

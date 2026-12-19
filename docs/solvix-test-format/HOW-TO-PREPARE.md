@@ -51,7 +51,22 @@ Reading and Listening are marked by the computer comparing the Student's answer 
 ## Pictures and recordings
 
 - **Never paste a picture or recording into the JSON, and never use a web link.** Put the file in the Test's folder and write its name in the JSON.
-- **Recordings:** MP3 or M4A, at most 50 MB each. Listening: one file per part, the whole part from start to finish. Speaking: one file per examiner question. Name them simply: `part-1.mp3`, `part-1-question-1.mp3`.
+- **Recordings:** MP3 or M4A, at most 10 MB each (a 30-minute recording fits only at about 40 kbps mono; otherwise use YouTube). Speaking: one file per examiner question, named simply: `part-1-question-1.mp3`.
+- **Listening: one recording for the whole Test. Never cut it.**
+  - Upload the whole video to the Solvix YouTube channel once, unlisted, adverts off. (Or put one MP3 in the folder.)
+  - In `test.json`, give it once: `"recording": { "youtube": "the video id" }`.
+  - Give every part its start and end: `"from": "6:30", "to": "13:00"`. Solvix plays only those times.
+  - Express and Module files look the same. Only `"kind"` differs:
+    - `"kind": "module"`: one Module Mock, four parts.
+    - `"kind": "express"`: 1 to 4 parts; each part becomes its own Express Mock. Write the title once, with no part, such as "ABC": Solvix names them "ABC (Part 1)", "ABC (Part 2)"… (one part keeps "ABC").
+  - Times are times in the whole video, like `0:42` or `1:02:05`.
+  - Do not write `minutes` or `checkMinutes`. Solvix adds 30 seconds to check after each part.
+  - Using an AI to convert Listening material? Give it `LISTENING-AI-INSTRUCTIONS.md`. It holds everything.
+- **Listening: no repeats.** A video is for Express Mocks **or** Module Mocks, never both.
+  - Title each video with its kind: `Solvix Listening Module 01`, `Solvix Listening Express 01`.
+  - Keep them in two playlists: **Solvix Listening Module** and **Solvix Listening Express**.
+  - Two Express Mocks never use overlapping times of one video.
+  - Solvix refuses a Test that breaks these rules.
 - **Pictures:** PNG, JPG or WebP, at most 2 MB, clear and readable on a phone: the chart of a Writing Task 1, a map, a diagram.
 - **File names:** small letters, digits and hyphens only, no spaces.
 

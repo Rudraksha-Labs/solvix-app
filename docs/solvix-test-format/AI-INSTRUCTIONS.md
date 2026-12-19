@@ -1,6 +1,6 @@
 # Instructions for an AI converting test material into the Solvix format
 
-Give this whole file to the AI (ChatGPT, Claude, Gemini or another), together with `README.md`, the matching template from `templates/` and the matching example from `examples/`. Then give it the source material for **one Test at a time**: the passage (or, for Listening, the questions and the recording's file names), the questions, and the answer key.
+Give this whole file to the AI (ChatGPT, Claude, Gemini or another), together with `README.md`, the matching template from `templates/` and the matching example from `examples/`. Then give it the source material for **one Test at a time**: the passage (or, for Listening, the questions, the YouTube video id and the time each part starts), the questions, and the answer key.
 
 A person must still check every Test the AI produces, and run `check.py` on it. The AI makes mistakes most often in answers and question numbers; those are what the checker and the person look at first.
 
@@ -17,7 +17,7 @@ You are converting IELTS-style test material into the Solvix Standard Test Forma
 
 **Choose the right shape**
 - `module`: `reading`, `listening`, `writing` or `speaking`. `kind`: `express` for a short single passage, part or task; `module` for a full-length test.
-- Reading: `reading.passages`, each with `title`, `paragraphs` and `groups`. Listening: `listening.checkMinutes` and `listening.parts`, each with `recording` and `groups`. There is no transcript field; never add one. Writing: `writing.tasks`. Speaking: `speaking.parts`.
+- Reading: `reading.passages`, each with `title`, `paragraphs` and `groups`. Listening: `listening.recording` (one for the whole Test) and `listening.parts`, each with `from`, `to` and `groups`; no `minutes` and no `checkMinutes`. For Listening, use `LISTENING-AI-INSTRUCTIONS.md`, which has every rule. There is no transcript field; never add one. Writing: `writing.tasks`. Speaking: `speaking.parts`.
 - Choose each group's `type` from the README's table of Question Types by what the Student does, not by the instruction's wording alone. Examples: "Which paragraph contains…" is `matching_information`; "Choose the correct heading for each paragraph" is `matching_headings`; "Match each statement with the correct person" is `matching_features`; "Complete each sentence with the correct ending" is `matching_sentence_endings`; "Complete the notes / form / summary" is `summary_completion` (gaps as `{n}` in `text`); "Complete the table" is `table_completion`; "Complete the flow chart" is `flow_chart_completion`; "Label the diagram" (typed words) is `diagram_label_completion`; "Label the map / plan" (letters) is `map_labelling`; "Choose TWO letters" is `multiple_choice` with `"choose": 2`; "Answer the questions… NO MORE THAN THREE WORDS" is `short_answer`; statements with TRUE / FALSE / NOT GIVEN are `true_false_not_given`, with YES / NO / NOT GIVEN are `yes_no_not_given`.
 - If a question fits none of the types, do not force it. Leave it out and tell the person separately which question it was.
 
@@ -42,8 +42,16 @@ You are converting IELTS-style test material into the Solvix Standard Test Forma
 - Leave out `whyNot` unless the source explains why a wrong choice is wrong.
 
 **Pictures and recordings**
-- Never put a picture or a recording into the JSON, and never use a web link. Write the file name only, using the names the person gives you; if none are given, use `task-1-chart.png`, `part-1.mp3`, `part-2.mp3` and so on, and tell the person which files to add.
-- A Listening recording is `{ "audio": "part-1.mp3" }`, unless the person gives a YouTube video id, then `{ "youtube": "the 11-character id" }`.
+- Never put a picture or a recording into the JSON, and never use a web link. Write the file name only, using the names the person gives you; if none are given, use names like `task-1-chart.png`, and tell the person which files to add.
+
+**Listening: one recording for the whole Test (every Listening Test, Express and Module, uses this form)**
+- Follow `LISTENING-AI-INSTRUCTIONS.md` exactly. In short:
+- Give the recording **once**, in `listening.recording`: `{ "youtube": "the 11-character id" }`. Never give a part its own `recording`, and never ask for the video to be cut.
+- Give **every** part `"from"` and `"to"`: where it starts and ends in the video, such as `"6:30"` and `"13:00"`. Never guess a time; ask for it.
+- Write every time as `m:ss` or `h:mm:ss`, counted from the start of the whole video.
+- Do not write `minutes` or `checkMinutes` for Listening.
+- Express and Module files have the same shape. Only `kind` differs. An Express file has 1 to 4 parts; each becomes its own Express Mock. Write the `title` once, with no part ("ABC"): Solvix names them "ABC (Part 1)" to "ABC (Part 4)".
+- A video is for Express Mocks **or** Module Mocks, never both: its YouTube title and playlist say which ("Solvix Listening Express 01" or "Solvix Listening Module 01").
 
 **Safety**
 - Write plain text only. No HTML, no tags, no scripts, no links in any text.

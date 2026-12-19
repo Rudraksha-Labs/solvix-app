@@ -23,6 +23,8 @@ export type YouTubeVideo = {
   setVolume: (volume: number) => void;
   getIframe: () => HTMLIFrameElement;
   destroy: () => void;
+  /** Takes one of the player's parts away; used for its captions. Not in every player. */
+  unloadModule?: (name: string) => void;
 };
 
 export type YouTubeOptions = {
@@ -72,9 +74,13 @@ export function youtubeApi(): Promise<YouTubeApi> {
   return loading;
 }
 
-/** No controls, no keyboard, no related videos, no full screen, no notes; inline on a phone. */
+/**
+ * No controls, no keyboard, no related videos, no full screen, no notes, captions not asked for;
+ * inline on a phone.
+ */
 export const PLAYER_VARS = {
   controls: 0,
+  cc_load_policy: 0,
   disablekb: 1,
   rel: 0,
   fs: 0,
@@ -82,15 +88,73 @@ export const PLAYER_VARS = {
   playsinline: 1,
 } as const;
 
+/** YouTube's own start and end (whole seconds) for a part's stretch, so it stops there too. */
+function varsFor(stretch: { readonly from: number; readonly to: number } | undefined) {
+  return stretch === undefined
+    ? PLAYER_VARS
+    : { ...PLAYER_VARS, start: Math.floor(stretch.from), end: Math.ceil(stretch.to) };
+}
+
 type VideoState = {
   readonly videoId: string;
+  readonly playerVars: Readonly<Record<string, number>>;
   video: YouTubeVideo | null;
   started: boolean;
   volume: number;
+  /** Told when the video is seen to play; `play` waits for it. */
+  heard: (() => void) | null;
 };
+
+/** How long `play` waits for the video to be seen playing before it goes on anyway. */
+export const HEARD_WAIT_MS = 10_000;
+
+/** How often the place is read to see the video move. */
+const MOVE_CHECK_MS = 100;
+
+/**
+ * Resolves when the video is seen to move (owner, 16 December 2026: the timer starts with the
+ * sound, not with the press). YouTube says "playing" a moment before the sound comes, so after
+ * that word the place is read until it has gone forward. After `HEARD_WAIT_MS` it resolves
+ * anyway, so that nothing waits for ever.
+ */
+function whenHeard(state: VideoState): Promise<boolean> {
+  return new Promise((resolve) => {
+    const watch: { timer: number | undefined; first: number | null } = {
+      timer: undefined,
+      first: null,
+    };
+    const done = (): void => {
+      window.clearInterval(watch.timer);
+      state.heard = null;
+      resolve(true);
+    };
+    state.heard = () => {
+      watch.timer ??= window.setInterval(() => {
+        const now = state.video?.getCurrentTime() ?? 0;
+        watch.first ??= now;
+        if (now > watch.first) done();
+      }, MOVE_CHECK_MS);
+    };
+    window.setTimeout(() => {
+      if (state.heard !== null) done();
+    }, HEARD_WAIT_MS);
+  });
+}
+
+/**
+ * Captions off (16 December 2026): a Listening Test is heard, not read. YouTube has no setting
+ * that keeps them off, so its captions part is taken away, when the video is ready and again each
+ * time it starts to play (YouTube loads that part late). Both names it has gone by are tried.
+ */
+function captionsOff(video: YouTubeVideo | null): void {
+  video?.unloadModule?.("captions");
+  video?.unloadModule?.("cc");
+}
 
 function onState(state: VideoState, events: PartEvents): (event: { data: number }) => void {
   return ({ data }) => {
+    if (data === YT_STATE.playing) captionsOff(state.video);
+    if (data === YT_STATE.playing) state.heard?.();
     if (data === YT_STATE.ended) events.onEnded();
     else if (data === YT_STATE.buffering) events.onWaiting(true);
     else if (data === YT_STATE.playing) events.onWaiting(false);
@@ -106,11 +170,12 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
     host: YOUTUBE_HOST,
     width: "100%",
     height: "100%",
-    playerVars: PLAYER_VARS,
+    playerVars: state.playerVars,
     events: {
       onReady: () => {
         state.video?.getIframe().setAttribute("tabindex", "-1");
         state.video?.setVolume(state.volume);
+        captionsOff(state.video);
         events.onReady();
       },
       onError: events.onFailed,
@@ -119,25 +184,39 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
   });
 }
 
-/** A YouTube video drawn into `mount`, played once from the place asked. */
+/** Plays from this second; done when the video is seen to play. */
+function playFrom(state: VideoState, from: number): Promise<boolean> {
+  if (state.video === null) return Promise.resolve(false);
+  state.started = true;
+  const heard = whenHeard(state);
+  state.video.seekTo(from, true);
+  state.video.playVideo();
+  return heard;
+}
+
+/** A YouTube video drawn into `mount`, played once from the place asked; a stretch if given. */
 export function youtubePlayer(
   videoId: string,
   mount: HTMLElement | null,
   events: PartEvents,
+  stretch?: { readonly from: number; readonly to: number },
 ): PartPlayer {
-  const state: VideoState = { videoId, video: null, started: false, volume: 100 };
+  const playerVars = varsFor(stretch);
+  const state: VideoState = {
+    videoId,
+    playerVars,
+    video: null,
+    started: false,
+    volume: 100,
+    heard: null,
+  };
   if (mount === null) queueMicrotask(events.onFailed);
   else
     youtubeApi().then((api) => {
       create(api, mount, state, events);
     }, events.onFailed);
   return {
-    play: (from) => {
-      state.started = true;
-      state.video?.seekTo(from, true);
-      state.video?.playVideo();
-      return Promise.resolve(state.video !== null);
-    },
+    play: (from) => playFrom(state, from),
     position: () => state.video?.getCurrentTime() ?? 0,
     duration: () => {
       const length = state.video?.getDuration() ?? 0;

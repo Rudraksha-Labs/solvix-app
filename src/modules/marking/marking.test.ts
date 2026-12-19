@@ -11,7 +11,7 @@ import { saveAnswers, startAttempt, submitAttempt } from "@/modules/attempts";
 import type { Uploader } from "@/modules/files";
 import { listNotifications } from "@/modules/notifications";
 import { recordPremiumPeriod } from "@/modules/premium";
-import { importTests, publishTest } from "@/modules/question-bank";
+import { importTests, keptPicture, publishTest } from "@/modules/question-bank";
 import { changeAiProvider, changeSetting, readSetting } from "@/modules/settings";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeAiProvider, type FakeAiProvider } from "@tests/support/fake-ai-provider";
@@ -24,6 +24,7 @@ import { zipFiles } from "@/lib/zip";
 import {
   askForMarking,
   attemptMarking,
+  busyWaitSeconds,
   CHECKLIST_VERSION,
   arrangedChecklist,
   changeBand,
@@ -169,6 +170,7 @@ function deps(): MarkingDeps {
       return Promise.resolve();
     },
     otherBands: () => Promise.resolve(others),
+    picture: (input) => keptPicture(database().db, store.storage, input),
     markAgain: (markingIds) => {
       again.push(...markingIds);
       return Promise.resolve();
@@ -459,7 +461,7 @@ describe("tries, waits and failures", () => {
     expect(rows.rows).toEqual([{ state: "waiting", tries: 1, last_problem: "timeout" }]);
   });
 
-  it(`is Failed after ${String(MARKING_MAX_TRIES)} tries (the first and five retries)`, async () => {
+  it(`is Failed after ${String(MARKING_MAX_TRIES)} tries (the first and four retries)`, async () => {
     const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
     const id = markingIds[0] ?? "";
     for (let tried = 1; tried < MARKING_MAX_TRIES; tried += 1)
@@ -573,6 +575,9 @@ function lexicalUpTo(levels: Readonly<Record<number, number>>): void {
 const sentSchema = z.strictObject({
   checklistVersion: z.number(),
   task: z.string(),
+  modelAnswer: z.string(),
+  pictureAttached: z.boolean(),
+  criteria: z.array(z.string()),
   answer: z.string(),
   questions: z.array(z.strictObject({ id: z.string(), text: z.string() })),
   commentOn: z.array(z.string()),
@@ -684,6 +689,59 @@ describe("marking every answer twice", () => {
     expect((await attemptMarking(database().db, attemptId, at(60)))?.state).toBe("ready");
   });
 });
+
+it("waits a minute for a busy provider, then twice the wait before, at most 15 minutes", () => {
+  expect([0, 1, 2, 3, 4, 9].map(busyWaitSeconds)).toEqual([60, 120, 240, 480, 900, 900]);
+});
+
+// Owner, 10 December 2026: a busy provider (too many calls a minute or a day) never uses up a
+// try; the Marking waits and is queued again until the provider has room, so none is lost.
+describe("a busy provider", () => {
+  it("queues the Marking again for later without using a try, and it is marked then", async () => {
+    await setProvider();
+    const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    const id = markingIds[0] ?? "";
+    const later = await busyRounds(id, 8);
+    expect(later).toEqual([60, 120, 240, 480, 900, 900, 900, 900]);
+    const row = await database().db.execute<{ tries: number; state: string }>(
+      sql`SELECT tries, state FROM markings WHERE id = ${id}`,
+    );
+    expect(row.rows[0]).toEqual({ tries: 0, state: "waiting" });
+    await runAll(markingIds);
+    expect((await attemptMarking(database().db, attemptId, at(60)))?.state).toBe("ready");
+  });
+
+  it("logs each call's tokens, never the answer", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await run(markingIds[0] ?? "");
+    const made = memory.lines().filter((line) => line["message"] === "marking call made");
+    expect(made.length).toBeGreaterThanOrEqual(2);
+    expect(made[0]).toMatchObject({ inputTokens: 10, outputTokens: 10 });
+  });
+});
+
+/** Runs the Marking this many times with the provider busy; the waits it was queued again for. */
+async function busyRounds(markingId: string, rounds: number): Promise<number[]> {
+  const later: number[] = [];
+  let job = { markingId, busyWaits: 0 };
+  const busyDeps: MarkingDeps = {
+    ...deps(),
+    markLater: (queued, seconds) => {
+      later.push(seconds);
+      job = { ...queued };
+      return Promise.resolve();
+    },
+  };
+  for (let round = 0; round < rounds; round += 1) {
+    fake.failNext({ kind: "status", status: 429 });
+    await markWritingJob(busyDeps).handle(
+      MARK_WRITING.envelope(job, CORRELATION_ID),
+      memory.logger,
+    );
+  }
+  return later;
+}
 
 /** The fake provider, but the second call fails (as a provider error would). */
 function failingSecond(provider: FakeAiProvider): FakeAiProvider["connect"] {
@@ -1030,5 +1088,85 @@ describe("the daily random sample of recent Markings (story 251)", () => {
     await job.handle(MARKING_SAMPLE.envelope({}, CORRELATION_ID), memory.logger);
     await job.handle(MARKING_SAMPLE.envelope({}, CORRELATION_ID), memory.logger);
     expect(memory.lines().at(-1)).toMatchObject({ message: "marking sample drawn" });
+  });
+});
+
+// Owner, 9 December 2026: one call per marking sends the task, its Model Answer and the answer;
+// the provider judges the whole answer under each Criterion first, then answers the checklist.
+// Its judgement is weighed with the checklist's band and moves it one band at most.
+describe("the whole answer judged first, with the Model Answer as a reference", () => {
+  const sent = () =>
+    fake
+      .calls()
+      .map((call) =>
+        sentSchema.parse(JSON.parse(/<data>\n([\s\S]*)\n<\/data>/.exec(call.prompt)?.[1] ?? "{}")),
+      );
+
+  it("sends each task's Model Answer and its four Criteria, one call per marking", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const calls = sent();
+    expect(calls).toHaveLength(4);
+    for (const call of calls) expect(call.modelAnswer.length).toBeGreaterThan(0);
+    expect(calls.map((call) => call.criteria)).toEqual([
+      [...WRITING_CRITERIA[1]],
+      [...WRITING_CRITERIA[1]],
+      [...WRITING_CRITERIA[2]],
+      [...WRITING_CRITERIA[2]],
+    ]);
+  });
+
+  it("weighs the judgement with the checklist: a higher judgement lifts the band by a half", async () => {
+    await setProvider();
+    fake.answerWith((question) => !/-(8|9)/.test(question.id));
+    fake.judgeWith(() => 8);
+    const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const view = await attemptMarking(database().db, attemptId, at(60));
+    if (view?.state !== "ready") throw new Error("not ready");
+    // Checklist 7 and whole answer 8: 7.5. The first Criterion stays limited by length.
+    expect(view.tasks[1]?.criteria.map((item) => item.band)).toEqual([3, 7.5, 7.5, 7.5]);
+  });
+
+  it("never lets the judgement move a band more than one band from the checklist", async () => {
+    await setProvider();
+    fake.answerWith((question) => !/-(8|9)/.test(question.id));
+    fake.judgeWith(() => 0);
+    const { attemptId, markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const view = await attemptMarking(database().db, attemptId, at(60));
+    if (view?.state !== "ready") throw new Error("not ready");
+    expect(view.tasks[1]?.criteria.map((item) => item.band)).toEqual([3, 6, 6, 6]);
+  });
+
+  it("records each marking's judgement, with its reasons", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await run(markingIds[0] ?? "");
+    const rows = await database().db.execute(sql`SELECT overall FROM marking_runs`);
+    const overall = z
+      .array(z.strictObject({ criterion: z.string(), band: z.number(), reason: z.string() }))
+      .parse(rows.rows[0]?.["overall"]);
+    expect(overall.map((part) => part.criterion)).toEqual([...WRITING_CRITERIA[1]]);
+    expect(overall.every((part) => part.reason === "A reason for the band.")).toBe(true);
+  });
+});
+
+// Owner, 9 December 2026: a task with a picture (a Task 1 chart) is sent with its picture, as an
+// image beside the data, so the provider can check what the answer reports.
+describe("the task's picture sent with the answer", () => {
+  it("sends Task 1's picture as an image, and says so in the data; Task 2 has none", async () => {
+    await setProvider();
+    const { markingIds } = await submitted(await addStudent(1), [TASK_1, TASK_2]);
+    await runAll(markingIds);
+    const calls = fake.calls();
+    expect(calls.map((call) => call.images)).toEqual([["image/png"], ["image/png"], [], []]);
+    expect(calls.map((call) => call.prompt.includes('"pictureAttached":true'))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });

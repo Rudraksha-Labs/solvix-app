@@ -505,6 +505,7 @@ describe("what the browser receives (story 85)", () => {
         { id: "C", text: "A third option" },
       ],
       paragraph: null,
+      numbers: [1],
     });
   });
 });

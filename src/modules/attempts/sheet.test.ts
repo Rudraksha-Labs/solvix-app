@@ -1,7 +1,7 @@
-import { groupsOf, testFileSchema, type TestFile } from "@/lib/test-format";
+import { answerNumbers, groupsOf, testFileSchema, type TestFile } from "@/lib/test-format";
 import { formatFolders } from "@tests/support/format-checker";
 
-import { readingSheet, sheetFor, writingSheet } from "./sheet";
+import { listeningSheet, readingSheet, sheetFor, writingSheet } from "./sheet";
 
 /**
  * Ticket 19 (story 85): the sheet the browser receives carries no accepted answer, explanation,
@@ -80,6 +80,21 @@ describe("the sheet of a Reading Test", () => {
     expect(READING.some(({ test }) => groupsOf(test).some(isHeadings))).toBe(true);
   });
 
+  it("gives a matching group its letters, never a wrong letter's reason (ticket 07)", () => {
+    const template = READING.find(({ name }) => name === "reading-module");
+    if (template === undefined) throw new Error("no reading-module template");
+    const groups = readingSheet(template.test).passages.flatMap((passage) => passage.groups);
+    const information = groups.find((group) => group.type === "matching_information");
+    const features = groups.find((group) => group.type === "matching_features");
+    expect(information?.letters?.map((letter) => letter.text)).toEqual(
+      ["A", "B", "C", "D", "E"].map((letter) => `Paragraph ${letter}`),
+    );
+    expect(information?.lettersReusable).toBe(true);
+    expect(features?.letters?.map((letter) => letter.id)).toEqual(["A", "B", "C"]);
+    expect(JSON.stringify(groups)).not.toContain("IS WRONG");
+    expect(groups.filter((group) => group.letters !== null)).toHaveLength(2);
+  });
+
   it.each(READING)("$name keeps every question, in order", ({ test }) => {
     expect(sheetNumbersOf(readingSheet(test))).toEqual(numbersOf(test));
   });
@@ -146,7 +161,7 @@ describe("any Test's sheet for a preview (ticket 29, story 225)", () => {
     for (const { test } of [...READING, ...WRITING]) {
       const expected =
         test.module === "reading"
-          ? readingSheet(test)
+          ? readingSheet(test, addressOf)
           : writingSheet(
               test,
               test.writing.tasks.map((task) => addressOf(task.image)),
@@ -162,5 +177,52 @@ describe("any Test's sheet for a preview (ticket 29, story 225)", () => {
       expect(sent).not.toContain('"explanation"');
       expect(sent).not.toContain('"modelAnswer"');
     }
+  });
+});
+
+// Tickets 05 to 08 (decision 204): the Question Types brought forward, on the Listening template,
+// which has each of them.
+describe("the sheet of the new Question Types", () => {
+  const template = [...formatFolders("templates")].find(
+    (folder) => folder.name === "listening-module",
+  );
+  const parsed = testFileSchema.parse(
+    JSON.parse(new TextDecoder().decode(template?.files["test.json"])),
+  );
+  if (parsed.module !== "listening") throw new Error("not Listening");
+  const sheet = listeningSheet(parsed, null, (name) => (name === undefined ? null : `/f/${name}`));
+  const groups = sheet.parts.flatMap((part) => part.groups);
+  const ofType = (type: string) => groups.find((group) => group.type === type);
+
+  it("carries no answer, explanation, reason or source", () => {
+    const sent = JSON.stringify(sheet);
+    for (const field of ['"answers"', '"explanation"', '"whyNot"', '"source"'])
+      expect(sent).not.toContain(field);
+  });
+
+  it("gives a choose-two question its count and both its numbers (ticket 05)", () => {
+    const choose = groups.find((group) => group.choose > 1);
+    expect(choose?.choose).toBe(2);
+    const question = choose?.questions[0];
+    expect(question?.numbers).toEqual([question?.number, (question?.number ?? 0) + 1]);
+    expect(groups.filter((group) => group.choose === 1).length).toBeGreaterThan(0);
+  });
+
+  it("gives a table its head and rows, and a flow chart its steps (ticket 07)", () => {
+    expect(ofType("table_completion")?.table?.head.length).toBeGreaterThan(0);
+    expect(ofType("table_completion")?.table?.rows.flat().join(" ")).toMatch(/\{\d+\}/);
+    expect(ofType("flow_chart_completion")?.steps?.join(" ")).toMatch(/\{\d+\}/);
+    expect(ofType("summary_completion")?.table).toBeNull();
+  });
+
+  it("gives a map its picture by address and its letters (ticket 08)", () => {
+    const map = ofType("map_labelling");
+    expect(map?.image).toMatch(/^\/f\//);
+    expect(map?.letters?.length).toBeGreaterThan(2);
+  });
+
+  it("numbers every answer the Student gives, choose-two included", () => {
+    const numbers = groups.flatMap((group) => group.questions.flatMap((q) => q.numbers));
+    expect(numbers).toEqual(answerNumbers(parsed));
   });
 });

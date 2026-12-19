@@ -27,17 +27,55 @@ function textWithout(text: string, k: number): string {
   return text.endsWith(" ") ? start : start.trimEnd();
 }
 
-/** A new question at the end of the group; for a summary, its gap at the end of the text. */
+/** The words with a gap added at the end, a space before it. */
+function withGapAtEnd(text: string, k: number): string {
+  const space = text === "" || text.endsWith(" ") ? "" : " ";
+  return `${text}${space}${ownGap(k)}`;
+}
+
+/** A table with a gap at the end of its last cell (ticket 07); a row is added when it has none. */
+function tableWithGap(table: WorkGroup["table"], k: number): WorkGroup["table"] {
+  const columns = Math.max(table.head.length, 1);
+  const rows = table.rows.length === 0 ? [Array.from({ length: columns }, () => "")] : table.rows;
+  const last = rows.length - 1;
+  return {
+    head: table.head,
+    rows: rows.map((row, index) =>
+      index === last
+        ? row.map((cell, at) => (at === row.length - 1 ? withGapAtEnd(cell, k) : cell))
+        : row,
+    ),
+  };
+}
+
+/** A gap for the k-th question, at the end of the group's text, table or last step. */
+function withGap(group: WorkGroup, k: number): WorkGroup {
+  if (group.type === "summary_completion") return { ...group, text: withGapAtEnd(group.text, k) };
+  if (group.type === "table_completion") return { ...group, table: tableWithGap(group.table, k) };
+  if (group.type !== "flow_chart_completion") return group;
+  const steps = group.steps.length === 0 ? [""] : group.steps;
+  return { ...group, steps: changeAt(steps, steps.length - 1, (step) => withGapAtEnd(step, k)) };
+}
+
+/**
+ * A new question at the end of the group; for a summary, a table or a flow chart, its gap at the
+ * end of the text, the last cell or the last step.
+ */
 export function addQuestion(work: Work, at: GroupAt): Work {
   return changeGroup(work, at, (group) => {
     const questions = [...group.questions, newQuestion(group.type)];
-    if (group.type !== "summary_completion") return { ...group, questions };
-    const space = group.text === "" || group.text.endsWith(" ") ? "" : " ";
-    return { ...group, questions, text: `${group.text}${space}${ownGap(questions.length)}` };
+    return withGap({ ...group, questions }, questions.length);
   });
 }
 
-const movable = (group: WorkGroup): boolean => group.type !== "summary_completion";
+/** The Question Types whose gaps sit in the group's own text, so questions keep their order. */
+const IN_TEXT: ReadonlySet<WorkGroup["type"]> = new Set([
+  "summary_completion",
+  "table_completion",
+  "flow_chart_completion",
+]);
+
+const movable = (group: WorkGroup): boolean => !IN_TEXT.has(group.type);
 
 export function copyQuestion(work: Work, at: QuestionAt): Work {
   return changeGroup(work, at, (group) =>
@@ -52,11 +90,21 @@ export function moveQuestion(work: Work, at: QuestionAt, by: SectionMove): Work 
 }
 
 export function removeQuestion(work: Work, at: QuestionAt): Work {
-  return changeGroup(work, at, (group) => ({
-    ...group,
-    questions: removeAt(group.questions, at.question),
-    text: movable(group) ? group.text : textWithout(group.text, at.question + 1),
-  }));
+  return changeGroup(work, at, (group) => {
+    const questions = removeAt(group.questions, at.question);
+    if (movable(group)) return { ...group, questions };
+    const without = (text: string): string => textWithout(text, at.question + 1);
+    return {
+      ...group,
+      questions,
+      text: without(group.text),
+      table: {
+        head: group.table.head.map(without),
+        rows: group.table.rows.map((row) => row.map(without)),
+      },
+      steps: group.steps.map(without),
+    };
+  });
 }
 
 /** Changes the question itself. */
@@ -87,6 +135,24 @@ export function chooseAnswer(work: Work, at: QuestionAt, answer: string): Work {
     answers: [answer],
     whyNot: Object.fromEntries(Object.entries(question.whyNot).filter(([key]) => key !== answer)),
   }));
+}
+
+/**
+ * A "choose two" question's correct options (ticket 05): the letter added, or taken off when it
+ * is there; never more than `most`; kept in the options' order.
+ */
+export function toggleAnswer(work: Work, at: QuestionAt, letter: string, most: number): Work {
+  return changeQuestion(work, at, (question) => {
+    const has = question.answers.includes(letter);
+    if (!has && question.answers.length >= most) return question;
+    const answers = has
+      ? question.answers.filter((item) => item !== letter)
+      : [...question.answers, letter].sort();
+    const whyNot = Object.fromEntries(
+      Object.entries(question.whyNot).filter(([key]) => !answers.includes(key)),
+    );
+    return { ...question, answers, whyNot };
+  });
 }
 
 /** A Matching Headings question: its paragraph, which is also its prompt ("Paragraph C"). */

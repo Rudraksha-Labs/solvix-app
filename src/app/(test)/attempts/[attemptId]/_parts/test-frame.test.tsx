@@ -31,8 +31,15 @@ const SHEET: ReadingSheet = {
           text: null,
           headings: null,
           wordList: null,
+          letters: null,
+          lettersReusable: false,
+          image: null,
+          choose: 1,
+          table: null,
+          steps: null,
           questions: [1, 2, 3].map((number) => ({
-            number,
+            number: number,
+            numbers: [number],
             prompt: `Question ${String(number)} prompt`,
             options: [
               { id: "A", text: "One" },

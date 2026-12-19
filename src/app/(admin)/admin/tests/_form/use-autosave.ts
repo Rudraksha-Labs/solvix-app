@@ -71,6 +71,16 @@ type Kept = { newest: Work; running: Promise<Saved | null> };
 
 type Now = { readonly status: SaveStatus; readonly saved: Saved };
 
+/**
+ * A save that did not go through: refused because the work repeats another Test's recording
+ * (spec "No repeats"), with why in what to fix; or not sent at all.
+ */
+function notSaved(was: Now, result: SaveWorkResult | null): Now {
+  if (result?.ok === false && result.reason === "repeats")
+    return { status: "refused", saved: { ...was.saved, problems: result.problems } };
+  return { ...was, status: "failed" };
+}
+
 function useSender(testId: string, work: Work, first: Saved, save: SaveOne): Sender {
   const [now, setNow] = useState<Now>({ status: "saved", saved: first });
   const kept = useRef<Kept>({ newest: work, running: Promise.resolve(first) });
@@ -83,7 +93,7 @@ function useSender(testId: string, work: Work, first: Saved, save: SaveOne): Sen
       setNow((was) => ({ ...was, status: "saving" }));
       const result = await save(testId, sending);
       if (!result?.ok) {
-        setNow((was) => ({ ...was, status: "failed" }));
+        setNow((was) => notSaved(was, result));
         return null;
       }
       const fresh = kept.current.newest === sending;

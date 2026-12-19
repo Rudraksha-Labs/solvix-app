@@ -14,7 +14,11 @@ const KINDS = [
     "One short passage, a few questions, 5 to 15 minutes",
     "Three passages, 40 questions, 60 minutes",
   ],
-  ["Listening", "One short recording, a few questions", "Four parts, 40 questions"],
+  [
+    "Listening",
+    "One part of a recording, about 10 questions; 30 seconds to check after it",
+    "Four parts, 40 questions; 30 seconds to check after each part",
+  ],
   ["Writing", "One short task, about 10 minutes", "Task 1 and Task 2, 60 minutes"],
   ["Speaking", "One part, a few questions", "Parts 1, 2 and 3"],
 ] as const;
@@ -24,13 +28,22 @@ const SAFETY = [
   ["Real file type", "Each file is checked by its contents, not its name"],
   ["test.json", "2 MB at most, saved as UTF-8 text"],
   ["A picture", "2 MB at most; Solvix saves its own copy"],
-  ["A recording", "50 MB at most, and it must play as audio"],
-  ["The zip", "200 MB, 300 files and 500 MB unpacked at most"],
+  ["A recording", "10 MB at most, and it must play as audio"],
+  ["The zip", "10 MB, 300 files and 10 MB unpacked at most"],
   [
     "Paths in a zip",
     "Plain folders and names only; ../, a path from the root or a link refuses the whole zip",
   ],
   ["Text", "Shown exactly as typed, never as HTML"],
+] as const;
+
+/** The Listening form (decision 204; README sections 6 and 11). */
+const LISTENING = [
+  "One recording for the whole Test: a YouTube video id, or an MP3 or M4A file. The video is never cut: each part plays its own stretch of it.",
+  "Each part has its own from and to, written m:ss or h:mm:ss. The Test's length comes from these times; a Listening file has no minutes.",
+  "Express and Module files have the same shape; kind decides. An Express file has 1 to 4 parts, and each part becomes its own Express Mock, “ABC (Part 1)” to “ABC (Part 4)”. Write the title once, with no part.",
+  "One video is used by Express Mocks or by Module Mocks, never both, and two Express Mocks never share a stretch of it. Name the video and its playlist so this is clear.",
+  "A file in the old form, with a recording for each part or with minutes, is refused: give one recording and each part's from and to instead.",
 ] as const;
 
 const STEPS = [
@@ -106,11 +119,10 @@ function Publishing(): ReactNode {
     <section className={styles["prose"]} aria-labelledby="fm-publish">
       <h2 id="fm-publish">When a Test can be published</h2>
       <p>
-        When it has the parts, questions and minutes its kind needs, every file it names has been
-        added, and Solvix can already show everything it uses. Speaking comes in Release 2; the
-        Question Types beyond the first six, Multiple Choice with more than one answer and word
-        lists come in Release 3. Everything can be imported now: a Test waits as a Draft until its
-        Release.
+        When it has the parts, questions and times its kind needs, every file it names has been
+        added, and Solvix can already show everything it uses. Speaking comes in Release 2, and
+        Matching Sentence Endings in Release 3. Everything can be imported now: a Test waits as a
+        Draft until its Release.
       </p>
       <p>
         Use only material Solvix has the right to use in a paid product: nothing copied from
@@ -131,6 +143,14 @@ export function FormatGuide(): ReactNode {
           heads={["Module", "Express Mock", "Module Mock"]}
           rows={KINDS}
         />
+      </section>
+      <section className={styles["prose"]} aria-labelledby="fm-listening">
+        <h2 id="fm-listening">Listening: one recording</h2>
+        <ul className={styles["plain"]}>
+          {LISTENING.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
       </section>
       <section className={styles["prose"]} aria-labelledby="fm-steps">
         <h2 id="fm-steps">Preparing a Test, step by step</h2>

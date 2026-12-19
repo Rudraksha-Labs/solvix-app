@@ -44,12 +44,12 @@ const TEST = {
   module: "listening",
   kind: "express",
   title: "Joining the library",
-  minutes: 5,
   listening: {
-    checkMinutes: 1,
+    recording: { audio: "library.mp3" },
     parts: [
       {
-        recording: { audio: "library.mp3" },
+        from: "0:00",
+        to: "4:00",
         groups: [
           {
             type: "multiple_choice",
@@ -125,7 +125,7 @@ describe("a Student's Listening test", () => {
     const before = Date.now();
     const started = await startMyRecording({ attemptId });
     const clock = started.ok && started.data.ok ? started.data : null;
-    expect((clock?.deadline ?? 0) - (clock?.now ?? 0)).toBe(5 * 60 * 1000);
+    expect((clock?.deadline ?? 0) - (clock?.now ?? 0)).toBe(4.5 * 60 * 1000);
     expect(clock?.now).toBeGreaterThanOrEqual(before);
     const reported = await reportMyRecording({ attemptId, part: 0, seconds: 0.5, ended: false });
     expect(reported).toMatchObject({ ok: true, data: { ok: true, place: { part: 0 } } });

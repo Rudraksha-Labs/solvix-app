@@ -12,7 +12,8 @@ import {
 /**
  * Turning the checklist answers and the counted facts into bands (ticket 31; spec, Writing
  * Marking; ADR 0006): fixed rules, written from the public band descriptors, kept with the
- * checklist. The AI never picks a band. Pure.
+ * checklist. The AI never picks a band alone: its judgement of the whole answer is weighed with the
+ * checklist's band and can move it by one band at most (owner, 9 December 2026). Pure.
  */
 
 /** Below the lowest level of the checklist. */
@@ -21,22 +22,62 @@ const HALF = 0.5;
 /** An answer of this many words or fewer is given its band without the AI Provider. */
 export const FLOOR_WORDS = 20;
 
+/** How many of a level's two questions are yes: 0, 1 or 2. */
+function metAt(
+  questions: readonly ChecklistQuestion[],
+  answers: Readonly<Record<string, boolean>>,
+  level: number,
+): number {
+  return questions.filter((item) => item.level === level && answers[item.id] === true).length;
+}
+
+/** What a level not fully met below the band costs: a whole level missed 1, half met a half. */
+const COST = [1, HALF, 0] as const;
+
 /**
- * Climbing the levels: both questions of a level yes and the band is that level, and the next is
- * asked; one of the two and the band is half below it, and the climb stops; neither, it stops.
+ * The band reached at one fully met level (owner, 9 December 2026: the climb no longer stops at
+ * the first gap): the level, less what each level below it not fully met costs, and a half more
+ * when the next level up is at least half met. Null when the level is not fully met, or fewer than
+ * half the questions below it are yes (a lone yes high up among noes is not a band).
+ */
+function bandAt(met: readonly number[], step: number): number | null {
+  if (met[step] !== 2) return null;
+  const below = met.slice(0, step);
+  const yesBelow = below.reduce((sum, count) => sum + count, 0);
+  if (yesBelow < below.length) return null;
+  const cost = below.reduce((sum, count) => sum + (COST[count] ?? 0), 0);
+  const level = CHECKLIST_LEVELS[step] ?? BOTTOM;
+  return level - cost + ((met[step + 1] ?? 0) >= 1 ? HALF : 0);
+}
+
+/**
+ * A Criterion's band from its checklist, by best fit over every level (owner, 9 December 2026):
+ * each level is asked, whatever the levels below say. The band is the best that any fully met
+ * level reaches (`bandAt`); with none, 3, or 3.5 when level 4 is half met. When every level up to
+ * the band is met, this is the same as the old climb that stopped at the first gap.
  */
 export function levelBand(
   questions: readonly ChecklistQuestion[],
   answers: Readonly<Record<string, boolean>>,
 ): number {
-  let band = BOTTOM;
-  for (const level of CHECKLIST_LEVELS) {
-    const yes = questions.filter((item) => item.level === level && answers[item.id] === true);
-    if (yes.length === 0) return band;
-    if (yes.length === 1) return level - HALF;
-    band = level;
-  }
-  return band;
+  const met = CHECKLIST_LEVELS.map((level) => metAt(questions, answers, level));
+  const base = BOTTOM + ((met[0] ?? 0) >= 1 ? HALF : 0);
+  const reached = met.map((_, step) => bandAt(met, step)).filter((band) => band !== null);
+  return Math.max(base, ...reached);
+}
+
+/** The whole-essay judgement may move the checklist's band at most this far (owner, 9 December). */
+export const OVERALL_PULL = 1;
+
+/**
+ * The checklist's band weighed with the AI's judgement of the whole answer under the same
+ * Criterion, made before it answered the checklist (owner, 9 December 2026): their mean, rounded,
+ * and never more than one band from the checklist's. With no judgement, the checklist's band.
+ */
+export function weighedBand(checklist: number, overall: number | null): number {
+  if (overall === null) return checklist;
+  const mean = roundBand((checklist + overall) / 2);
+  return Math.min(checklist + OVERALL_PULL, Math.max(checklist - OVERALL_PULL, mean));
 }
 
 export type CapReason =
@@ -111,21 +152,27 @@ export function capsFor(
 export type CriterionBand = {
   /** The Criterion's official heading. */
   readonly criterion: string;
-  /** The band given: the checklist's band, limited by the counted facts. */
+  /** The band given: the checklist's band weighed with the whole-answer judgement, then limited. */
   readonly band: number;
   /** The band the checklist alone gave. */
   readonly checklist: number;
-  /** The limits that applied (lower than the checklist's band). */
+  /** The AI's judgement of the whole answer under this Criterion, when it gave one. */
+  readonly overall?: number;
+  /** The limits that applied (lower than the band before them). */
   readonly caps: readonly Cap[];
 };
 
 const INDEXES: readonly CriterionIndex[] = [0, 1, 2, 3];
 
-/** The four Criteria's bands for one answer. */
+/**
+ * The four Criteria's bands for one answer. `overall` is the AI's whole-answer judgement for each
+ * Criterion, in the same order; null for a marking made before it was asked (checklist version 1).
+ */
 export function criterionBands(
   task: 1 | 2,
   answers: Readonly<Record<string, boolean>>,
   facts: CountedFacts,
+  overall: readonly number[] | null = null,
 ): readonly CriterionBand[] {
   const questions = checklistFor(task);
   return INDEXES.map((index) => {
@@ -133,10 +180,28 @@ export function criterionBands(
       questions.filter((item) => item.criterion === index),
       answers,
     );
-    const caps = capsFor(index, facts, task).filter((cap) => cap.band < checklist);
-    const band = Math.min(checklist, ...caps.map((cap) => cap.band));
-    return { criterion: WRITING_CRITERIA[task][index], band, checklist, caps };
+    return limitedBand({ task, index, checklist, judged: overall?.[index] ?? null }, facts);
   });
+}
+
+type Weighing = {
+  readonly task: 1 | 2;
+  readonly index: CriterionIndex;
+  readonly checklist: number;
+  readonly judged: number | null;
+};
+
+/** One Criterion's band: the checklist's weighed with the judgement, then limited by the facts. */
+function limitedBand(weighing: Weighing, facts: CountedFacts): CriterionBand {
+  const weighed = weighedBand(weighing.checklist, weighing.judged);
+  const caps = capsFor(weighing.index, facts, weighing.task).filter((cap) => cap.band < weighed);
+  return {
+    criterion: WRITING_CRITERIA[weighing.task][weighing.index],
+    band: Math.min(weighed, ...caps.map((cap) => cap.band)),
+    checklist: weighing.checklist,
+    ...(weighing.judged === null ? {} : { overall: weighing.judged }),
+    caps,
+  };
 }
 
 export type FloorBand = { readonly band: 0 | 1; readonly reason: "nothing" | "few-words" };

@@ -46,15 +46,23 @@ function retryOptions(retry: JobRetry | null): PgBoss.SendOptions {
   return { retryLimit: retry.limit, retryDelay: retry.delaySeconds, retryBackoff: true };
 }
 
-/** Queue one run of the job, its payload checked first, with the job's retries. */
+/**
+ * Queue one run of the job, its payload checked first, with the job's retries; to start after so
+ * many seconds when given.
+ */
 export async function sendJob<S extends EntrySchema>(
   queue: Queue,
   job: QueueableJob<S>,
   data: z.input<S>,
   correlationId: string,
+  startAfterSeconds?: number,
 ): Promise<string | null> {
   await queue.createQueue(job.name);
-  return queue.send(job.name, job.envelope(data, correlationId), retryOptions(job.retry));
+  const later = startAfterSeconds === undefined ? {} : { startAfter: startAfterSeconds };
+  return queue.send(job.name, job.envelope(data, correlationId), {
+    ...retryOptions(job.retry),
+    ...later,
+  });
 }
 
 export type JobSchedule<S extends EntrySchema> = {

@@ -53,16 +53,30 @@ export function questionNumbersIn(raw: unknown): number[] {
   return groupsIn(raw).flatMap((found) => numbersOf(found.group));
 }
 
-function numberingRule(numbers: readonly number[], context: z.RefinementCtx): void {
+/**
+ * The number the Test's questions start at: 1, except a Listening Express, which keeps the
+ * numbers of its part of the recording (decision 210: the recording says "questions 21 to 24",
+ * so the screen shows 21 to 24) and so starts at its own first number.
+ */
+function firstNumberOf(raw: unknown, sorted: readonly number[]): number {
+  const keeps = isRecord(raw) && raw["module"] === "listening" && raw["kind"] === "express";
+  return keeps ? Math.max(1, sorted[0] ?? 1) : 1;
+}
+
+function numberingRule(raw: unknown, context: z.RefinementCtx): void {
+  const numbers = questionNumbersIn(raw);
   const sorted = [...numbers].sort((first, second) => first - second);
-  if (sorted.some((number, index) => number !== index + 1)) {
+  const start = firstNumberOf(raw, sorted);
+  if (sorted.some((number, index) => number !== index + start)) {
     const twice = [...new Set(sorted.filter((number, index) => sorted[index - 1] === number))];
     problem(
       context,
       [],
       twice.length > 0
         ? `question number ${twice.join(", ")} appears more than once (a "choose two" question uses two numbers)`
-        : "question numbers must run 1, 2, 3 with none skipped",
+        : start === 1
+          ? "question numbers must run 1, 2, 3 with none skipped"
+          : `question numbers must run on from ${String(start)} with none skipped`,
     );
   } else if (numbers.some((number, index) => number !== sorted[index]))
     problem(context, [], "questions must be in number order");
@@ -93,7 +107,7 @@ function speakingPartsRule(raw: unknown, context: z.RefinementCtx): void {
 
 /** The whole-Test checks, run on the file as it was written. */
 export function wholeTestRules(raw: unknown, context: z.RefinementCtx): void {
-  numberingRule(questionNumbersIn(raw), context);
+  numberingRule(raw, context);
   typesRule(raw, context);
   speakingPartsRule(raw, context);
 }

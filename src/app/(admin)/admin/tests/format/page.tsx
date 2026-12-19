@@ -29,7 +29,7 @@ function DownloadLink({ name, words }: Readonly<{ name: string; words: string }>
 export default async function FormatPage(): Promise<ReactNode> {
   await requireAdmin();
   return (
-    <div className={styles["page"]}>
+    <div className={styles["formatPage"]}>
       <div>
         <Link className={styles["back"]} href="/admin/tests">
           <ArrowLeft aria-hidden="true" strokeWidth={2.2} />

@@ -11,7 +11,7 @@ A Listening recording is either an audio file uploaded with the Test and stored 
 
 ## Consequences
 
-- An audio file is played by an audio element with no controls; a video by YouTube's embedded player with controls, keyboard and related videos switched off, under a cover that takes every click. Both report their position to the server so a reload never goes back.
+- An audio file is played by an audio element with no controls; a video by YouTube's embedded player with controls, keyboard and related videos switched off, under a cover that takes every click. Both report their position to the server so a reload never goes back. Since decision 209 (16 December 2026) a reload does not go back and does not wait either: the recording keeps going by the clock, so a page opened again carries on from where the recording is now.
 - Audio files go straight between the browser and R2 through short-lived signed addresses and do not pass through the server.
 - A YouTube recording cannot be fully locked: a determined Student can find the video and replay it. In a mock they only cheat themselves; we accept this. An audio file is reachable only through a short-lived address.
 - The YouTube channel must be our own with adverts off, or an advert could interrupt a timed test.

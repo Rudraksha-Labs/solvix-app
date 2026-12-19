@@ -1,21 +1,20 @@
 "use client";
 
-import { Headphones, TriangleAlert, Volume2 } from "lucide-react";
+import { Headphones, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button, ButtonLink } from "@/components/form/button";
-import { clockWords } from "@/components/test/clock";
-import { useTimeLeft } from "@/components/test/timer";
 import type { ListeningSheet } from "@/modules/attempts";
 import { Fill } from "@/components/ui/fill";
 
 import { ReportButton } from "../../../../(student)/_help/report-button";
 
 import styles from "./listening.module.css";
+import { Checking } from "./checking-step";
 import { allLoaded, type Flow } from "./recording/flow";
 import type { RecordingEngine, RecordingView } from "./recording/engine";
 import type { Clock } from "./use-attempt";
-import { checkingWords, LISTENING, placeWords, playingWords } from "./words";
+import { LISTENING, partStartedWords, placeWords, playingWords, readyLines } from "./words";
 
 /**
  * The Listening player (ticket 25; stories 97 to 104 and 108; design system 10.10 `.player`;
@@ -25,34 +24,13 @@ import { checkingWords, LISTENING, placeWords, playingWords } from "./words";
  * "playing" stand still (no bouncing, 11.4).
  */
 
-type Engine = Pick<RecordingEngine, "playSample" | "heard" | "start" | "setVolume" | "retryCancel">;
-
-function Volume({ view, engine }: Readonly<{ view: RecordingView; engine: Engine }>): ReactNode {
-  return (
-    <label className={styles["volume"]}>
-      <span>
-        <Volume2 aria-hidden="true" strokeWidth={2.4} />
-        {LISTENING.volume}
-      </span>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={view.volume}
-        onChange={(event) => {
-          engine.setVolume(Number(event.target.value));
-        }}
-      />
-    </label>
-  );
-}
+type Engine = Pick<RecordingEngine, "playSample" | "heard" | "start" | "retryCancel">;
 
 function SoundCheck({ view, engine }: Readonly<{ view: RecordingView; engine: Engine }>) {
   return (
     <>
       <h2>{LISTENING.checkTitle}</h2>
       <p>{LISTENING.checkText}</p>
-      <Volume view={view} engine={engine} />
       <div className={styles["acts"]}>
         <Button variant="ghost" onClick={engine.playSample}>
           <Headphones aria-hidden="true" strokeWidth={2.4} />
@@ -69,17 +47,26 @@ function SoundCheck({ view, engine }: Readonly<{ view: RecordingView; engine: En
 
 type StartProps = {
   readonly title: string;
-  readonly text: string;
+  /** What to know before pressing: one line, or a short list (decision 215). */
+  readonly lines: readonly string[];
   readonly button: string;
   readonly ready: boolean;
   readonly onStart: () => void;
 };
 
-function StartStep({ title, text, button, ready, onStart }: StartProps): ReactNode {
+function StartStep({ title, lines, button, ready, onStart }: StartProps): ReactNode {
   return (
     <>
       <h2>{title}</h2>
-      <p>{text}</p>
+      {lines.length === 1 ? (
+        <p>{lines[0]}</p>
+      ) : (
+        <ul className={styles["notice"]}>
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       <div className={styles["acts"]}>
         <Button disabled={!ready} onClick={onStart}>
           {button}
@@ -103,7 +90,7 @@ function Bars(): ReactNode {
   );
 }
 
-function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engine }>) {
+function Playing({ view }: Readonly<{ view: RecordingView }>) {
   const { flow } = view;
   const share = flow.duration === null ? 0 : Math.min(1, flow.seconds / flow.duration);
   return (
@@ -112,6 +99,7 @@ function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engin
         <Bars />
         {playingWords(flow.part, flow.parts)}
       </h2>
+      <span className={styles["time"]}>{placeWords(flow.seconds, flow.duration)}</span>
       <div
         className={styles["track"]}
         role="progressbar"
@@ -123,33 +111,13 @@ function Playing({ view, engine }: Readonly<{ view: RecordingView; engine: Engin
       >
         <Fill share={share} />
       </div>
-      <div className={styles["place"]}>
-        <span>{placeWords(flow.seconds, flow.duration)}</span>
-        <span>{LISTENING.once}</span>
-      </div>
-      {flow.waiting ? (
-        <p className={styles["waiting"]} role="status">
-          <TriangleAlert aria-hidden="true" strokeWidth={2.4} />
-          {LISTENING.waiting}
+      {flow.part > 0 ? (
+        <p className="sr-only" role="status">
+          {partStartedWords(flow.part)}
         </p>
       ) : null}
-      <Volume view={view} engine={engine} />
     </>
   );
-}
-
-function Checking({ clock }: Readonly<{ clock: Clock }>): ReactNode {
-  const left = useTimeLeft({ deadline: clock.deadline, serverNow: clock.now, onZero: noop });
-  return (
-    <>
-      <h2>{LISTENING.endedTitle}</h2>
-      <p>{checkingWords(clockWords(left))}</p>
-    </>
-  );
-}
-
-function noop(): void {
-  return;
 }
 
 function Broken({
@@ -162,9 +130,12 @@ function Broken({
     <div className={styles["broken"]} role="alert">
       <h2>
         <TriangleAlert aria-hidden="true" strokeWidth={2.4} />
-        {LISTENING.brokenTitle}
+        {view.flow.lost ? LISTENING.lostTitle : LISTENING.brokenTitle}
       </h2>
-      {view.cancel === "done" ? <p>{LISTENING.brokenText}</p> : null}
+      {view.flow.lost ? <p>{LISTENING.lostWhy}</p> : null}
+      {view.cancel === "done" ? (
+        <p>{view.flow.lost ? LISTENING.lostText : LISTENING.brokenText}</p>
+      ) : null}
       {view.cancel === "cancelling" ? <p>{LISTENING.cancelling}</p> : null}
       {failed ? <p>{LISTENING.cancelFailed}</p> : null}
       <div className={styles["acts"]}>
@@ -200,27 +171,29 @@ function Step({ view, engine, clock, testId }: StepProps): ReactNode {
     case "check":
       return <SoundCheck view={view} engine={engine} />;
     case "ready":
-      return <StartStep {...LISTEN_READY} ready={ready} onStart={start} />;
+      return (
+        <StartStep
+          title={LISTENING.readyTitle}
+          lines={readyLines(view.flow.parts)}
+          button={LISTENING.start}
+          ready={ready}
+          onStart={start}
+        />
+      );
     case "resume":
       return <StartStep {...LISTEN_RESUME} ready={ready} onStart={start} />;
     case "playing":
-      return <Playing view={view} engine={engine} />;
+      return <Playing view={view} />;
     case "checking":
-      return <Checking clock={clock} />;
+      return <Checking flow={view.flow} clock={clock} />;
     case "broken":
       return <Broken view={view} engine={engine} testId={testId} />;
   }
 }
 
-const LISTEN_READY = {
-  title: LISTENING.readyTitle,
-  text: LISTENING.readyText,
-  button: LISTENING.start,
-} as const;
-
 const LISTEN_RESUME = {
   title: LISTENING.resumeTitle,
-  text: LISTENING.resumeText,
+  lines: [LISTENING.resumeText],
   button: LISTENING.carryOn,
 } as const;
 
@@ -247,10 +220,18 @@ function Videos({ sheet, mount, view }: Pick<PlayerProps, "sheet" | "mount" | "v
   );
 }
 
+/**
+ * A playing video part shows at the left of the bar, with no button to hide it (owner, 16
+ * December 2026, decision 221): YouTube's rules ask that its player is seen while it plays.
+ */
 export function Player({ sheet, mount, ...step }: PlayerProps): ReactNode {
+  const { flow } = step.view;
   return (
     <section className={styles["player"]} aria-label={LISTENING.player}>
-      <div className={styles["in"]}>
+      <div
+        className={styles["in"]}
+        data-slim={flow.phase === "playing" || flow.phase === "checking" ? "" : undefined}
+      >
         <Step {...step} />
         <Videos sheet={sheet} mount={mount} view={step.view} />
       </div>

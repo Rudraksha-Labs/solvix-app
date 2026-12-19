@@ -125,15 +125,17 @@ type FootProps = {
   readonly run: RunningTest;
   readonly counted: Counted;
   readonly strip: StripPlace;
+  /** The numbers the strip shows, when not every question is open yet (Listening, decision 215). */
+  readonly only?: readonly number[];
   readonly onSubmit: () => void;
 };
 
-export function Foot({ run, counted, strip, onSubmit }: Readonly<FootProps>): ReactNode {
+export function Foot({ run, counted, strip, only, onSubmit }: Readonly<FootProps>): ReactNode {
   const { numbers, missing } = counted;
   return (
     <footer className={styles["foot"]}>
       <QuestionStrip
-        numbers={numbers}
+        numbers={only ?? numbers}
         answered={new Set(numbers.filter((number) => !missing.includes(number)))}
         flagged={strip.flagged}
         current={strip.current}

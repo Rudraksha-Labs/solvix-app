@@ -12,6 +12,14 @@ import type { TypeScore } from "@/modules/results";
 export const RESULT = {
   back: "All Results",
   answers: "Your answers",
+  /** "The diagram for questions 4 to 5" (ticket 09). */
+  diagram: (numbers: readonly number[]): string => {
+    const first = numbers[0] ?? 0;
+    const last = numbers.at(-1) ?? first;
+    return first === last
+      ? `The diagram for question ${String(first)}`
+      : `The diagram for questions ${String(first)} to ${String(last)}`;
+  },
   yours: "Your answer",
   correct: "Correct answer",
   none: "No answer",
@@ -22,7 +30,8 @@ export const RESULT = {
   byType: "By Question Type",
   bandLabel: "Estimated Band Score",
   estimate: "An estimate, not an official IELTS score.",
-  expressNote: "A short test cannot estimate a Band Score. Take a Module Mock to see one.",
+  /** The Express Mock note, one sentence to a line (decision 182). */
+  expressNote: ["A short test cannot estimate a Band Score.", "Take a Module Mock to see one."],
   openTests: "Open the Tests",
   timeTaken: "Time taken",
   score: "Score",

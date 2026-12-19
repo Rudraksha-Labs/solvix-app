@@ -1,9 +1,4 @@
-import {
-  QUESTION_TYPE_NAMES,
-  type TestModule,
-  type QuestionType,
-  type TestKind,
-} from "@/lib/test-format";
+import type { TestModule, TestKind } from "@/lib/test-format";
 
 import type { TestHistory } from "@/modules/results";
 
@@ -69,7 +64,9 @@ export function passageWords(count: number, title: string | null): string {
  */
 export function recordingWords(parts: number): string {
   const head =
-    parts === 1 ? "One recording, played once." : `${String(parts)} parts, each played once.`;
+    parts === 1
+      ? "One recording, played once, then 30 seconds to check your answers."
+      : `${String(parts)} parts, each played once, with 30 seconds after each to check your answers.`;
   return `${head} A sound check comes first.`;
 }
 
@@ -86,9 +83,12 @@ export function taskWords(task: {
   return `${task.name ?? "One task"}: ${what} ${String(task.minWords)} words`;
 }
 
-/** "Multiple Choice: 3 questions". */
-export function partWords(type: QuestionType, questions: number): string {
-  return `${QUESTION_TYPE_NAMES[type]}: ${plural(questions, "question", "questions")}`;
+/**
+ * "40 questions": the start page gives the count, not a line for each Question Type (owner, 16
+ * December 2026, decision 216: a Module Mock's list was too long to be of use).
+ */
+export function questionsWords(questions: number): string {
+  return plural(questions, "question", "questions");
 }
 
 /** The allowance line of "Before you start" (story 70). */

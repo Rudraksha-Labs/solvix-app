@@ -121,6 +121,25 @@ describe("the form's details", () => {
     expect(lastSaved().title).toBe("Rivers");
   });
 
+  // Ticket 03 (spec "No repeats"): the server refuses work that repeats another Test's recording.
+  it("says when a save is refused for repeating a recording, and lists why", async () => {
+    const why = 'The recording: this video is already used by a Module Mock, "Around town"';
+    forms.saveTestWorkAction.mockResolvedValue({
+      ok: true,
+      data: { ok: false, reason: "repeats", problems: [why] },
+    });
+    show();
+    type("Title", "Rivers");
+    expect(
+      await screen.findByText(
+        "Not saved: the recording repeats another Test's. See what to fix.",
+        undefined,
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "1 thing to fix" }).length).toBeGreaterThan(0);
+  });
+
   it("refuses Publish with the reasons listed while something is missing", async () => {
     show();
     await saveNow();

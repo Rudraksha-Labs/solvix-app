@@ -156,7 +156,7 @@ async function listed(page: Page, title: string, addresses: readonly string[]): 
   await expect(rows.nth(1)).toHaveAttribute("href", addresses[0] ?? "");
   await expect(rows.nth(1)).toContainText("1 of 3");
   await expect(main.getByRole("region", { name: /Module Mocks/ })).toContainText(
-    "No Module Mocks yet.",
+    /No (Reading|Listening|Writing) Module Mocks yet\./,
   );
   await fits(page);
   if (size !== null) await page.setViewportSize(size);
@@ -167,8 +167,8 @@ async function filtered(page: Page): Promise<void> {
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Listening" }).click();
   await expect(page).toHaveURL(/\/results\?module=listening$/);
-  await expect(main.getByText("No Express Mocks in Listening yet.")).toBeVisible();
-  await expect(main.getByText("No Module Mocks in Listening yet.")).toBeVisible();
+  await expect(main.getByText("No Listening Express Mocks yet.")).toBeVisible();
+  await expect(main.getByText("No Listening Module Mocks yet.")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/results$/);
 }

@@ -20,6 +20,7 @@ import { dayMonthWords } from "@/lib/time";
 import { mayStartTests } from "@/modules/accounts";
 import { startFacts, type StartFacts } from "@/modules/attempts";
 import { monthlyAllowance } from "@/modules/entitlements";
+import { noteTestOpened } from "@/modules/question-bank";
 import { testHistory } from "@/modules/results";
 
 import { requireStudent } from "../../../_server/student";
@@ -31,13 +32,14 @@ import { StartAction as Action } from "./_parts/start-action";
 import styles from "./_parts/start.module.css";
 import {
   allowanceWords,
-  partWords,
+  questionsWords,
   passageWords,
   recordingWords,
   START,
   taskWords,
 } from "./_parts/words";
 import { HelpSpot } from "../../_help/help-context";
+import { NewsRead } from "../../_components/news-read";
 
 export const metadata: Metadata = { title: "Start a test | Solvix" };
 
@@ -107,7 +109,7 @@ function Inside({ facts }: Readonly<{ facts: StartFacts }>): ReactNode {
                 <FileText key="p" aria-hidden="true" strokeWidth={2.4} />,
                 passageWords(facts.passages, facts.passageTitle),
               ],
-          ...facts.parts.map((part): Line => [icon, partWords(part.type, part.questions)]),
+          [icon, questionsWords(facts.parts.reduce((total, part) => total + part.questions, 0))],
         ];
   return (
     <section className={styles["card"]} aria-labelledby="inside-title">
@@ -153,7 +155,8 @@ function Before({ facts, restartsOn }: Readonly<{ facts: StartFacts; restartsOn:
  */
 /**
  * The start page's facts, the day the allowance starts again, and how often the Student took the
- * Test with the last score (ticket 35); null when it cannot open.
+ * Test with the last score (ticket 35); null when it cannot open. Opening it is noted, so the Test
+ * is no longer "New" (decision 184).
  */
 async function pageFacts(studentId: string, testId: string) {
   const at = new Date();
@@ -163,7 +166,14 @@ async function pageFacts(studentId: string, testId: string) {
     monthlyAllowance(db, studentId, at),
     testHistory(db, { studentId, testId }, at),
   ]);
-  return facts === null ? null : { facts, restartsOn: dayMonthWords(allowance.restartsAt), taken };
+  if (facts === null) return null;
+  return {
+    facts,
+    restartsOn: dayMonthWords(allowance.restartsAt),
+    taken,
+    // Opening the start page ends the Test's "New" for this Student (decision 184).
+    first: await noteTestOpened(db, { studentId, testId: facts.testId, at }),
+  };
 }
 
 type StartProps = {
@@ -180,6 +190,7 @@ export default async function StartPage({ params, searchParams }: StartProps): P
   return (
     <div className={styles["page"]} data-m={facts.module}>
       <HelpSpot testId={facts.testId} />
+      {shown.first ? <NewsRead /> : null}
       <Link className={styles["back"]} href={back}>
         <ArrowLeft aria-hidden="true" strokeWidth={2.4} />
         {START.back}

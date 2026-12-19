@@ -1,6 +1,6 @@
 import type { Database } from "@/lib/db";
 import { IMPORT_LIMITS } from "@/lib/forms/test-import";
-import { publishProblems, type TestFile } from "@/lib/test-format";
+import { expressTests, notesOn, publishProblems, type TestFile } from "@/lib/test-format";
 import { listZip } from "@/lib/zip/server";
 import type { FileStorage, Uploader } from "@/modules/files";
 
@@ -16,6 +16,7 @@ import {
 } from "./report";
 import { checkVideos, videoIdsOf } from "./checks";
 import { checksOf, partRecordings, recordingProblems } from "./recordings";
+import { repeatProblems } from "./repeats";
 import { keepAllMedia, saveDraft, type Keeping, type KeptMedia } from "./save";
 import { testImports } from "./tables";
 import { unpackFolder, unpacksWithinLimit } from "./unpack";
@@ -70,30 +71,68 @@ async function reasonsOf(
   return [...publishProblems(test, new Set(files.keys())), ...recordingProblems(parts, "publish")];
 }
 
-/** One folder: checked, its files kept, saved as a Draft; or refused, keeping nothing. */
+type Kept = { readonly folder: string; readonly media: readonly KeptMedia[] };
+
+/**
+ * One Test of a folder saved as a Draft, with why it cannot be published yet. Its notes are its
+ * own (an Express Mock split from a file notes only its own questions), then the folder's.
+ */
+async function savedTest(
+  keeping: Keeping & { readonly checkVideo: VideoCheck },
+  kept: Kept & { readonly notes: readonly string[] },
+  test: TestFile,
+): Promise<ImportedTest> {
+  const testId = await saveDraft(keeping, test, kept.media);
+  const reasons = await reasonsOf(keeping, test, kept.media);
+  return {
+    folder: kept.folder,
+    title: test.title,
+    outcome: reasons.length > 0 ? "draft" : "accepted",
+    testId,
+    module: test.module,
+    kind: test.kind,
+    problems: [],
+    reasons,
+    notes: [...notesOn(test), ...kept.notes],
+  };
+}
+
+/**
+ * One folder: checked, its files kept, saved as a Draft; or refused, keeping nothing. A Listening
+ * Express file of several parts is saved as one Express Mock for each part (decision 204).
+ */
 async function importFolder(
   keeping: Keeping & { readonly checkVideo: VideoCheck },
   zip: Uint8Array,
   folder: Folder,
-): Promise<ImportedTest> {
-  if (!folder.entries.has("test.json")) return strayFolder(folder.name, [...folder.entries.keys()]);
+): Promise<readonly ImportedTest[]> {
+  if (!folder.entries.has("test.json"))
+    return [strayFolder(folder.name, [...folder.entries.keys()])];
   const checked = checkFolder(await unpackFolder(zip, folder));
-  if (!checked.ok) return refusedTest(folder.name, checked.title, checked.problems);
+  if (!checked.ok) return [refusedTest(folder.name, checked.title, checked.problems)];
+  const split = expressTests(checked.test);
+  if (!split.ok) return [refusedTest(folder.name, checked.test.title, split.problems)];
+  const made = split.tests;
+  const repeats = await repeatProblems(keeping.db, made, { media: checked.media });
+  if (repeats.length > 0) return [refusedTest(folder.name, checked.test.title, repeats)];
   const kept = await keepAllMedia(keeping, checked.media);
-  if (!kept.ok) return refusedTest(folder.name, checked.test.title, [kept.problem]);
-  const testId = await saveDraft(keeping, checked.test, kept.media);
-  const reasons = await reasonsOf(keeping, checked.test, kept.media);
-  return {
-    folder: folder.name,
-    title: checked.test.title,
-    outcome: reasons.length > 0 ? "draft" : "accepted",
-    testId,
-    module: checked.test.module,
-    kind: checked.test.kind,
-    problems: [],
-    reasons,
-    notes: checked.notes,
-  };
+  if (!kept.ok) return [refusedTest(folder.name, checked.test.title, [kept.problem])];
+  return savedTests(
+    keeping,
+    { folder: folder.name, media: kept.media, notes: checked.fileNotes },
+    made,
+  );
+}
+
+/** Each Test a folder makes, saved in order. */
+async function savedTests(
+  keeping: Keeping & { readonly checkVideo: VideoCheck },
+  kept: Kept & { readonly notes: readonly string[] },
+  made: readonly TestFile[],
+): Promise<readonly ImportedTest[]> {
+  const saved: ImportedTest[] = [];
+  for (const test of made) saved.push(await savedTest(keeping, kept, test));
+  return saved;
 }
 
 async function record(
@@ -124,7 +163,7 @@ async function importFolders(
   folders: readonly Folder[],
 ): Promise<ImportedTest[]> {
   const tests: ImportedTest[] = [];
-  for (const folder of folders) tests.push(await importFolder(keeping, zip, folder));
+  for (const folder of folders) tests.push(...(await importFolder(keeping, zip, folder)));
   return tests;
 }
 

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Clock, FileText, TriangleAlert } from "lucide-react";
+import { ArrowRight, Clock, FileText, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -7,21 +7,28 @@ import { Stamp } from "@/components/brand/stamp";
 import { ButtonLink } from "@/components/form/button";
 import { bandText } from "@/lib/forms/band-tables";
 import { stagger } from "@/lib/motion";
-import type { TestKind } from "@/lib/test-format";
-import type { ListFigure, ResultRow, ResultsPage } from "@/modules/results";
+import type { ListFigure, ResultRow } from "@/modules/results";
+
+import { ShowAllDialog } from "@/components/show-all/show-all-dialog";
+
+import { PendingArea, PendingSection } from "@/components/brand/link-pending";
 
 import { ModuleFilters } from "../../tests/_parts/filters";
+import type { PageModule } from "../../tests/_parts/view";
+import { showAllTitle } from "../../tests/_parts/words";
 import { KIND_PLURALS, MODULE_NAMES } from "../../tests/_words/test-words";
 import tests from "../../tests/tests.module.css";
 import styles from "./results.module.css";
-import { boxPageHref, totalOf, type ResultsView as View } from "./view";
-import { countWords, figureWords, noneInBoxWords, pageWords, RESULTS, subWords } from "./words";
+import type { ResultsBox, ResultsSection, ResultsShowAll, ResultsView as View } from "./view";
+import { countWords, figureWords, noneInBoxWords, RESULTS, subWords } from "./words";
 
 /**
- * The Results page (ticket 34; stories 137, 139 and 270; decision 131; prototype: Results): the
- * introduction, the Module filters, how many Results, then two boxes, Express Mocks and Module
- * Mocks, side by side on a wide screen and stacked on a phone, each newest first, a page at a
- * time. Every row opens its own Result. It only shows what the server decided.
+ * The Results page (ticket 34; stories 137, 139 and 270; decisions 131 and 186; prototype:
+ * Results): the introduction, the Module filters, how many Results, then each Module with two
+ * boxes, Express Mocks and Module Mocks, side by side on a wide screen and stacked on a phone,
+ * each with its newest five and "Show all" when there are more, opening the pop-up of every
+ * Result of that kind, a page at a time, searched by title. Every row opens its own Result. It
+ * only shows what the server decided.
  */
 
 const ICON = { "aria-hidden": true, strokeWidth: 2.6 } as const;
@@ -72,51 +79,98 @@ function Row({
   );
 }
 
-function Pager({ view, kind }: Readonly<{ view: View; kind: TestKind }>): ReactNode {
-  const { page, pages } = view.boxes[kind];
-  if (pages <= 1) return null;
+function Rows({
+  rows,
+  now,
+  label,
+}: Readonly<{ rows: View["sections"][number]["boxes"][0]["rows"]; now: Date; label: string }>) {
   return (
-    <nav className={styles["pager"]} aria-label={`${KIND_PLURALS[kind]}, pages`}>
-      {page > 1 ? (
-        <Link href={boxPageHref(view, kind, page - 1)} scroll={false}>
-          <ArrowLeft {...ICON} />
-          {RESULTS.newer}
-        </Link>
-      ) : (
-        <span />
-      )}
-      <span className={styles["pageof"]}>{pageWords(page, pages)}</span>
-      {page < pages ? (
-        <Link href={boxPageHref(view, kind, page + 1)} scroll={false}>
-          {RESULTS.older}
-          <ArrowRight {...ICON} />
-        </Link>
-      ) : (
-        <span />
-      )}
-    </nav>
+    <ol className={styles["list"]} aria-label={label}>
+      {rows.map((row, index) => (
+        <Row key={row.attemptId} row={row} now={now} index={index} />
+      ))}
+    </ol>
   );
 }
 
-function Box({ view, kind }: Readonly<{ view: View; kind: TestKind }>): ReactNode {
-  const box: ResultsPage = view.boxes[kind];
-  const id = `results-${kind}`;
+function BoxHead({ module, box }: Readonly<{ module: PageModule; box: ResultsBox }>) {
+  const id = `${module}-${box.kind}`;
   return (
-    <section className={tests["tgroup"]} aria-labelledby={id}>
-      <h2 id={id} className={tests["tgrouph"]}>
-        {KIND_PLURALS[kind]} <span>{box.total}</span>
-      </h2>
+    <div className={tests["boxhead"]}>
+      <h3 id={`results-${id}`} className={tests["tgrouph"]}>
+        {KIND_PLURALS[box.kind]} <span>{box.total}</span>
+      </h3>
+      {box.more ? (
+        <Link
+          id={`show-${id}`}
+          className={tests["seeall"]}
+          data-m={module}
+          href={box.showHref}
+          scroll={false}
+          aria-label={`${RESULTS.showAll}: ${showAllTitle(module, box.kind)}`}
+        >
+          {RESULTS.showAll}
+          <ArrowRight {...ICON} />
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function Box({ view, module, box }: Readonly<{ view: View; module: PageModule; box: ResultsBox }>) {
+  return (
+    <section className={tests["tgroup"]} aria-labelledby={`results-${module}-${box.kind}`}>
+      <BoxHead module={module} box={box} />
       {box.rows.length === 0 ? (
-        <p className={tests["empty"]}>{noneInBoxWords(kind, view.filter)}</p>
+        <p className={tests["empty"]}>{noneInBoxWords(box.kind, module)}</p>
       ) : (
-        <ol className={styles["list"]} aria-label={`${KIND_PLURALS[kind]}, newest first`}>
-          {box.rows.map((row, index) => (
-            <Row key={row.attemptId} row={row} now={view.now} index={index} />
-          ))}
-        </ol>
+        <Rows rows={box.rows} now={view.now} label={`${KIND_PLURALS[box.kind]}, newest first`} />
       )}
-      <Pager view={view} kind={kind} />
     </section>
+  );
+}
+
+function Section({ view, section }: Readonly<{ view: View; section: ResultsSection }>) {
+  const { module, boxes } = section;
+  return (
+    <section className={tests["msec"]} data-m={module} aria-labelledby={`results-${module}`}>
+      <div className={tests["mhead"]}>
+        <span className={tests["chip"]} data-m={module}>
+          <ModuleGlyph module={module} />
+        </span>
+        <h2 id={`results-${module}`} className={tests["grow"]}>
+          {MODULE_NAMES[module]}
+        </h2>
+      </div>
+      <div className={tests["tgroups"]}>
+        <Box view={view} module={module} box={boxes[0]} />
+        <Box view={view} module={module} box={boxes[1]} />
+      </div>
+    </section>
+  );
+}
+
+function ShowAll({ shown, now }: Readonly<{ shown: ResultsShowAll; now: Date }>): ReactNode {
+  return (
+    <ShowAllDialog
+      title={showAllTitle(shown.module, shown.kind)}
+      closeHref={shown.closeHref}
+      searchHref={shown.searchHref}
+      query={shown.query}
+      page={shown.found.page}
+      pages={shown.found.pages}
+      total={shown.found.total}
+      previousHref={shown.previousHref}
+      nextHref={shown.nextHref}
+      empty={RESULTS.noMatch}
+      returnFocusId={`show-${shown.module}-${shown.kind}`}
+    >
+      <Rows
+        rows={shown.found.rows}
+        now={now}
+        label={`${showAllTitle(shown.module, shown.kind)}, newest first`}
+      />
+    </ShowAllDialog>
   );
 }
 
@@ -141,8 +195,7 @@ function NoneYet(): ReactNode {
 }
 
 export function ResultsView({ view }: Readonly<{ view: View }>): ReactNode {
-  const total = totalOf(view);
-  const nothing = total === 0 && view.filter === "all";
+  const nothing = view.total === 0 && view.filter === "all";
   return (
     <div className={tests["tests"]}>
       <header className={`${tests["head"] ?? ""} enter`}>
@@ -153,16 +206,20 @@ export function ResultsView({ view }: Readonly<{ view: View }>): ReactNode {
         <NoneYet />
       ) : (
         <div className={styles["body"]}>
-          <ModuleFilters filter={view.filter} base="/results" label={RESULTS.filters} />
-          <p className={styles["count"]} role="status">
-            {countWords(total, view.filter)}
-          </p>
-          <div className={styles["boxes"]}>
-            <Box view={view} kind="express" />
-            <Box view={view} kind="module" />
-          </div>
+          <PendingArea>
+            <ModuleFilters filter={view.filter} base="/results" label={RESULTS.filters} />
+            <PendingSection>
+              <p className={styles["count"]} role="status">
+                {countWords(view.total, view.filter)}
+              </p>
+              {view.sections.map((section) => (
+                <Section key={section.module} view={view} section={section} />
+              ))}
+            </PendingSection>
+          </PendingArea>
         </div>
       )}
+      {view.showAll === null ? null : <ShowAll shown={view.showAll} now={view.now} />}
     </div>
   );
 }

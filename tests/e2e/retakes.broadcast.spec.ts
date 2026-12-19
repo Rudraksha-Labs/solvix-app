@@ -6,6 +6,7 @@ import { zipFiles } from "@/lib/zip";
 
 import { asVisitor, codeFor, expect, newEmail, sentTo, signUp, test } from "./support/accounts";
 import { ADMIN_SESSION, importAndOpenTest, withBase } from "./support/admin";
+import { readingCard } from "./support/tests-page";
 
 // Ticket 35 (stories 64 to 66, 70, 137 and 140; decision 123; prototype: Start page of a Test
 // taken before, a Result of a retake, Results with "attempt 2 of 2", a Test card with "Take again
@@ -178,7 +179,7 @@ async function listedWithAttempts(page: Page, title: string, addresses: readonly
 /** The Test's card on the Tests page offers "Take again to improve". */
 async function cardOffersAgain(page: Page, title: string): Promise<void> {
   await page.goto("/tests?module=reading");
-  const card = page.getByRole("main").getByRole("link").filter({ hasText: title });
+  const card = await readingCard(page, "Express Mocks", title);
   await expect(card).toContainText("Take again to improve");
   await expect(card).toContainText("Taken 2 times");
 }

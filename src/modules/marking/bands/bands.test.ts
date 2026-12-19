@@ -8,8 +8,10 @@ import {
   FLOOR_WORDS,
   floorBand,
   levelBand,
+  OVERALL_PULL,
   roundBand,
   taskBand,
+  weighedBand,
   writingBand,
   type ChecklistQuestion,
 } from "./index";
@@ -85,9 +87,38 @@ describe("a Criterion's band from its checklist: climbing the levels", () => {
     expect(levelBand(levelQuestions, answersUpTo(full, next))).toBe(band);
   });
 
-  it("stops at the first level not met, whatever the levels above say", () => {
-    const answers = { ...answersUpTo(9, 0), "lr-6a": false, "lr-6b": false };
-    expect(levelBand(levelQuestions, answers)).toBe(5);
+  // Owner, 9 December 2026: the climb no longer stops at the first gap. Every level is asked; a
+  // level below the band not fully met costs a band (half met: a half).
+  it.each([
+    ["a whole level missed below costs one band", { "lr-6a": false, "lr-6b": false }, 8],
+    ["a level half met below costs a half", { "lr-5b": false }, 8.5],
+    [
+      "two levels missed below cost two bands",
+      { "lr-5a": false, "lr-5b": false, "lr-6a": false, "lr-6b": false },
+      7,
+    ],
+    [
+      "a level missed under a top half met",
+      { "lr-5a": false, "lr-5b": false, "lr-9b": false },
+      7.5,
+    ],
+  ] as const)("does not stop at a gap: %s", (_, gaps, band) => {
+    expect(levelBand(levelQuestions, { ...answersUpTo(9, 0), ...gaps })).toBe(band);
+  });
+
+  it("one point missed at level 5 no longer hides strengths at 7", () => {
+    const answers = { ...answersUpTo(7, 0), "lr-5b": false };
+    expect(levelBand(levelQuestions, answers)).toBe(6.5);
+  });
+
+  it("never gives less than the old climb that stopped at the first gap", () => {
+    const answers = { ...answersUpTo(6, 0), "lr-7a": true, "lr-5a": false, "lr-5b": false };
+    expect(levelBand(levelQuestions, answers)).toBeGreaterThanOrEqual(4);
+  });
+
+  it("does not count a lone yes high up among noes", () => {
+    expect(levelBand(levelQuestions, { "lr-9a": true, "lr-9b": true })).toBe(3);
+    expect(levelBand(levelQuestions, { "lr-8a": true, "lr-8b": true, "lr-4a": true })).toBe(3.5);
   });
 
   it("counts a question left unanswered as no", () => {
@@ -188,9 +219,49 @@ describe("each Criterion's band: the checklist's, then limited by the counted fa
   });
 
   it("keeps a lower checklist band below a limit", () => {
-    const answers = { ...allYes, "tr-5a": false, "tr-5b": false };
+    const noFrom5 = checklistFor(2).filter((item) => item.id.startsWith("tr-") && item.level >= 5);
+    const answers = { ...allYes, ...Object.fromEntries(noFrom5.map((item) => [item.id, false])) };
     const bands = criterionBands(2, answers, { ...FACTS, words: 180 });
     expect(bands[0]).toMatchObject({ band: 4, checklist: 4 });
+  });
+});
+
+// Owner, 9 December 2026: before the checklist, the AI judges the whole answer under each
+// Criterion; that judgement is weighed with the checklist's band and moves it one band at most.
+describe("the whole-answer judgement weighed with the checklist", () => {
+  it.each([
+    [7, null, 7],
+    [7, 7, 7],
+    [6, 7, 6.5],
+    [6, 6.5, 6.5],
+    [7, 6, 6.5],
+    [5, 9, 6],
+    [8, 3, 7],
+  ] as const)("checklist %d and whole answer %s: %d", (checklist, overall, band) => {
+    expect(weighedBand(checklist, overall)).toBe(band);
+  });
+
+  it("moves the band one band at most", () => {
+    expect(OVERALL_PULL).toBe(1);
+  });
+
+  it("is kept with each Criterion's band, and the counted facts still limit it", () => {
+    const allYes = Object.fromEntries(checklistFor(2).map((question) => [question.id, true]));
+    const bands = criterionBands(2, allYes, { ...FACTS, words: 180 }, [8, 8, 8, 8]);
+    expect(bands[0]).toEqual({
+      criterion: "Task Response",
+      band: 5,
+      checklist: 9,
+      overall: 8,
+      caps: [{ reason: "under-length", band: 5 }],
+    });
+    expect(bands[2]).toEqual({
+      criterion: "Lexical Resource",
+      band: 8.5,
+      checklist: 9,
+      overall: 8,
+      caps: [],
+    });
   });
 });
 

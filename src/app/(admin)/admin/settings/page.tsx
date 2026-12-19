@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { getDatabase, type Executor } from "@/lib/db";
+import { getEnv, serverAiProvider } from "@/lib/env";
+import { keyEnding } from "@/lib/forms/ai-provider";
 import { CHECKLIST_VERSION } from "@/modules/marking";
 import { readSetting, settingsHistory } from "@/modules/settings";
 
 import { requireAdmin } from "../../../_server/admin";
 import { AdminPageHead } from "../_components/admin-page";
 import { SettingsSections, type SettingsShown } from "./settings-sections";
-import { aiProviderShownOf } from "./words";
+import { aiProviderShownOf, type ServerAiShown } from "./words";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -23,10 +25,24 @@ async function settingsShown(db = getDatabase()): Promise<SettingsShown> {
   return { tiers, premium, trial, bandTables, ai: await aiShown(db), history };
 }
 
+/** The server's AI Provider as the page shows it: the key stays here, only its ending is sent. */
+function serverAiShown(): ServerAiShown {
+  const server = serverAiProvider(getEnv());
+  if (server === null) return null;
+  const { provider, model, callsPerMinute, temperature } = server;
+  return {
+    provider,
+    model,
+    callsPerMinute,
+    keyEnding: keyEnding(server.apiKey),
+    temperature: temperature ?? 0,
+  };
+}
+
 /** The AI Provider as the page shows it: the sealed key stays here, only its ending is sent. */
 async function aiShown(db: Executor): Promise<SettingsShown["ai"]> {
   const shown = aiProviderShownOf(await readSetting(db, "aiProvider"));
-  return { shown, checklistVersion: CHECKLIST_VERSION };
+  return { shown, checklistVersion: CHECKLIST_VERSION, server: serverAiShown() };
 }
 
 /**

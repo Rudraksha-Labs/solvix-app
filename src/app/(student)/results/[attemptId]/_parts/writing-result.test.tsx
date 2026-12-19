@@ -102,7 +102,12 @@ describe("a Writing Express Mock's Result (story 120)", () => {
   it("shows the words, the line that a short test has no band, and the two texts", () => {
     render(<WritingResultView result={EXPRESS} />);
     expect(screen.getByText(WRITING_RESULT.expressLine)).toBeInTheDocument();
-    expect(screen.getByText(/A short test cannot estimate a Band Score/)).toBeInTheDocument();
+    const first = screen.getByText("A short test cannot estimate a Band Score.");
+    expect([...(first.parentElement?.children ?? [])].map((line) => line.textContent)).toEqual([
+      "A short test cannot estimate a Band Score.",
+      "Take a Module Mock to see one.",
+      "Open the Tests",
+    ]);
     expect(screen.getByRole("link", { name: "Open the Tests" })).toHaveAttribute("href", "/tests");
     const card = screen.getByRole("region", { name: WRITING_RESULT.bothTitle });
     expect(within(card).getByText("40 words · 50 asked")).toBeInTheDocument();

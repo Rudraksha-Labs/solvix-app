@@ -3,6 +3,10 @@ import { LISTENING_SHEET } from "@tests/support/listening";
 import {
   answeredWords,
   checkingWords,
+  nextPartWords,
+  partEndedWords,
+  partStartedWords,
+  readyLines,
   groupHeading,
   minutesAndSeconds,
   partName,
@@ -55,8 +59,23 @@ describe("the Listening screen's words (ticket 25)", () => {
     expect(placeWords(42, null)).toBe("0:42");
     expect(partName(1)).toBe("Part 2");
     expect(playingWords(0, 1)).toBe("The recording is playing");
-    expect(playingWords(1, 4)).toBe("The recording is playing · Part 2 of 4");
-    expect(checkingWords("1:30")).toBe("Check your answers. The test submits itself in 1:30.");
+    expect(playingWords(1, 4)).toBe("Playing · Part 2 of 4");
+    expect(checkingWords("0:24")).toBe("The test submits itself in 0:24.");
+    expect(partEndedWords(0)).toBe("Part 1 has finished");
+    expect(nextPartWords(1, 24)).toBe("Part 2 starts in 24 seconds.");
+    expect(nextPartWords(1, 1)).toBe("Part 2 starts in 1 second.");
+    expect(partStartedWords(1)).toBe("Part 2 has started. Its questions are on the screen.");
+  });
+
+  it("says before the start how the test runs, by its parts (decision 215)", () => {
+    const fourParts = readyLines(4).join(" ");
+    expect(fourParts).toContain("There are 4 parts.");
+    expect(fourParts).toContain("After each part you get 30 seconds to check your answers.");
+    expect(fourParts).toContain("It keeps playing if you leave the page.");
+    expect(fourParts).toContain("The test ends by itself when the time is over.");
+    const express = readyLines(1).join(" ");
+    expect(express).toContain("After the recording you get 30 seconds to check your answers.");
+    expect(express).not.toContain("parts");
   });
 
   it("numbers every part's questions in order", () => {

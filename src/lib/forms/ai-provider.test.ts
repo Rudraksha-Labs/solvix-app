@@ -1,6 +1,7 @@
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
 import {
+  AI_PROVIDER_DEFAULTS,
   AI_PROVIDERS,
   aiProviderDraft,
   aiProviderForm,
@@ -130,5 +131,33 @@ describe("the stored value", () => {
 
   it("shows only a key's last four characters", () => {
     expect(keyEnding("sk-test-0123456789WXYZ")).toBe("WXYZ");
+  });
+});
+
+// Owner, 10 December 2026: Groq is a provider too, and each provider has a suggested model and
+// calls a minute, so only the API key has to be typed.
+describe("Groq and each provider's defaults", () => {
+  it("offers Groq", () => {
+    expect(AI_PROVIDERS).toContain("groq");
+  });
+
+  it.each(["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile"])(
+    "takes Groq's model id %s",
+    (model) => {
+      expect(modelProblem("groq", model)).toBeNull();
+    },
+  );
+
+  it.each(["openai/gpt-oss-latest", "a/b/c", "openai/", "OpenAI/GPT"])(
+    "refuses %s for Groq",
+    (model) => {
+      expect(modelProblem("groq", model)).not.toBeNull();
+    },
+  );
+
+  it("suggests a model each provider accepts as pinned, Groq's being openai/gpt-oss-120b", () => {
+    for (const provider of AI_PROVIDERS)
+      expect(modelProblem(provider, AI_PROVIDER_DEFAULTS[provider].model)).toBeNull();
+    expect(AI_PROVIDER_DEFAULTS.groq).toEqual({ model: "openai/gpt-oss-120b", callsPerMinute: 10 });
   });
 });

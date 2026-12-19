@@ -9,6 +9,23 @@
   min-height: 0;
 }
 
+/* Before the recording starts, the sound check or the start step is the whole page, in the
+   middle of it, with no questions under it (decision 208). */
+.body[data-alone] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.body[data-alone] .player {
+  display: grid;
+  align-content: center;
+  border-bottom: 0;
+}
+
+.body[data-alone] .in {
+  gap: var(--sp-3);
+  width: 100%;
+}
+
 .player {
   padding: var(--sp-3) var(--sp-4);
   border-bottom: var(--border) solid color-mix(in srgb, var(--m) 45%, var(--m-soft));
@@ -53,6 +70,21 @@
 .acts svg {
   width: var(--icon-md);
   height: var(--icon-md);
+}
+
+/* What to know before the recording starts (decision 215): a short list, read top to bottom. */
+.notice {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: var(--sp-5);
+  text-align: left;
+}
+
+/* The seconds left of a checking time. */
+.count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .status:empty {
@@ -115,61 +147,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Waiting for the connection: an icon and words, never colour alone (DS-4). */
-.waiting {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-xs);
-  background: var(--warn-soft);
-  color: var(--ink);
-}
-
-.waiting svg {
-  flex: none;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  color: var(--warn);
-}
-
-.volume {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sp-3);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.volume span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.volume svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
-}
-
-.volume input {
-  width: 100%;
-  min-height: var(--target);
-  accent-color: var(--listening-edge);
-}
-
-.broken h2 svg {
-  color: var(--warn);
-}
-
-.broken {
-  display: grid;
-  gap: var(--sp-2);
-}
-
 /* A video part's box: YouTube's player under a cover that takes every click (ADR 0005). It is
-   shown only while its part plays; until then it is drawn out of sight so it can load. */
+   shown while its part plays, as YouTube's rules ask (decision 221); until then it is drawn out
+   of sight so it can load. */
 .video {
   position: absolute;
   inset-inline-start: 0;
@@ -187,19 +167,98 @@
   opacity: 1;
 }
 
+/* While the recording plays, and in a checking time, the player is a slim bar (decisions 218 and
+   225, owner, 16 December 2026): the part at the left and the time at the right on one line, the
+   track under them, so the questions get the room. */
+.player:has(.in[data-slim]) {
+  padding-block: var(--sp-2);
+}
+
+.in[data-slim] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  max-width: var(--player-wide);
+}
+
+.in[data-slim] > * {
+  grid-column: 1 / -1;
+}
+
+.in[data-slim] > h2 {
+  grid-column: 1;
+  font-size: var(--fs-base);
+}
+
+.in[data-slim] > .time {
+  grid-column: 2;
+}
+
+.time {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A playing video sits at the left of the bar, never under it (decision 221): the two lines of
+   the bar are beside it. It is small on a phone: there is no room for 200 px beside the bar. */
+.in[data-slim]:has(> .video[data-on]) {
+  grid-template-columns: var(--video-phone) minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: var(--sp-3);
+}
+
+.in[data-slim]:has(> .video[data-on]) > * {
+  grid-column: 2 / -1;
+}
+
+.in[data-slim]:has(> .video[data-on]) > h2 {
+  grid-column: 2;
+}
+
+.in[data-slim]:has(> .video[data-on]) > .time {
+  grid-column: 3;
+}
+
+.in[data-slim] > .video[data-on] {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: var(--video-phone);
+}
+
+@media (min-width: 760px) {
+  .in[data-slim]:has(> .video[data-on]) {
+    grid-template-columns: var(--video-w) minmax(0, 1fr) auto;
+    column-gap: var(--sp-4);
+  }
+
+  .in[data-slim] > .video[data-on] {
+    width: var(--video-w);
+  }
+}
+
 .frameSpot,
 .frameSpot > * {
   width: 100%;
   height: 100%;
 }
 
+/* The cover takes every click only while its video shows. A video drawn out of sight takes none:
+   its cover once lay over "Start the recording" and swallowed the click (16 December 2026). */
 .cover {
   position: absolute;
   inset: 0;
+}
+
+.video[data-on] .cover {
   pointer-events: auto;
 }
 
-.questions {
+/* The questions sit under the player at every width. The pane's own rule stacks Reading's two
+   panes in one cell on a phone; here that put the questions over the player and hid it. */
+.body .questions {
+  grid-area: auto;
   border-left: 0;
 }
 

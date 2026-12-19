@@ -60,7 +60,7 @@ describe("a file's real kind (README section 3)", () => {
     ]);
     expect(fileProblems("My Chart.mp3", { ok: true, bytes: AUDIO.mp3, over: true })).toEqual([
       '"My Chart.mp3": file names use small letters, digits, hyphens and dots only, no spaces',
-      '"My Chart.mp3" is larger than 50 MB',
+      '"My Chart.mp3" is larger than 10 MB',
     ]);
   });
 

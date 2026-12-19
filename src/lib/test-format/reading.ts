@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { list, problem, repeated, strict, text } from "./fields";
-import { answersFromIds } from "./group-rules";
+import { answersFromIds, reasonsFromIds } from "./group-rules";
 import { groupsSchema, type QuestionGroup } from "./groups";
 
 /**
@@ -67,7 +67,10 @@ function informationRule(
         ["groups", index],
         "matching_information needs the passage's paragraphs to have letters",
       );
-    else answersFromIds(group.questions, letters, context, ["groups", index]);
+    else {
+      answersFromIds(group.questions, letters, context, ["groups", index]);
+      reasonsFromIds(group.questions, letters, context, ["groups", index]);
+    }
   });
 }
 

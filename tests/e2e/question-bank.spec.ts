@@ -8,6 +8,7 @@ import { z } from "zod";
 import { zipFiles } from "@/lib/zip";
 
 import { ADMIN_SESSION, importZip } from "./support/admin";
+import { silentMp3 } from "./support/audio";
 import { expect, test } from "./support/accounts";
 
 // Ticket 17: importing Tests (stories 209 to 214, 232), at 1440 and 390 px against the running
@@ -17,20 +18,26 @@ import { expect, test } from "./support/accounts";
 
 const EXAMPLES = path.resolve(import.meta.dirname, "../../docs/solvix-test-format/examples");
 const LIBRARY = "listening-express-joining-the-library";
-const MP3 = readFileSync(path.resolve(import.meta.dirname, "../fixtures/files/silence.mp3"));
 
 const LOOKS = ["light", "dark"].flatMap((theme) =>
   [1440, 1024, 820, 390, 360].map((width) => ({ theme, width })),
 );
 
-/** The example folder as a zip, its title made this run's own. */
+/**
+ * The example folder as a zip, its title made this run's own and its one recording an audio
+ * file not yet added (decision 204).
+ */
 function exampleZip(title: string): Buffer {
   const folder = path.join(EXAMPLES, LIBRARY);
   const files = readdirSync(folder).map((name) => {
     const bytes = readFileSync(path.join(folder, name));
     if (name !== "test.json") return { name: `${LIBRARY}/${name}`, bytes: new Uint8Array(bytes) };
     const json = z.record(z.string(), z.unknown()).parse(JSON.parse(bytes.toString("utf8")));
-    const changed = JSON.stringify({ ...json, title });
+    const listening = {
+      ...z.record(z.string(), z.unknown()).parse(json["listening"]),
+      recording: { audio: "library.mp3" },
+    };
+    const changed = JSON.stringify({ ...json, title, listening });
     return { name: `${LIBRARY}/${name}`, bytes: new TextEncoder().encode(changed) };
   });
   return Buffer.from(zipFiles(files));
@@ -82,13 +89,16 @@ test.describe(() => {
     await expectFits(page);
     await page
       .getByLabel("Add library.mp3")
-      .setInputFiles({ name: "library.mp3", mimeType: "audio/mpeg", buffer: MP3 });
+      .setInputFiles({ name: "library.mp3", mimeType: "audio/mpeg", buffer: silentMp3() });
     await expect(page.getByText("Added", { exact: true })).toBeVisible();
 
     await page.goto("/admin/tests");
-    await page.getByLabel("Module").selectOption("listening");
+    await page
+      .getByRole("navigation", { name: "Module" })
+      .getByRole("link", { name: "Listening" })
+      .click();
     await expect(page).toHaveURL(/module=listening/);
-    await page.getByRole("link", { name: "Draft", exact: true }).click();
+    await page.getByLabel("State").selectOption("draft");
     await expect(page).toHaveURL(/state=draft/);
     await expect(page.getByRole("link", { name: title })).toBeVisible();
     await expectFits(page);

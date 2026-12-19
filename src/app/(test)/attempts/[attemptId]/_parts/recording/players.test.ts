@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { allowedMove, audioPlayer, type AudioLike, type PartEvents } from "./players";
+import {
+  allowedMove,
+  audioPlayer,
+  stretchPlayer,
+  type AudioLike,
+  type PartEvents,
+} from "./players";
 import { PLAYER_VARS, YOUTUBE_API, YOUTUBE_HOST, YT_STATE, youtubePlayer } from "./youtube";
 import type { YouTubeApi, YouTubeOptions, YouTubeVideo } from "./youtube";
 
@@ -149,7 +155,12 @@ describe("an audio file", () => {
   });
 });
 
-type FakeVideo = YouTubeVideo & { readonly calls: string[]; readonly options: YouTubeOptions };
+type FakeVideo = YouTubeVideo & {
+  readonly calls: string[];
+  readonly options: YouTubeOptions;
+  /** Whether the video goes forward each time its place is read. */
+  moving: boolean;
+};
 
 function fakeYouTube(): { readonly api: YouTubeApi; readonly made: FakeVideo[] } {
   const made: FakeVideo[] = [];
@@ -168,8 +179,11 @@ function fakeYouTube(): { readonly api: YouTubeApi; readonly made: FakeVideo[] }
     seekTo(seconds: number): void {
       this.calls.push(`seek ${String(seconds)}`);
     }
+    moving = false;
+    time = 12;
     getCurrentTime(): number {
-      return 12;
+      if (this.moving) this.time += 0.1;
+      return this.time;
     }
     getDuration(): number {
       return 0;
@@ -182,6 +196,9 @@ function fakeYouTube(): { readonly api: YouTubeApi; readonly made: FakeVideo[] }
     }
     destroy(): void {
       this.calls.push("destroy");
+    }
+    unloadModule(name: string): void {
+      this.calls.push(`unload ${name}`);
     }
   }
   return { api: { Player }, made };
@@ -204,6 +221,15 @@ describe("a YouTube video", () => {
     return { made, told, player };
   }
 
+  it("takes the captions away when it is ready and each time it starts to play", async () => {
+    const { made } = await video();
+    expect(PLAYER_VARS).toMatchObject({ cc_load_policy: 0 });
+    made.options.events.onReady();
+    expect(made.calls.filter((call) => call === "unload captions")).toHaveLength(1);
+    made.options.events.onStateChange({ data: YT_STATE.playing });
+    expect(made.calls.filter((call) => call === "unload captions")).toHaveLength(2);
+  });
+
   it("is YouTube's no-cookie player with its controls, keyboard and related videos off", async () => {
     const { made, told, player } = await video();
     expect(made.options).toMatchObject({ videoId: "abcdefghijk", host: YOUTUBE_HOST });
@@ -218,17 +244,39 @@ describe("a YouTube video", () => {
     expect(player.position()).toBe(12);
   });
 
+  it("says it plays only when the video is seen to move: the timer starts with the sound", async () => {
+    vi.useFakeTimers();
+    const { made, player } = await video();
+    const heard = vi.fn();
+    const played = player.play(0).then(heard);
+    // YouTube says "playing" a moment before the sound comes: that word is not enough.
+    made.options.events.onStateChange({ data: YT_STATE.playing });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(heard).not.toHaveBeenCalled();
+    made.moving = true;
+    await vi.advanceTimersByTimeAsync(200);
+    await played;
+    expect(heard).toHaveBeenCalledWith(true);
+  });
+
   it("plays from the place asked, plays on when paused, and tells its end and its errors", async () => {
     const { made, told, player } = await video();
-    expect(await player.play(30)).toBe(true);
-    expect(made.calls).toEqual(["seek 30", "play"]);
+    vi.useFakeTimers();
+    const played = player.play(30);
+    made.moving = true;
+    made.options.events.onStateChange({ data: YT_STATE.playing });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await played).toBe(true);
+    made.moving = false;
+    const plays = (): string[] => made.calls.filter((call) => !call.startsWith("unload"));
+    expect(plays()).toEqual(["seek 30", "play"]);
     made.options.events.onStateChange({ data: YT_STATE.paused });
-    expect(made.calls).toEqual(["seek 30", "play", "play"]);
+    expect(plays()).toEqual(["seek 30", "play", "play"]);
     made.options.events.onStateChange({ data: YT_STATE.buffering });
     made.options.events.onStateChange({ data: YT_STATE.playing });
     made.options.events.onStateChange({ data: YT_STATE.ended });
     made.options.events.onError();
-    expect(told.seen).toEqual(["waiting", "flowing", "ended", "failed"]);
+    expect(told.seen).toEqual(["flowing", "waiting", "flowing", "ended", "failed"]);
     player.destroy();
     expect(made.calls).toContain("destroy");
   });
@@ -248,5 +296,60 @@ describe("a YouTube video", () => {
     youtubePlayer("abcdefghijk", null, told);
     await Promise.resolve();
     expect(told.seen).toEqual(["failed"]);
+  });
+});
+
+// Decision 204: a part plays a stretch of the Test's one recording, from its `from` to its `to`.
+describe("a part's stretch of the one recording", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    delete window.YT;
+  });
+
+  function stretched(from: number, to: number) {
+    const element = new FakeAudio();
+    const told = events();
+    const player = stretchPlayer(
+      (inner) => audioPlayer("https://store.test/read/a", inner, () => element),
+      { from, to },
+      told,
+    );
+    return { element, told, player };
+  }
+
+  it("starts at the part's place in the recording and tells the place within the part", async () => {
+    const { element, player } = stretched(390, 780);
+    expect(await player.play(0)).toBe(true);
+    expect(element.currentTime).toBe(390);
+    element.runTo(400);
+    expect(player.position()).toBe(10);
+    expect(player.duration()).toBe(390);
+  });
+
+  it("goes back into the part from a kept place, never before its start", async () => {
+    const { element, player } = stretched(390, 780);
+    await player.play(25);
+    expect(element.currentTime).toBe(415);
+  });
+
+  it("ends the part once at its end, even when the recording plays on", async () => {
+    vi.useFakeTimers();
+    const { element, told, player } = stretched(390, 395);
+    await player.play(0);
+    element.runTo(396);
+    vi.advanceTimersByTime(1000);
+    element.fire("ended");
+    vi.advanceTimersByTime(1000);
+    expect(told.seen.filter((seen) => seen === "ended")).toEqual(["ended"]);
+    expect(player.position()).toBe(5);
+    player.destroy();
+  });
+
+  it("asks YouTube itself to start and stop at the part's times", async () => {
+    const youtube = fakeYouTube();
+    window.YT = youtube.api;
+    youtubePlayer("abcdefghijk", document.createElement("div"), events(), { from: 390.4, to: 780 });
+    await Promise.resolve();
+    expect(youtube.made[0]?.options.playerVars).toEqual({ ...PLAYER_VARS, start: 390, end: 780 });
   });
 });

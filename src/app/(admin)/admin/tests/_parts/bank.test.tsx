@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-import { listZip } from "@/lib/zip/server";
 import type { BankRow } from "@/modules/question-bank";
 
 import { AddFile } from "./add-file";
 import { BankFilters } from "./bank-filters";
 import { BankList } from "./bank-list";
+import { BankPages } from "./bank-pages";
 import { ImportForm } from "./import-form";
 import { ImportReportView } from "./import-report";
 import { uploadOf, type ShownReport } from "./send-import";
@@ -67,36 +67,32 @@ beforeEach(() => {
 });
 
 describe("the Question Bank list (stories 209 and 210)", () => {
-  it("shows a Test's title as typed, its facts, its state in words and why it waits", () => {
+  it("shows a Test's title as typed, its facts and its state in words, with no list of what is missing", () => {
     render(<BankList rows={[ROW]} />);
-    expect(screen.getByRole("region", { name: "Reading, 1 Test" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Reading" })).toBeNull();
+    expect(within(screen.getByRole("listitem")).getByTitle("Express Mock")).toBeInTheDocument();
     const item = screen.getByRole("listitem");
+    expect(within(item).getByTitle("Express Mock")).toBeInTheDocument();
     expect(within(item).getByRole("link", { name: "<b>Rooftop</b> gardens" })).toHaveAttribute(
       "href",
       `/admin/tests/${ID}`,
     );
-    expect(item).toHaveTextContent("Express Mock");
     expect(item).toHaveTextContent("Draft");
     expect(item).toHaveTextContent("1 passage, 6 questions");
-    expect(item).toHaveTextContent("Cannot be published yet: a; b; c; d; and 1 more.");
+    expect(item).not.toHaveTextContent("Cannot be published yet");
   });
 
-  it("puts each Module's Tests in a box of its own, Writing, Reading, Listening, Speaking", () => {
+  it("lists the Tests in one list, each row marked with its Test Kind (owner, 8 December 2026)", () => {
     const rows: BankRow[] = [
       { ...ROW, id: "t-1", title: "Rooftop gardens" },
-      { ...ROW, id: "t-2", title: "The library tour", module: "listening" },
-      { ...ROW, id: "t-3", title: "Cities and cars", module: "writing" },
-      { ...ROW, id: "t-4", title: "Coral reefs" },
+      { ...ROW, id: "t-4", title: "Coral reefs", kind: "module" },
     ];
     render(<BankList rows={rows} />);
-    const boxes = screen.getAllByRole("region");
-    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
-      "Writing, 1 Test",
-      "Reading, 2 Tests",
-      "Listening, 1 Test",
+    expect(screen.queryAllByRole("region")).toEqual([]);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Express MockRooftop gardens/),
+      expect.stringMatching(/^Module MockCoral reefs/),
     ]);
-    const reading = within(boxes[1] ?? document.body).getAllByRole("link", { name: /\w/ });
-    expect(reading.map((link) => link.textContent)).toEqual(["Rooftop gardens", "Coral reefs"]);
   });
 
   it("says when nothing matches", () => {
@@ -104,17 +100,60 @@ describe("the Question Bank list (stories 209 and 210)", () => {
     expect(screen.getByText("No Tests match these filters.")).toBeInTheDocument();
   });
 
-  it("keeps the filters in the address", () => {
-    render(<BankFilters filter={{ module: "reading" }} />);
-    expect(screen.getByRole("link", { name: "Draft" })).toHaveAttribute(
-      "href",
-      "/admin/tests?state=draft&module=reading",
-    );
-    expect(screen.getByRole("link", { name: "All" })).toHaveAttribute("aria-current", "true");
+  it("keeps the filters in the address: State and Test Kind as selects, from page one", () => {
+    render(<BankFilters filter={{ module: "reading", page: 3 }} />);
+    expect(screen.queryByRole("navigation", { name: "State" })).toBeNull();
+    const state = screen.getByLabelText("State");
+    expect(state).toHaveValue("");
+    fireEvent.change(state, { target: { value: "draft" } });
+    expect(router.push).toHaveBeenCalledWith("/admin/tests?state=draft&module=reading");
     fireEvent.change(screen.getByLabelText("Test Kind"), { target: { value: "module" } });
     expect(router.push).toHaveBeenCalledWith("/admin/tests?module=reading&kind=module");
-    fireEvent.change(screen.getByLabelText("Module"), { target: { value: "" } });
-    expect(router.push).toHaveBeenLastCalledWith("/admin/tests");
+  });
+
+  it("puts the Module tabs and both selects on one row (owner, 8 December 2026)", () => {
+    render(<BankFilters filter={{}} />);
+    const row = screen.getByRole("navigation", { name: "Module" }).parentElement;
+    if (!(row instanceof HTMLElement)) throw new Error("no row");
+    expect(within(row).getByLabelText("State")).toBeInTheDocument();
+    expect(within(row).getByLabelText("Test Kind")).toBeInTheDocument();
+  });
+
+  it("goes a page at a time, keeping the filters", () => {
+    render(<BankPages filter={{ state: "draft" }} page={2} pages={3} />);
+    const pages = within(screen.getByRole("navigation", { name: "Pages" }));
+    expect(pages.getByText("Page 2 of 3")).toBeInTheDocument();
+    expect(pages.getByRole("link", { name: /Previous/ })).toHaveAttribute(
+      "href",
+      "/admin/tests?state=draft",
+    );
+    expect(pages.getByRole("link", { name: /Next/ })).toHaveAttribute(
+      "href",
+      "/admin/tests?state=draft&page=3",
+    );
+  });
+
+  it("shows no page links when everything fits on one page", () => {
+    render(<BankPages filter={{}} page={1} pages={1} />);
+    expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull();
+  });
+
+  it("chooses the Module with tabs like the Tests page's, with no All, keeping the other filters (decision 185)", () => {
+    render(
+      <BankFilters filter={{ module: "reading", state: "draft", kind: "express", page: 2 }} />,
+    );
+    const tabs = within(screen.getByRole("navigation", { name: "Module" }));
+    expect(
+      tabs.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Reading", "/admin/tests?state=draft&module=reading&kind=express"],
+      ["Listening", "/admin/tests?state=draft&module=listening&kind=express"],
+      ["Writing", "/admin/tests?state=draft&module=writing&kind=express"],
+      ["Speaking", "/admin/tests?state=draft&module=speaking&kind=express"],
+    ]);
+    expect(tabs.getByRole("link", { name: "Reading" })).toHaveAttribute("aria-current", "page");
+    expect(tabs.queryByRole("link", { name: "All" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Module" })).toBeNull();
   });
 });
 
@@ -152,18 +191,27 @@ describe("choosing what to import (story 211)", () => {
       arrayBuffer: () => Promise.resolve(new TextEncoder().encode(text).buffer),
     });
 
-  it("sends a chosen .zip as it is, and zips the files of one folder", async () => {
+  it("sends one chosen .zip as it is, and nothing else (decision 207)", async () => {
     const zip = file("tests.zip", "PK");
     expect(await uploadOf([zip])).toMatchObject({
       name: "tests.zip",
       bytes: new Uint8Array([80, 75]),
     });
-    const folder = await uploadOf([file("test.json", "{}"), file("a.png")]);
-    const listed = listZip(folder.bytes, { maxFiles: 10, maxUnpacked: 1000 });
-    expect(listed.ok ? listed.entries.map((entry) => entry.name) : []).toEqual([
-      "test.json",
-      "a.png",
-    ]);
+    expect(await uploadOf([file("test.json", "{}"), file("a.png")])).toBeNull();
+    expect(await uploadOf([file("test.json", "{}")])).toBeNull();
+    expect(await uploadOf([zip, file("more.zip", "PK")])).toBeNull();
+  });
+
+  it("refuses loose files and asks for a zip, sending nothing", async () => {
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    render(<ImportForm />);
+    fireEvent.change(screen.getByLabelText(/A \.zip of one Test folder/), {
+      target: { files: [file("test.json", "{}"), file("a.png")] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    await screen.findByText(/Choose one \.zip file/);
+    expect(fetched).not.toHaveBeenCalled();
   });
 
   it("asks for a file first, then shows the report", async () => {
@@ -172,7 +220,7 @@ describe("choosing what to import (story 211)", () => {
     render(<ImportForm />);
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
     expect(screen.getByText(/Choose a \.zip/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/A \.zip, or the files/), {
+    fireEvent.change(screen.getByLabelText(/A \.zip of one Test folder/), {
       target: { files: [file("tests.zip", "PK")] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
@@ -190,11 +238,11 @@ describe("choosing what to import (story 211)", () => {
       vi.fn(() => Promise.resolve(new Response("", { status: 413 }))),
     );
     render(<ImportForm />);
-    fireEvent.change(screen.getByLabelText(/A \.zip, or the files/), {
+    fireEvent.change(screen.getByLabelText(/A \.zip of one Test folder/), {
       target: { files: [file("t.zip")] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
-    await screen.findByText(/larger than 200 MB/);
+    await screen.findByText(/larger than 10 MB/);
   });
 });
 

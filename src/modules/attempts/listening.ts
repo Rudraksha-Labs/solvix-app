@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 
 import type { Database, Transaction } from "@/lib/db";
-import type { ListeningTest } from "@/lib/test-format";
+import { CHECK_SECONDS, isChecking, timetableAfter } from "@/lib/forms/recording-place";
+import { partStretches, type ListeningTest } from "@/lib/test-format";
 import { returnAllowance } from "@/modules/entitlements";
 import { unstartVersion } from "@/modules/question-bank";
 
@@ -15,8 +16,11 @@ import { attempts } from "./tables";
  * they press "Start the recording" after the sound check, and covers the recording and the
  * checking time. Until then the Attempt waits at most `SOUND_CHECK_MS`, after which the clock
  * submits it. The browser reports the place in the recording every few seconds; the server keeps
- * the furthest place, never earlier and never ahead of the time since the start, so a reload
- * carries on from it. When the last part ends, the deadline comes forward to the checking time.
+ * the furthest place, never earlier and never ahead of the time since the start. The recording
+ * never stops once started (decision 209): a page opened again carries on from where the
+ * recording is by the clock, not from where the page closed. Every part is followed by 30 seconds
+ * of checking time (decision 215); when the last part ends, the deadline comes forward to the
+ * end of its checking time.
  * A recording that could not be played before it ever started cancels the Attempt: it is
  * removed, the allowance and the Test's count are given back.
  */
@@ -53,12 +57,51 @@ async function openListening(tx: Transaction, input: Own): Promise<Found> {
   return { ok: true, row, test };
 }
 
-export function recordingState(row: AttemptRow): RecordingState {
-  const place =
-    row.recordingPart === null || row.recordingSeconds === null
-      ? null
-      : { part: row.recordingPart, seconds: row.recordingSeconds };
-  return { started: row.recordingStartedAt !== null, place, ended: row.recordingEndedAt !== null };
+/** The place the browser last reported, as kept. */
+function keptPlace(row: AttemptRow): RecordingPlace | null {
+  return row.recordingPart === null || row.recordingSeconds === null
+    ? null
+    : { part: row.recordingPart, seconds: row.recordingSeconds };
+}
+
+/** The Test's parts' lengths in seconds, and the time now: what the recording's clock needs. */
+export type RecordingClock = { readonly test: ListeningTest; readonly at: Date };
+
+const lengthsOf = (test: ListeningTest): readonly number[] =>
+  partStretches(test.listening).map((each) => each.to - each.from);
+
+/** The place once the last part has ended: in its checking time, by the clock since its end. */
+function afterTheEnd(lengths: readonly number[], endedAt: Date, at: Date): RecordingPlace {
+  const part = Math.max(0, lengths.length - 1);
+  const since = Math.max(0, (at.getTime() - endedAt.getTime()) / 1000);
+  return { part, seconds: (lengths[part] ?? 0) + Math.min(CHECK_SECONDS, since) };
+}
+
+/** The place by the clock on the timetable, never earlier than the place reported. */
+function placeByClock(row: AttemptRow, lengths: readonly number[], at: Date): RecordingPlace {
+  const since = (at.getTime() - (row.recordingStartedAt ?? at).getTime()) / 1000;
+  const onTime = furthest(
+    keptPlace(row),
+    timetableAfter(lengths, { part: 0, seconds: 0 }, since).place,
+  );
+  const endedAt = row.recordingEndedAt;
+  return endedAt === null ? onTime : furthest(onTime, afterTheEnd(lengths, endedAt, at));
+}
+
+/**
+ * Where the recording is. With the clock (a page opened again), the place is where the recording
+ * would be now on its timetable had it never stopped since it started (decisions 209 and 215):
+ * each part, then its 30 seconds of checking time. Leaving the page is not a pause, and the part
+ * missed is not played again. Never earlier than the place reported. `ended` once the last part
+ * has ended.
+ */
+export function recordingState(row: AttemptRow, clock?: RecordingClock): RecordingState {
+  const started = row.recordingStartedAt !== null;
+  if (clock === undefined || !started)
+    return { started, place: keptPlace(row), ended: row.recordingEndedAt !== null };
+  const lengths = lengthsOf(clock.test);
+  const place = placeByClock(row, lengths, clock.at);
+  return { started, place, ended: place.part === lengths.length - 1 && isChecking(lengths, place) };
 }
 
 export type StartRecordingResult =
@@ -106,9 +149,9 @@ function heardPlace(input: ReportInput, startedAt: Date): RecordingPlace {
   return { part: input.part, seconds: Math.min(input.seconds, since) };
 }
 
-/** The deadline once the last part has ended: the checking time, never more than was left. */
-function checkingDeadline(row: AttemptRow, test: ListeningTest, at: Date): Date {
-  const ends = (row.recordingEndedAt ?? at).getTime() + test.listening.checkMinutes * 60 * 1000;
+/** The deadline once the last part has ended: its checking time, never more than was left. */
+function checkingDeadline(row: AttemptRow, at: Date): Date {
+  const ends = (row.recordingEndedAt ?? at).getTime() + CHECK_SECONDS * 1000;
   return new Date(Math.min(row.deadline.getTime(), ends));
 }
 
@@ -123,7 +166,7 @@ async function keepPlace(
   const startedAt = row.recordingStartedAt ?? input.at;
   const place = furthest(recordingState(row).place, heardPlace(input, startedAt));
   const last = input.ended && input.part === test.listening.parts.length - 1;
-  const deadline = last ? checkingDeadline(row, test, input.at) : row.deadline;
+  const deadline = last ? checkingDeadline(row, input.at) : row.deadline;
   const recordingEndedAt = last ? (row.recordingEndedAt ?? input.at) : row.recordingEndedAt;
   await tx
     .update(attempts)
@@ -149,14 +192,20 @@ export type CancelResult = { readonly ok: true } | Refusal<"not_found" | "closed
 /**
  * A recording that could not be played before it ever started (story 108): the Attempt is
  * removed with its answers, and the allowance and the Test's count are given back. Refused once
- * the recording has started.
+ * the recording has started, but for a lost connection (owner, 16 December 2026, decision 224):
+ * a recording held up for too long while it plays cancels the Attempt too, until its last part
+ * has ended.
  */
-export async function cancelAttempt(db: Database, input: Own): Promise<CancelResult> {
+export async function cancelAttempt(
+  db: Database,
+  input: Own & { readonly lost?: boolean | undefined },
+): Promise<CancelResult> {
   return db.transaction(async (tx): Promise<CancelResult> => {
     const found = await openListening(tx, input);
     if (!found.ok) return found;
     const { row } = found;
-    if (row.recordingStartedAt !== null) return { ok: false, reason: "started" };
+    const lost = input.lost === true && row.recordingEndedAt === null;
+    if (row.recordingStartedAt !== null && !lost) return { ok: false, reason: "started" };
     await tx.delete(attempts).where(eq(attempts.id, row.id));
     await returnAllowance(tx, row.id);
     await unstartVersion(tx, row.versionId);

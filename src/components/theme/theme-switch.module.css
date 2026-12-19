@@ -55,11 +55,13 @@
 
 /* The knob travels with the ripple, as slowly and on the same curve (owner, 7 December 2026),
    even while every other colour change is held still for the switch (11.5, no flicker). */
-:global(.theme-switching) .knob {
-  transition:
-    transform var(--dur-theme) var(--ease-theme),
-    background-color var(--dur-theme) var(--ease-theme),
-    border-color var(--dur-theme) var(--ease-theme) !important;
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"]).theme-switching) .knob {
+    transition:
+      transform var(--dur-theme) var(--ease-theme),
+      background-color var(--dur-theme) var(--ease-theme),
+      border-color var(--dur-theme) var(--ease-theme) !important;
+  }
 }
 
 .switch[aria-pressed="false"] .sun {

@@ -21,6 +21,8 @@ export type FinishedAttempt =
       readonly state: "submitted";
       readonly attemptId: string;
       readonly testId: string;
+      /** The Test Version it was taken on (its files, such as a Writing task's picture); null in a preview. */
+      readonly versionId: string | null;
       readonly module: TestFile["module"];
       readonly kind: TestFile["kind"];
       readonly test: TestFile;
@@ -47,6 +49,7 @@ export async function finishedAttempt(
     state: "submitted",
     attemptId: row.id,
     testId: row.testId,
+    versionId: row.versionId,
     module: test.module,
     kind: test.kind,
     test,

@@ -9,6 +9,9 @@ import type { ResultShown } from "./shown";
 // Ticket 23 (stories 118 to 126, 135, 136 and 273; prototype: Result: Express Mock, Result:
 // Reading Module Mock on Plus and on Max): what a Student sees, from what the server built.
 
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 function lessMotion(less: boolean): void {
   vi.stubGlobal(
     "matchMedia",
@@ -117,11 +120,20 @@ describe("an Express Mock's Result, the same on every Tier (story 120)", () => {
     expect(screen.getByText("Reading · Express Mock")).toBeInTheDocument();
     expect(screen.getByLabelText("2 of 5 correct")).toBeInTheDocument();
     expect(screen.queryByText(/Estimated Band Score/)).toBeNull();
-    expect(
-      screen.getByText(/A short test cannot estimate a Band Score\. Take a Module Mock/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("A short test cannot estimate a Band Score.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the Tests" })).toHaveAttribute("href", "/tests");
     expect(screen.getByText("4 min 10 s")).toBeInTheDocument();
+  });
+
+  it("says the note on three lines: two sentences, then the way to the Tests (decision 182)", () => {
+    show(EXPRESS);
+    const first = screen.getByText("A short test cannot estimate a Band Score.");
+    const note = first.parentElement;
+    expect([...(note?.children ?? [])].map((line) => line.textContent)).toEqual([
+      "A short test cannot estimate a Band Score.",
+      "Take a Module Mock to see one.",
+      "Open the Tests",
+    ]);
   });
 
   it("in an Admin's preview, says the line without the way to the Student's Tests (ticket 29)", () => {
@@ -171,6 +183,13 @@ describe("each question's row (stories 119, 126 and 273)", () => {
       expect(row(3)).toHaveTextContent("Too many words: the answer allows two words.");
       document.body.innerHTML = "";
     }
+  });
+
+  it("gives a Short Answer over the limit the same reason (ticket 08)", () => {
+    const short = { ...OVER, type: "short_answer", prompt: "What did traders sell?" } as const;
+    show({ ...EXPRESS, questions: [short] });
+    expect(row(3)).toHaveTextContent("What did traders sell?");
+    expect(row(3)).toHaveTextContent("Too many words: the answer allows two words.");
   });
 
   it.each(HOSTILE_STRINGS)("shows a typed answer as plain text %#", (text) => {
@@ -242,6 +261,82 @@ describe("a Module Mock on Max (stories 123 and 124)", () => {
     expect(row(2)).toHaveTextContent("Why your answer is wrongThe port closed long ago.");
     expect(within(row(3)).queryByText("Why this is right")).toBeNull();
     expect(screen.queryByRole("link", { name: /See why/ })).toBeNull();
+  });
+});
+
+// Ticket 07: the matching types on Plus (their names in the breakdown) and on Max (a wrong
+// letter's own reason).
+describe("Matching Information and Matching Features on a Result", () => {
+  const LETTER = question(6, {
+    type: "matching_information",
+    prompt: "a request for smoother roads",
+    answer: "Paragraph A",
+    correctAnswer: "Paragraph B",
+    right: false,
+  });
+  const FEATURE = question(7, {
+    type: "matching_features",
+    prompt: "Roads were improved.",
+    answer: "C. Chen Li",
+    correctAnswer: "C. Chen Li",
+  });
+  const byType = [
+    { type: "matching_information", right: 3, total: 5 },
+    { type: "matching_features", right: 4, total: 4 },
+  ] as const;
+
+  it("names them in the breakdown on Plus, and shows the letters with their text", () => {
+    show({ ...PLUS, byType, questions: [LETTER, FEATURE] });
+    expect(screen.getAllByText("Matching Information").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Matching Features").length).toBeGreaterThan(0);
+    expect(row(6)).toHaveTextContent("Paragraph A");
+    expect(row(6)).toHaveTextContent("Paragraph B");
+    expect(row(7)).toHaveTextContent("C. Chen Li");
+    expect(within(row(6)).queryByText("Why your answer is wrong")).toBeNull();
+  });
+
+  it("gives a wrong letter's reason on Max", () => {
+    const wrong = {
+      ...LETTER,
+      whyWrong: "Paragraph A is about who first owned bicycles.",
+      explanation: { text: "Councils were asked for smooth roads.", source: "B" },
+    };
+    show({ ...MAX, byType, questions: [wrong, FEATURE] });
+    expect(row(6)).toHaveTextContent(
+      "Why your answer is wrongParagraph A is about who first owned bicycles.",
+    );
+    expect(row(6)).toHaveTextContent("Why this is rightCouncils were asked for smooth roads.");
+  });
+});
+
+// Ticket 09 (story 73): the diagram again, above the answers, described by its instruction.
+describe("a Result with a diagram", () => {
+  const diagram = {
+    numbers: [4, 5],
+    instruction: "Label the diagram of a roof garden.",
+    image: "https://files.example/roof.png?signature=short",
+  };
+
+  it("shows each diagram, named by its questions, before the answers", () => {
+    show(EXPRESS, { diagrams: [diagram] });
+    const section = screen.getByRole("region", { name: "The diagram for questions 4 to 5" });
+    expect(
+      within(section).getByRole("img", { name: "Label the diagram of a roof garden." }),
+    ).toBeInTheDocument();
+    const answers = screen.getByRole("region", { name: "Your answers" });
+    expect(
+      section.compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("says so when the diagram cannot be had", () => {
+    show(EXPRESS, { diagrams: [{ ...diagram, image: null }] });
+    expect(screen.getByText("The diagram did not load.")).toBeInTheDocument();
+  });
+
+  it("shows no diagram section for a Test without one", () => {
+    show(EXPRESS);
+    expect(screen.queryByRole("region", { name: /The diagram/ })).toBeNull();
   });
 });
 

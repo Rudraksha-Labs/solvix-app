@@ -66,6 +66,10 @@ async function arriveAsNewStudent(page: Page, request: Parameters<typeof codeFor
   return email;
 }
 
+// These journeys go through the Admin pages and the Student pages several times; on a local
+// database with many Students they can take longer than the default 30 s.
+test.describe.configure({ timeout: 60_000 });
+
 test("the sign-up page asks for no Partner Code (decision 120)", async ({ page }) => {
   await page.goto("/signup");
   await expect(page.getByLabel("Your name")).toBeVisible();
@@ -197,6 +201,8 @@ test("a code switched off cannot be used; switched on again, it can", async ({
   baseURL,
   request,
 }) => {
+  // An Admin and a new Student in one story: four admin pages and a sign-up, longer than most.
+  test.slow();
   const admin = await adminPage(browser, baseURL);
   const code = newCode();
   const name = await addConsultancy(admin, code);

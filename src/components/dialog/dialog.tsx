@@ -29,6 +29,13 @@ type DialogProps = {
   readonly help?: boolean;
   /** A whole record to read and decide on (a Premium Request, a Marking, a task and its answer). */
   readonly wide?: boolean;
+  /**
+   * A long list (decision 186, "Show all"): the dialog keeps its height and only its body scrolls,
+   * so the title, the close button and the footer stay in view.
+   */
+  readonly tall?: boolean;
+  /** A picture enlarged (owner, 8 December 2026): the dialog fills the screen, all on a phone. */
+  readonly picture?: boolean;
 };
 
 /** The title, its close button and the line under it. */
@@ -65,6 +72,8 @@ function looksOf(props: Readonly<DialogProps>) {
     "data-still": props.still === true ? "true" : undefined,
     "data-place": props.help === true ? "help" : undefined,
     "data-wide": props.wide === true ? "true" : undefined,
+    "data-tall": props.tall === true ? "true" : undefined,
+    "data-picture": props.picture === true ? "true" : undefined,
   };
 }
 

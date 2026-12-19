@@ -6,6 +6,7 @@ import {
   chooseRules,
   gapRules,
   moreItemsThanQuestions,
+  reasonsFromIds,
   wordRules,
 } from "./group-rules";
 import { mediaName } from "./media";
@@ -14,6 +15,7 @@ import {
   choiceQuestion,
   flowChartQuestion,
   headingQuestion,
+  letterQuestion,
   promptQuestion,
   summaryQuestion,
   tableQuestion,
@@ -130,19 +132,17 @@ const headings = group("matching_headings", {
 /** The choices are the passage's paragraph letters, checked by the passage (7.5). */
 const information = group("matching_information", {
   optionsReusable,
-  questions: questions(promptQuestion),
+  questions: questions(letterQuestion),
 });
 
 const features = group("matching_features", {
   options: choiceList("options", 3, 3),
   optionsReusable,
-  questions: questions(promptQuestion),
+  questions: questions(letterQuestion),
 }).superRefine((value, context) => {
-  answersFromIds(
-    value.questions,
-    value.options.map((item) => item.id),
-    context,
-  );
+  const ids = value.options.map((item) => item.id);
+  answersFromIds(value.questions, ids, context);
+  reasonsFromIds(value.questions, ids, context);
 });
 
 const endings = group("matching_sentence_endings", {

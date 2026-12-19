@@ -29,8 +29,12 @@ export type PreviewSetup = {
   readonly testId: string;
   readonly module: PreviewModule;
   readonly minutes: number;
-  /** Listening only: the checking time after the last part, and how many parts there are. */
-  readonly listening: { readonly checkMinutes: number; readonly parts: number } | null;
+  /** Listening only: the checking time after each part, the parts, and the whole length. */
+  readonly listening: {
+    readonly checkSeconds: number;
+    readonly parts: number;
+    readonly seconds: number;
+  } | null;
   readonly send: PreviewAction;
   readonly now: () => number;
 };
@@ -84,7 +88,7 @@ async function submitOnce(run: Running): ReturnType<SubmitAction> {
 function heard(run: Running, input: RecordingInput) {
   const now = run.setup.now();
   const last = run.setup.listening === null ? 0 : run.setup.listening.parts - 1;
-  const checking = (run.setup.listening?.checkMinutes ?? 0) * 60_000;
+  const checking = (run.setup.listening?.checkSeconds ?? 0) * 1000;
   if (input.ended && input.part === last) run.deadline = Math.min(run.deadline, now + checking);
   const place = { part: input.part, seconds: input.seconds };
   return { ok: true, data: { ok: true, place, deadline: run.deadline, now } } as const;
@@ -94,7 +98,7 @@ function recordingOf(run: Running): RecordingActions {
   return {
     start: () => {
       const now = run.setup.now();
-      run.deadline = now + run.setup.minutes * 60_000;
+      run.deadline = now + (run.setup.listening?.seconds ?? run.setup.minutes * 60) * 1000;
       return Promise.resolve({ ok: true, data: { ok: true, deadline: run.deadline, now } });
     },
     report: (input) => Promise.resolve(heard(run, input)),

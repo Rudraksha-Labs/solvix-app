@@ -68,6 +68,24 @@ describe("a Test's content in a readable form", () => {
     expect(choices.some((choice) => !choice.correct && choice.whyNot !== null)).toBe(true);
   });
 
+  it("shows a matching group's options, answer and each wrong letter's reason (ticket 07)", () => {
+    const groups = readableTest(testOf("reading-module")).flatMap((section) => section.groups);
+    const information = groups.find((group) => group.heading.endsWith("Matching Information"));
+    const features = groups.find((group) => group.heading.endsWith("Matching Features"));
+    expect(information?.questions[0]?.answers).toEqual(["B"]);
+    expect(information?.questions[0]?.whyNot).toEqual([
+      "A: WHY A IS WRONG (OPTIONAL: ONE FOR EACH TEMPTING WRONG LETTER)",
+    ]);
+    expect(features?.choices.map((choice) => [choice.id, choice.correct])).toEqual([
+      ["A", true],
+      ["B", false],
+      ["C", false],
+    ]);
+    expect(features?.questions[0]?.whyNot).toEqual([
+      "B: WHY B IS WRONG (OPTIONAL: ONE FOR EACH TEMPTING WRONG LETTER)",
+    ]);
+  });
+
   it("leaves a Writing Test's tasks to their own view (ticket 28)", () => {
     expect(readableTest(testOf("writing-module-academic-writing-1"))).toEqual([]);
   });

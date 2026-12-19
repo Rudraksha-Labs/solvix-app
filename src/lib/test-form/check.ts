@@ -1,9 +1,16 @@
-import { checkTest, publishProblems, type TestFile } from "@/lib/test-format";
+import {
+  checkTest,
+  LISTENING_CHECK_SECONDS,
+  publishProblems,
+  RECORDING_TIME,
+  secondsOf,
+  type TestFile,
+} from "@/lib/test-format";
 
 import { groupRanges, questionTotal } from "./numbers";
 import { MODULE_RULES } from "./shapes";
 import { toTestFile } from "./to-format";
-import type { Work } from "./work";
+import type { ListeningWork, Work } from "./work";
 
 /**
  * What still stops the Test being published, as the form lists it (stories 216 and 226): first
@@ -15,7 +22,6 @@ import type { Work } from "./work";
 const FIELDS: Readonly<Record<string, string>> = {
   title: "the title",
   minutes: "the length in minutes",
-  checkMinutes: "the time to check answers",
   instruction: "the instruction",
   prompt: "the question",
   answers: "the accepted answers",
@@ -28,6 +34,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   wordLimit: "the word limit",
   headings: "the headings",
   options: "the options",
+  optionsReusable: "whether a letter may be used again",
+  whyNot: "why a wrong choice is wrong",
 };
 
 /** The format's longer sentences, said as the form would. */
@@ -40,10 +48,18 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/^"source" is needed.*$/, "choose the paragraph"],
   [/^this question asks for 1 option.*$/, "choose the correct option"],
   [/^the answer must be exactly one of .*$/, "choose the correct answer"],
-  [/^this question has exactly one answer: the id.*$/, "choose its heading"],
+  [/^this question has exactly one answer: the id.*$/, "choose the correct answer"],
+  [/^the answer ".*" is not one of the ids.*$/, "choose the correct answer"],
+  [
+    /^"whyNot" must give, for a wrong letter.*$/,
+    "a reason is written for a letter that is not offered",
+  ],
   [/^the audio file must be a file name$/, "choose the audio file"],
+  [/^the image must be a file name$/, "upload the picture"],
   [/^the YouTube value must be.*$/, "paste the YouTube link and check it"],
   [/^"recording" must be exactly one of.*$/, "give the recording"],
+  [/^"from" is missing.*$/, "give the time the part starts"],
+  [/^"to" is missing.*$/, "give the time the part ends"],
 ];
 
 /** A sentence of the format said as the form would, field names as their labels. */
@@ -55,6 +71,8 @@ function plainWords(said: string): string {
 
 /** One problem in the form's words: plainer sentences, and field names as their labels. */
 export function formWords(problem: string): string {
+  const recording = /^[Ll]istening: (.*)$/.exec(problem)?.[1];
+  if (recording !== undefined) return `The recording: ${plainWords(recording)}`;
   const colon = /^((?:Passage|Part|Task|Question) [^:]*): (.*)$/.exec(problem);
   const place = colon?.[1];
   const words = plainWords(colon?.[2] ?? problem);
@@ -70,14 +88,24 @@ export type WorkCheck =
  * The work checked by the format, then by the publishing rules with the files the Test has.
  * `complete` means it is a whole value of the format, which is kept as the Test's content.
  */
+/** What a Listening Test with its Test Kind open still needs (decision 204). */
+export const KIND_CHOICE_PROBLEM =
+  "Choose at the end: one Module Mock, or Express Mocks, one for each part";
+
+const kindChoice = (work: Work): readonly string[] =>
+  work.module === "listening" && work.kindOpen === true ? [KIND_CHOICE_PROBLEM] : [];
+
 export function checkWork(work: Work, present: ReadonlySet<string>): WorkCheck {
   const checked = checkTest(toTestFile(work));
   if (!checked.ok)
-    return { complete: false, problems: [...new Set(checked.problems.map(formWords))] };
+    return {
+      complete: false,
+      problems: [...new Set(checked.problems.map(formWords)), ...kindChoice(work)],
+    };
   return {
     complete: true,
     test: checked.test,
-    problems: publishProblems(checked.test, present).map(formWords),
+    problems: [...publishProblems(checked.test, present).map(formWords), ...kindChoice(work)],
   };
 }
 
@@ -118,4 +146,39 @@ export function problemSection(work: Work, problem: string): number | null {
     ranges.some((range) => Number(question) >= range.from && Number(question) <= range.to),
   );
   return found === -1 ? null : found;
+}
+
+/** A part's length in seconds as typed; null while a time is missing, badly written or reversed. */
+function partSeconds(part: ListeningWork["parts"][number]): number | null {
+  const from = part.from.trim();
+  const to = part.to.trim();
+  if (!RECORDING_TIME.test(from) || !RECORDING_TIME.test(to)) return null;
+  const seconds = secondsOf(to) - secondsOf(from);
+  return seconds > 0 ? seconds : null;
+}
+
+/**
+ * How long the Listening Test will last, as the form shows it (decision 204): its parts' times,
+ * then the checking time its Test Kind gives; null until every part has good times.
+ */
+export function listeningWorkMinutes(work: ListeningWork): number | null {
+  const lengths = listeningLengths(work);
+  if (lengths === null) return null;
+  return work.kind === "module" ? lengths.module : lengths.express.reduce((a, b) => a + b, 0);
+}
+
+/**
+ * How long the work would last as one Module Mock, and as each Express Mock made from a part,
+ * checking time included (decision 204); null until every part has good times.
+ */
+export function listeningLengths(
+  work: ListeningWork,
+): { readonly module: number; readonly express: readonly number[] } | null {
+  const lengths = work.parts.map(partSeconds);
+  if (lengths.length === 0 || lengths.some((seconds) => seconds === null)) return null;
+  const each = lengths.map((seconds) => (seconds ?? 0) + LISTENING_CHECK_SECONDS);
+  return {
+    module: Math.ceil(each.reduce((total, seconds) => total + seconds, 0) / 60),
+    express: each.map((seconds) => Math.ceil(seconds / 60)),
+  };
 }

@@ -1,7 +1,7 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 
 import type { Executor } from "@/lib/db";
-import { YOUTUBE_PLACEHOLDER, type TestFile } from "@/lib/test-format";
+import { partStretches, YOUTUBE_PLACEHOLDER, type TestFile } from "@/lib/test-format";
 
 import { recordingChecks, testMedia } from "./tables";
 
@@ -39,6 +39,9 @@ export const checkKey = (source: "audio" | "youtube", ref: string): string => `$
 
 export const AUDIO_GONE = "the audio file is no longer in storage: add it again";
 export const NOT_CHECKED = "the YouTube video has not been checked yet";
+
+/** Where a recording problem is: a Listening Test has one recording (decision 204). */
+const RECORDING_PLACE = "The recording";
 
 type Facts = Pick<PartRecording, "state" | "seconds" | "listed" | "problem">;
 
@@ -79,19 +82,45 @@ function youtubePart(
   return { source: "youtube", ref: videoId, fileId: null, ...facts };
 }
 
-/** Each part's recording, for a Listening Test; none for any other Module. */
+function clock(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = String(seconds % 60).padStart(2, "0");
+  return minutes < 60
+    ? `${String(minutes)}:${rest}`
+    : `${String(Math.floor(minutes / 60))}:${String(minutes % 60).padStart(2, "0")}:${rest}`;
+}
+
+/**
+ * A recording that plays but is shorter than a part's `to` (spec story 31) cannot play that part
+ * to its end: it is broken, naming every such part. Nothing is said while its length is not known.
+ */
+function pastTheEnd(
+  test: TestFile & { readonly module: "listening" },
+  found: Omit<PartRecording, "part">,
+): Omit<PartRecording, "part"> {
+  const length = found.seconds;
+  if (found.state !== "plays" || length === null) return found;
+  const past = partStretches(test.listening).flatMap((stretch, index) =>
+    stretch.to > length ? [`part ${String(index + 1)} ends at ${clock(stretch.to)}`] : [],
+  );
+  if (past.length === 0) return found;
+  const problem = `${past.join(" and ")}, after the recording's end (${clock(length)})`;
+  return { ...found, state: "broken", problem };
+}
+
+/** The Listening Test's one recording (decision 204), as one entry; none for any other Module. */
 export function partRecordings(
   test: TestFile,
   files: ReadonlyMap<string, string>,
   checks: ReadonlyMap<string, CheckRow>,
 ): readonly PartRecording[] {
   if (test.module !== "listening") return [];
-  return test.listening.parts.map(({ recording }, index) => ({
-    part: index + 1,
-    ...(recording.audio === undefined
+  const { recording } = test.listening;
+  const found =
+    recording.audio === undefined
       ? youtubePart(recording.youtube ?? YOUTUBE_PLACEHOLDER, checks)
-      : audioPart(recording.audio, files, checks)),
-  }));
+      : audioPart(recording.audio, files, checks);
+  return [{ part: 1, ...pastTheEnd(test, found) }];
 }
 
 /**
@@ -105,9 +134,9 @@ export function recordingProblems(
 ): readonly string[] {
   return parts.flatMap((part) => {
     if (part.source !== "youtube") return [];
-    if (part.state === "broken") return [`Part ${String(part.part)}: ${part.problem ?? ""}`];
+    if (part.state === "broken") return [`${RECORDING_PLACE}: ${part.problem ?? ""}`];
     if (part.state === "unchecked" && when === "publish")
-      return [`Part ${String(part.part)}: ${NOT_CHECKED}`];
+      return [`${RECORDING_PLACE}: ${NOT_CHECKED}`];
     return [];
   });
 }
@@ -116,7 +145,7 @@ export function recordingProblems(
 export function brokenLines(parts: readonly PartRecording[]): readonly string[] {
   return parts
     .filter((part) => part.state === "broken")
-    .map((part) => `Part ${String(part.part)}: ${part.problem ?? ""}`);
+    .map((part) => `${RECORDING_PLACE}: ${part.problem ?? ""}`);
 }
 
 /** One word for the whole Test, as the Question Bank list shows it; null for no recordings. */

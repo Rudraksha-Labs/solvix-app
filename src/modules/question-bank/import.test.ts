@@ -16,6 +16,7 @@ import {
   addMissingFile,
   bankCounts,
   importTests,
+  bankPage,
   listTests,
   recentImports,
   testForAdmin,
@@ -155,6 +156,55 @@ describe("many Tests in one zip (story 212)", () => {
   });
 });
 
+// Decision 204 (ticket 02): a Listening Express file of several parts makes one Express Mock for
+// each part, named from its one title.
+describe("a Listening Express file of four parts", () => {
+  /** The example Module Test of one recording, written as an Express file titled "ABC". */
+  function expressFile(): Uint8Array {
+    const raw = testJsonOf("listening-module-academic-listening-1");
+    const parts: unknown = Reflect.get(raw["listening"] ?? {}, "parts");
+    const listening = { recording: { audio: "abc.mp3" }, parts };
+    return text(JSON.stringify({ ...raw, kind: "express", title: "ABC", listening }));
+  }
+
+  it("makes four Draft Express Mocks, ABC (Part 1) to ABC (Part 4), each listed in the report", async () => {
+    const report = await importZip(
+      zipFiles([
+        { name: "abc/test.json", bytes: expressFile() },
+        { name: "abc/abc.mp3", bytes: AUDIO.mp3 },
+      ]),
+    );
+    expect(report.tests.map((test) => [test.folder, test.title, test.kind, test.outcome])).toEqual(
+      [1, 2, 3, 4].map((n) => ["abc", `ABC (Part ${String(n)})`, "express", "accepted"]),
+    );
+    const listed = await listTests(database().db, { module: "listening" });
+    expect(listed.map((row) => row.title).sort()).toEqual([
+      "ABC (Part 1)",
+      "ABC (Part 2)",
+      "ABC (Part 3)",
+      "ABC (Part 4)",
+    ]);
+  });
+
+  it("gives each its own part and times, its own question numbers, and the one recording (decision 210)", async () => {
+    const report = await importZip(
+      zipFiles([
+        { name: "abc/test.json", bytes: expressFile() },
+        { name: "abc/abc.mp3", bytes: AUDIO.mp3 },
+      ]),
+    );
+    const third = await testForAdmin(database().db, report.tests[2]?.testId ?? "");
+    const parts = third?.content.module === "listening" ? third.content.listening.parts : [];
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toMatchObject({ from: "13:00", to: "20:30" });
+    // Part 3 keeps the numbers the file gives it, not 1, 2, 3.
+    expect(parts[0]?.groups[0]?.questions[0]?.number).toBeGreaterThan(1);
+    expect(third?.files).toEqual([{ name: "abc.mp3", kind: "audio", present: true }]);
+    // 7:30 of recording and its 30 seconds of checking time (decision 215).
+    expect(third?.minutes).toBe(8);
+  });
+});
+
 describe("a Test naming a file not uploaded with it (story 213)", () => {
   async function listeningDraft(): Promise<string> {
     const json = example(LISTENING)["test.json"] ?? text("");
@@ -232,7 +282,8 @@ describe("a Test naming a file not uploaded with it (story 213)", () => {
       at: NOW,
     });
     expect(result).toEqual(expect.objectContaining({ ok: false, reason: "refused" }));
-    expect(pieces).toBe(6);
+    // The recording limit is 10 MB: the second 10 MB piece passes it, and nothing more is read.
+    expect(pieces).toBe(2);
   });
 });
 
@@ -276,17 +327,17 @@ describe("import safety (story 214; README section 3)", () => {
     expect(checkZip(zip).output).toContain("more than 300; the whole zip is refused");
   });
 
-  it("refuses a zip that says it unpacks past 500 MB", async () => {
+  it("refuses a zip that says it unpacks past 10 MB", async () => {
     const zip = hostileZip([
       { name: "t/a.mp3", claimedSize: 300_000_000 },
       { name: "t/b.mp3", claimedSize: 300_000_000 },
     ]);
     expect((await importZip(zip)).refusedWhole).toBe(
-      "the zip would unpack to more than 500 MB; the whole zip is refused",
+      "the zip would unpack to more than 10 MB; the whole zip is refused",
     );
   });
 
-  it("stops a bomb that grows past 500 MB while unpacking, whatever it claims, keeping nothing", async () => {
+  it("stops a bomb that grows past 10 MB while unpacking, whatever it claims, keeping nothing", async () => {
     const zeros = new Uint8Array(46_000_000);
     const bomb = Array.from({ length: 11 }, (_, index) => ({
       name: `t/part-${String(index)}.mp3`,
@@ -300,15 +351,15 @@ describe("import safety (story 214; README section 3)", () => {
     ]);
     expect(zip.byteLength).toBeLessThan(1_000_000);
     expect((await importZip(zip)).refusedWhole).toBe(
-      "the zip would unpack to more than 500 MB; the whole zip is refused",
+      "the zip would unpack to more than 10 MB; the whole zip is refused",
     );
     await nothingKept();
-    // It really unpacks past 500 MB: a few seconds alone, far longer beside the whole suite.
+    // It really unpacks past 10 MB: a few seconds alone, far longer beside the whole suite.
   }, 60_000);
 
-  it("refuses a zip larger than 200 MB", async () => {
+  it("refuses a zip larger than 10 MB", async () => {
     const report = await importZip(new Uint8Array(200_000_001));
-    expect(report.refusedWhole).toBe("the zip is larger than 200 MB; the whole zip is refused");
+    expect(report.refusedWhole).toBe("the zip is larger than 10 MB; the whole zip is refused");
   });
 
   it("refuses what is not a zip", async () => {
@@ -522,6 +573,23 @@ describe("the Question Bank list (stories 209 and 210)", () => {
     ]);
     expect(await listTests(db, { state: "published" })).toEqual([]);
     expect(await bankCounts(db)).toEqual({ all: 3, published: 0 });
+  });
+
+  it("reads one page at a time, newest first, with the page and the total; past the end is the last", async () => {
+    const db = database().db;
+    const all = (await listTests(db, {})).map((row) => row.id);
+    const first = await bankPage(db, {}, 2);
+    expect(first).toMatchObject({ page: 1, pages: 2, total: 3 });
+    expect(first.rows.map((row) => row.id)).toEqual(all.slice(0, 2));
+    const last = await bankPage(db, { page: 9 }, 2);
+    expect(last).toMatchObject({ page: 2, pages: 2, total: 3 });
+    expect(last.rows.map((row) => row.id)).toEqual(all.slice(2));
+    expect(await bankPage(db, { state: "published" }, 2)).toEqual({
+      rows: [],
+      page: 1,
+      pages: 1,
+      total: 0,
+    });
   });
 
   it("says why a Test of a later Release cannot be published yet", async () => {

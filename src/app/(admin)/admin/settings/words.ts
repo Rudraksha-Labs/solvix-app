@@ -1,5 +1,10 @@
 import type { FormState } from "@/lib/entry/server";
-import { AI_PROVIDERS, type AiProvider, type AiProviderSetting } from "@/lib/forms/ai-provider";
+import {
+  AI_PROVIDER_DEFAULTS,
+  AI_PROVIDERS,
+  type AiProvider,
+  type AiProviderSetting,
+} from "@/lib/forms/ai-provider";
 import type {
   MockKind,
   PremiumSetting,
@@ -102,6 +107,19 @@ export function aiProviderShownOf(setting: AiProviderSetting): AiProviderShown {
   return { provider, model, callsPerMinute, keyEnding: key.ending };
 }
 
+/**
+ * The AI Provider the server's environment sets, as the page shows it (owner, 10 December 2026):
+ * the key only by its last four characters. Null when the environment sets none.
+ */
+export type ServerAiShown = {
+  readonly provider: AiProvider;
+  readonly model: string;
+  readonly callsPerMinute: number;
+  readonly keyEnding: string;
+  /** Randomness as set by the server; 0 is off. */
+  readonly temperature: number;
+} | null;
+
 /** The AI Provider as its form holds it. */
 export type AiProviderFields = {
   readonly provider: AiProvider;
@@ -111,9 +129,31 @@ export type AiProviderFields = {
 };
 
 /** A new form starts on the first provider, 30 calls a minute, with nothing else filled in. */
+/** A provider's suggested model and calls a minute, as the form's fields (owner, 10 December). */
+function defaultsOf(provider: AiProvider): Pick<AiProviderFields, "model" | "callsPerMinute"> {
+  const { model, callsPerMinute } = AI_PROVIDER_DEFAULTS[provider];
+  return { model, callsPerMinute: String(callsPerMinute) };
+}
+
+/**
+ * Another provider chosen in the form (owner, 10 December 2026): its suggested model and calls a
+ * minute replace the old provider's, unless the Admin had typed their own.
+ */
+export function withProvider(draft: AiProviderFields, provider: AiProvider): AiProviderFields {
+  const old = defaultsOf(draft.provider);
+  const next = defaultsOf(provider);
+  return {
+    ...draft,
+    provider,
+    model: draft.model === "" || draft.model === old.model ? next.model : draft.model,
+    callsPerMinute:
+      draft.callsPerMinute === old.callsPerMinute ? next.callsPerMinute : draft.callsPerMinute,
+  };
+}
+
 export function aiProviderFieldsOf(shown: AiProviderShown): AiProviderFields {
-  if (shown === null)
-    return { provider: AI_PROVIDERS[0], model: "", callsPerMinute: "30", newKey: "" };
+  const first = AI_PROVIDERS[0];
+  if (shown === null) return { provider: first, ...defaultsOf(first), newKey: "" };
   const { provider, model, callsPerMinute } = shown;
   return { provider, model, callsPerMinute: String(callsPerMinute), newKey: "" };
 }

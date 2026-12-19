@@ -47,7 +47,9 @@ async function addressesOf(db: Executor, test: AdminTest): Promise<Map<string, s
   const at = new Date();
   const [recordings, pictures] = await Promise.all([
     recordingAddresses(db, fileStorage(), { parts: test.recordings, at }),
-    test.module === "writing" ? pictureAddresses(db, fileStorage(), { testId: test.id, at }) : [],
+    // Every picture: a Writing Task's, and a Reading or Listening diagram or map's. Only Writing's
+    // were fetched once, so a Listening diagram showed "did not load" in the Preview.
+    pictureAddresses(db, fileStorage(), { testId: test.id, at }),
   ]);
   return new Map([
     ...pictures.map((picture) => [picture.name, picture.url] as const),

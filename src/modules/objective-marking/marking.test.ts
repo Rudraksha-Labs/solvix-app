@@ -1,4 +1,4 @@
-import { testFileSchema, type TestFile } from "@/lib/test-format";
+import { answerNumbers, testFileSchema, type TestFile } from "@/lib/test-format";
 
 import { answerMatches, markAnswers } from "./index";
 
@@ -205,5 +205,183 @@ describe("marking Matching Headings", () => {
 
   it("marks each paragraph on its own, and a paragraph left empty as wrong", () => {
     expect(markAnswers(HEADINGS, { 1: "iii" }).map((q) => q.right)).toEqual([true, false]);
+  });
+});
+
+// Ticket 07: a Matching Information or Matching Features answer is the chosen letter, right only
+// when it is that statement's letter; a letter may be the answer to more than one statement.
+describe("marking Matching Information and Matching Features", () => {
+  const LETTERS = testFileSchema.parse({
+    format: 2,
+    module: "reading",
+    kind: "express",
+    title: "The bicycle",
+    minutes: 20,
+    reading: {
+      passages: [
+        {
+          title: "The bicycle",
+          paragraphs: [
+            { letter: "A", text: "At first the bicycle was a toy for the wealthy." },
+            { letter: "B", text: "Cyclists asked councils for smooth roads." },
+            { letter: "C", text: "Workers began to live further away." },
+          ],
+          groups: [
+            {
+              type: "matching_information",
+              instruction: "Which paragraph contains the following information?",
+              optionsReusable: true,
+              questions: [
+                { number: 1, prompt: "a request for roads", answers: ["B"], whyNot: { A: "No." } },
+                { number: 2, prompt: "a change in where people lived", answers: ["C"] },
+                { number: 3, prompt: "who could pay for one", answers: ["A"] },
+              ],
+            },
+            {
+              type: "matching_features",
+              instruction: "Match each statement with the correct person.",
+              optionsReusable: true,
+              options: [
+                { id: "A", text: "Ana Ruiz" },
+                { id: "B", text: "Ben Osei" },
+                { id: "C", text: "Chen Li" },
+              ],
+              questions: [
+                { number: 4, prompt: "Roads were improved.", answers: ["B"] },
+                { number: 5, prompt: "Cycling grew in towns.", answers: ["B"] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  it.each([
+    [1, "B", true],
+    [1, "A", false],
+    [1, "Paragraph B", false],
+    [2, "C", true],
+    [2, "B", false],
+    [4, "B", true],
+    [4, "C", false],
+    [4, "Ben Osei", false],
+    [5, "B", true],
+  ])("marks question %i given %j as right: %s", (number, answer, right) => {
+    expect(markAnswers(LETTERS, { [number]: answer }).find((q) => q.number === number)).toEqual({
+      number,
+      answer,
+      right,
+      reason: null,
+    });
+  });
+
+  it("marks a letter left empty as wrong", () => {
+    expect(markAnswers(LETTERS, { 1: "B", 4: "B" }).map((q) => q.right)).toEqual([
+      true,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+});
+
+// Ticket 08 (story 62): Short Answer is marked by the gap rules: case, spaces and a final full
+// stop do not matter, bracketed words are optional, and an answer over the limit is wrong with
+// its reason.
+describe("marking Short Answer", () => {
+  const SHORT = testFileSchema.parse({
+    format: 2,
+    module: "reading",
+    kind: "express",
+    title: "The bicycle",
+    minutes: 20,
+    reading: {
+      passages: [
+        {
+          title: "The bicycle",
+          paragraphs: [{ letter: "A", text: "Cyclists asked local councils for smooth roads." }],
+          groups: [
+            {
+              type: "short_answer",
+              instruction: "Answer the question. Write NO MORE THAN TWO WORDS.",
+              wordLimit: 2,
+              questions: [
+                { number: 1, prompt: "What did cyclists ask for?", answers: ["(smooth) roads"] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  it.each([
+    ["smooth roads", true, null],
+    ["Smooth  Roads.", true, null],
+    ["roads", true, null],
+    ["smooth paths", false, null],
+    ["", false, null],
+    ["very smooth roads", false, { kind: "word_limit", limit: 2 }],
+  ])("marks %j as right: %s", (answer, right, reason) => {
+    expect(markAnswers(SHORT, { 1: answer })[0]).toMatchObject({ right, reason });
+  });
+});
+
+// Ticket 05 (decision 204; README 7.3): a "choose two" question uses two numbers; each is one
+// mark, right when its letter is a correct option not already picked, in any order.
+describe("a choose-two question", () => {
+  const options = ["A", "B", "C", "D", "E"].map((id) => ({ id, text: `Option ${id}` }));
+  const CHOOSE: TestFile = testFileSchema.parse({
+    format: 2,
+    module: "reading",
+    kind: "express",
+    title: "Choosing",
+    minutes: 5,
+    reading: {
+      passages: [
+        {
+          title: "Two things",
+          paragraphs: [{ text: "Two things are true." }],
+          groups: [
+            {
+              type: "multiple_choice",
+              choose: 2,
+              instruction: "Choose TWO letters, A to E.",
+              questions: [
+                { number: 1, prompt: "Which TWO are true?", options, answers: ["B", "D"] },
+              ],
+            },
+            {
+              type: "multiple_choice",
+              instruction: "Choose the correct letter.",
+              questions: [{ number: 3, prompt: "One more?", options, answers: ["A"] }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  const rights = (answers: Record<number, string>) =>
+    markAnswers(CHOOSE, answers).map((item) => [item.number, item.right]);
+
+  it.each([
+    [{ 1: "B", 2: "D" }, true, true],
+    [{ 1: "D", 2: "B" }, true, true],
+    [{ 1: "B", 2: "C" }, true, false],
+    [{ 1: "B", 2: "B" }, true, false],
+    [{ 2: "D" }, false, true],
+  ])("%j marks question 1 %s and question 2 %s", (answers, first, second) => {
+    expect(rights({ ...answers, 3: "A" })).toEqual([
+      [1, first],
+      [2, second],
+      [3, true],
+    ]);
+  });
+
+  it("is counted in the answer numbers, two for the question", () => {
+    expect(answerNumbers(CHOOSE)).toEqual([1, 2, 3]);
   });
 });

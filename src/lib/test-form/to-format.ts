@@ -1,4 +1,11 @@
-import { groupRanges, letterAt, romanAt, textWithNumbers, type GroupRange } from "./numbers";
+import {
+  groupRanges,
+  letterAt,
+  numbersPerQuestion,
+  romanAt,
+  textWithNumbers,
+  type GroupRange,
+} from "./numbers";
 import type {
   ListeningWork,
   ReadingWork,
@@ -39,13 +46,27 @@ function optionsOf(question: WorkQuestion): FormatValue {
   };
 }
 
+/** The Question Types whose questions say why a wrong choice is wrong, by the choice. */
+const REASONED: ReadonlySet<WorkGroup["type"]> = new Set([
+  "true_false_not_given",
+  "yes_no_not_given",
+  "matching_information",
+  "matching_features",
+]);
+
+/** The Question Types whose gaps sit in the group's own text, with no prompt of their own. */
+const IN_TEXT: ReadonlySet<WorkGroup["type"]> = new Set([
+  "summary_completion",
+  "table_completion",
+  "flow_chart_completion",
+]);
+
 /** The fields of a question of this type, beyond its number and answers. */
 function ownFields(type: WorkGroup["type"], question: WorkQuestion): FormatValue {
-  if (type === "summary_completion") return {};
+  if (IN_TEXT.has(type)) return {};
   const prompt = { prompt: question.prompt };
   if (type === "multiple_choice") return { ...prompt, ...optionsOf(question) };
-  if (type === "true_false_not_given" || type === "yes_no_not_given")
-    return { ...prompt, ...whyNotOf(question) };
+  if (REASONED.has(type)) return { ...prompt, ...whyNotOf(question) };
   return prompt;
 }
 
@@ -63,14 +84,78 @@ function questionOut(group: WorkGroup, question: WorkQuestion, number: number): 
   };
 }
 
-function groupExtras(group: WorkGroup, from: number): FormatValue {
-  const completion = group.type === "sentence_completion" || group.type === "summary_completion";
+/** The Question Types with a word limit (7.8 to 7.15). */
+const LIMITED: ReadonlySet<WorkGroup["type"]> = new Set([
+  "sentence_completion",
+  "summary_completion",
+  "short_answer",
+  "diagram_label_completion",
+  "table_completion",
+  "flow_chart_completion",
+]);
+
+/** The Question Types whose gaps may be chosen from a word list (ticket 06). */
+const WORDED: ReadonlySet<WorkGroup["type"]> = new Set([
+  "sentence_completion",
+  "summary_completion",
+  "table_completion",
+  "flow_chart_completion",
+]);
+
+const listOf = (texts: readonly string[], id: (index: number) => string) =>
+  texts.map((text, index) => ({ id: id(index), text }));
+
+/** A map's letters (ticket 08): each a letter, with a name only where one is written. */
+const mapLetters = (texts: readonly string[]) =>
+  texts.map((text, index) => ({ id: letterAt(index), ...filled("text", text) }));
+
+const MATCHING: ReadonlySet<WorkGroup["type"]> = new Set([
+  "matching_information",
+  "matching_features",
+  "map_labelling",
+]);
+
+/** Matching: the list to match against, and whether a letter may be used again. */
+function matchingExtras(group: WorkGroup): FormatValue {
   return {
-    ...(completion && group.wordLimit !== null ? { wordLimit: group.wordLimit } : {}),
-    ...(group.type === "summary_completion" ? { text: textWithNumbers(group.text, from) } : {}),
-    ...(group.type === "matching_headings"
-      ? { headings: group.headings.map((text, index) => ({ id: romanAt(index), text })) }
+    ...(MATCHING.has(group.type) && group.optionsReusable !== null
+      ? { optionsReusable: group.optionsReusable }
       : {}),
+    ...(group.type === "matching_features" ? { options: listOf(group.options, letterAt) } : {}),
+    ...(group.type === "map_labelling"
+      ? { image: group.image, options: mapLetters(group.options) }
+      : {}),
+  };
+}
+
+/** "Choose two", a word list, a table and a flow chart (tickets 05 to 07). */
+function laterExtras(group: WorkGroup, from: number): FormatValue {
+  const own = (text: string): string => textWithNumbers(text, from);
+  return {
+    ...(group.type === "multiple_choice" && group.choose > 1 ? { choose: group.choose } : {}),
+    ...(WORDED.has(group.type) && group.wordList.length > 0
+      ? { wordList: listOf(group.wordList, letterAt) }
+      : {}),
+    ...(group.type === "table_completion"
+      ? {
+          table: {
+            head: group.table.head.map(own),
+            rows: group.table.rows.map((row) => row.map(own)),
+          },
+        }
+      : {}),
+    ...(group.type === "flow_chart_completion" ? { steps: group.steps.map(own) } : {}),
+  };
+}
+
+function groupExtras(group: WorkGroup, from: number): FormatValue {
+  return {
+    ...(LIMITED.has(group.type) && group.wordLimit !== null ? { wordLimit: group.wordLimit } : {}),
+    ...(group.type === "summary_completion" ? { text: textWithNumbers(group.text, from) } : {}),
+    ...(group.type === "matching_headings" ? { headings: listOf(group.headings, romanAt) } : {}),
+    ...(group.type === "diagram_label_completion" ? { image: group.image } : {}),
+    ...matchingExtras(group),
+    ...laterExtras(group, from),
   };
 }
 
@@ -80,7 +165,9 @@ function groupOut(group: WorkGroup, range: GroupRange | undefined): FormatValue 
     type: group.type,
     instruction: group.instruction,
     ...groupExtras(group, from),
-    questions: group.questions.map((question, index) => questionOut(group, question, from + index)),
+    questions: group.questions.map((question, index) =>
+      questionOut(group, question, from + index * numbersPerQuestion(group)),
+    ),
   };
 }
 
@@ -100,10 +187,9 @@ function passageOut(passage: WorkPassage, ranges: readonly GroupRange[] | undefi
 }
 
 function partOut(part: WorkPart, ranges: readonly GroupRange[] | undefined): FormatValue {
-  const { recording } = part;
   return {
-    recording:
-      recording.source === "audio" ? { audio: recording.audio } : { youtube: recording.youtube },
+    ...filled("from", part.from.trim()),
+    ...filled("to", part.to.trim()),
     groups: groupsOut(part.groups, ranges),
   };
 }
@@ -131,7 +217,10 @@ function listeningOut(work: ListeningWork): FormatValue {
   const ranges = groupRanges(work);
   return {
     listening: {
-      ...(work.checkMinutes === null ? {} : { checkMinutes: work.checkMinutes }),
+      recording:
+        work.recording.source === "audio"
+          ? { audio: work.recording.audio }
+          : { youtube: work.recording.youtube },
       parts: work.parts.map((part, index) => partOut(part, ranges[index])),
     },
   };
@@ -154,7 +243,7 @@ export function toTestFile(work: Work): FormatValue {
     module: work.module,
     kind: work.kind,
     title: work.title,
-    ...(work.minutes === null ? {} : { minutes: work.minutes }),
+    ...(work.minutes === null || work.module === "listening" ? {} : { minutes: work.minutes }),
     ...contentOut(work),
   };
 }

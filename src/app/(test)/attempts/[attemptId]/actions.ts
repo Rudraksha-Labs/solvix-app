@@ -2,6 +2,7 @@
 
 import {
   attemptInput,
+  cancelInput,
   recordingInput,
   saveAnswersInput,
   saveWritingInput,
@@ -177,18 +178,19 @@ export const reportMyRecording = defineStudentAction<typeof recordingInput, Plac
   },
 );
 
-export const cancelMyAttempt = defineStudentAction<typeof attemptInput, CancelResult>(
-  attemptInput,
+export const cancelMyAttempt = defineStudentAction<typeof cancelInput, CancelResult>(
+  cancelInput,
   NOT_FOUND,
   async (input, { student, logger }) => {
     const result = await cancelAttempt(getDatabase(), {
       studentId: student.id,
       attemptId: input.attemptId,
+      lost: input.lost,
       at: new Date(),
     });
     logger.info("attempt cancelled", {
       attemptId: input.attemptId,
-      why: "recording could not be played",
+      why: input.lost === true ? "connection lost" : "recording could not be played",
       outcome: result.ok ? "cancelled" : result.reason,
     });
     return result;

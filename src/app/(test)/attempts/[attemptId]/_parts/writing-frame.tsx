@@ -66,6 +66,7 @@ function TaskTabs({ tasks, words, current, onChoose }: TabsProps): ReactNode {
           role="tab"
           aria-selected={index === current}
           aria-controls={taskPanelId(task.number)}
+          data-empty={(words[index] ?? 0) === 0 ? "" : undefined}
           onClick={() => {
             onChoose(index);
           }}

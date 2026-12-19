@@ -13,7 +13,7 @@ import { DetailPopup } from "./_parts/detail-popup";
 import { RequestDetail } from "./_parts/request-detail";
 import styles from "./_parts/requests.module.css";
 import { requestsPage } from "./_parts/rows";
-import { WaitingList } from "./_parts/waiting-list";
+import { MoreWaiting, WaitingList } from "./_parts/waiting-list";
 import { headLine } from "./_parts/words";
 
 export const metadata: Metadata = { title: "Premium Requests" };
@@ -37,10 +37,14 @@ export default async function RequestsPage({
   const data = await requestsPage(getDatabase(), query.data.open, now);
   return (
     <div className={styles["page"]}>
-      <AdminPageHead title="Premium Requests" line={headLine(data.waiting.length)} />
+      <AdminPageHead
+        title="Premium Requests"
+        line={headLine(data.waiting.length)}
+        action={<MoreWaiting rows={data.waiting} openId={data.detail?.id ?? null} />}
+      />
       <WaitingList rows={data.waiting} openId={data.detail?.id ?? null} />
       {data.detail === null ? null : (
-        <DetailPopup title="Premium Request">
+        <DetailPopup key={data.detail.id} title="Premium Request">
           <RequestDetail request={data.detail} now={now} />
         </DetailPopup>
       )}

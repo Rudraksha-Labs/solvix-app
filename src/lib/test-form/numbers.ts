@@ -54,13 +54,28 @@ export function sectionsWithGroups(work: Work): readonly Sectioned[] {
   return [];
 }
 
-/** Each group's numbers, section by section, counted through the whole Test. */
+/** How many numbers each question of the group uses: a "choose two" question uses two. */
+export function numbersPerQuestion(group: WorkGroup): number {
+  return group.type === "multiple_choice" ? group.choose : 1;
+}
+
+/** How many numbers a group's questions use (ticket 05). */
+export function numbersUsedBy(group: WorkGroup): number {
+  return group.questions.length * numbersPerQuestion(group);
+}
+
+/** The number the Test's questions start at: 1, or a Listening Express Mock's own (decision 210). */
+export function firstNumber(work: Work): number {
+  return work.module === "listening" && work.kind === "express" ? (work.firstNumber ?? 1) : 1;
+}
+
+/** Each group's numbers, section by section, counted through the whole Test from its first. */
 export function groupRanges(work: Work): readonly (readonly GroupRange[])[] {
-  let last = 0;
+  let last = firstNumber(work) - 1;
   return sectionsWithGroups(work).map((section) =>
     section.groups.map((group) => {
       const from = last + 1;
-      last += group.questions.length;
+      last += numbersUsedBy(group);
       return { from, to: last };
     }),
   );
@@ -78,7 +93,7 @@ export function sectionRange(ranges: readonly GroupRange[], before: number): Gro
 export function questionTotal(work: Work): number {
   return sectionsWithGroups(work).reduce(
     (total, section) =>
-      total + section.groups.reduce((sum, group) => sum + group.questions.length, 0),
+      total + section.groups.reduce((sum, group) => sum + numbersUsedBy(group), 0),
     0,
   );
 }

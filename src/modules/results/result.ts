@@ -106,7 +106,8 @@ function questionOf(
   withWhy: boolean,
 ): ResultQuestion {
   return {
-    number: question.number,
+    // The mark's number: a "choose two" question gives a row for each of its numbers (ticket 05).
+    number: mark.number,
     type: group.type,
     prompt: promptWords(group, question),
     answer: mark.answer === null ? null : answerWords(group, question, mark.answer),

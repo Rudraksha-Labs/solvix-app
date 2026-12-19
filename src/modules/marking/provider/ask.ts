@@ -1,6 +1,8 @@
-import { generateText, Output, type LanguageModel } from "ai";
+import { generateText, Output, type LanguageModel, type ModelMessage } from "ai";
 
-import { SEED, TEMPERATURE } from "../steady";
+import { MAX_OUTPUT_TOKENS, SEED, TEMPERATURE } from "../steady";
+
+import type { CallOptions } from "./adapters";
 
 import {
   checklistRequest,
@@ -18,28 +20,54 @@ import { dataBlock, INSTRUCTIONS } from "./prompt";
  * retrying with growing waits is the Marking job's (ticket 31).
  */
 
+/** The tokens a call used, as the provider counted them (0 when it did not say). */
+export type Tokens = { readonly input: number; readonly output: number };
+
 export type AskOutcome =
-  | { readonly ok: true; readonly reply: ChecklistReply; readonly milliseconds: number }
+  | {
+      readonly ok: true;
+      readonly reply: ChecklistReply;
+      readonly milliseconds: number;
+      readonly tokens: Tokens;
+    }
   | { readonly ok: false; readonly problem: ProviderProblem };
 
 export type AskOptions = {
   readonly timeoutMs: number;
+  /** Randomness: Solvix's own 0 unless the server's environment sets another. */
+  readonly temperature?: number;
+  /** The provider's own options for this model, from the LLM factory; none for most. */
+  readonly callOptions?: CallOptions;
   /** The clock, in milliseconds; for the time the answer took. */
   readonly now: () => number;
 };
 
-async function generate(model: LanguageModel, request: ChecklistRequest, timeoutMs: number) {
-  const { output } = await generateText({
+/**
+ * The user message: the data block, and the task's picture beside it as an image when it has one
+ * (owner, 9 December 2026).
+ */
+function userMessage(request: ChecklistRequest): ModelMessage[] {
+  const text = { type: "text", text: dataBlock(request) } as const;
+  const picture = request.picture;
+  if (picture === undefined) return [{ role: "user", content: [text] }];
+  const image = { type: "image", image: picture.bytes, mediaType: picture.mediaType } as const;
+  return [{ role: "user", content: [text, image] }];
+}
+
+async function generate(model: LanguageModel, request: ChecklistRequest, options: AskOptions) {
+  const { output, usage } = await generateText({
     model,
     instructions: INSTRUCTIONS,
-    prompt: dataBlock(request),
+    messages: userMessage(request),
     output: Output.object({ schema: replyShape }),
-    temperature: TEMPERATURE,
+    temperature: options.temperature ?? TEMPERATURE,
     seed: SEED,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    providerOptions: options.callOptions ?? {},
     maxRetries: 0,
-    timeout: timeoutMs,
+    timeout: options.timeoutMs,
   });
-  return output;
+  return { output, tokens: { input: usage.inputTokens ?? 0, output: usage.outputTokens ?? 0 } };
 }
 
 export async function askModel(
@@ -50,9 +78,10 @@ export async function askModel(
   const checked = checklistRequest.parse(request);
   const started = options.now();
   try {
-    const reply = fittingReply(await generate(model, checked, options.timeoutMs), checked);
+    const { output, tokens } = await generate(model, checked, options);
+    const reply = fittingReply(output, checked);
     if (reply === null) return { ok: false, problem: { kind: "unfit" } };
-    return { ok: true, reply, milliseconds: options.now() - started };
+    return { ok: true, reply, milliseconds: options.now() - started, tokens };
   } catch (error) {
     return { ok: false, problem: problemOf(error) };
   }

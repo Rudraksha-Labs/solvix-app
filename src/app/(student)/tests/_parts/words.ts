@@ -1,7 +1,7 @@
-import type { TestKind } from "@/lib/test-format";
+import type { TestKind, TestModule } from "@/lib/test-format";
 import type { Figure, Taken } from "@/modules/results";
 
-import { KIND_PLURALS, plural } from "../_words/test-words";
+import { KIND_PLURALS, MODULE_NAMES } from "../_words/test-words";
 
 /**
  * The words of the Tests page (ticket 24; stories 60 to 68; prototype: Tests). Pure, so they are
@@ -22,6 +22,8 @@ export const TESTS = {
   lastScore: "Last score",
   best: "best",
   noneYet: "No Tests here yet. New ones are on the way.",
+  showAll: "Show all",
+  noMatch: "No Tests match",
 } as const;
 
 export const BLURBS = {
@@ -32,9 +34,9 @@ export const BLURBS = {
   full: "All four Modules in one sitting, with an Overall Band.",
 } as const;
 
-/** "See all 6 Tests" (story 61). */
-export function seeAllWords(count: number): string {
-  return `See all ${plural(count, "Test", "Tests")}`;
+/** The "Show all" pop-up's title: "Reading Express Mocks" (decision 186). */
+export function showAllTitle(module: TestModule, kind: TestKind): string {
+  return `${MODULE_NAMES[module]} ${KIND_PLURALS[kind]}`;
 }
 
 /** "Taken", or "Taken 2 times" when more than once (story 64). */

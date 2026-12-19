@@ -8,6 +8,8 @@ import {
   groupsOf,
   questionCount,
   sectionCount,
+  testMinutes,
+  testSeconds,
   type QuestionType,
   type ReadingTest,
 } from "@/lib/test-format";
@@ -92,7 +94,7 @@ export async function startFacts(db: Database, input: StartInput): Promise<Start
     title: test.title,
     module: test.module,
     kind: test.kind,
-    minutes: test.minutes,
+    minutes: testMinutes(test),
     passages: sectionCount(test),
     questions: questionCount(test),
     passageTitle: test.module === "reading" ? (test.reading.passages[0]?.title ?? null) : null,
@@ -150,7 +152,7 @@ function firstDeadline(module: string, at: Date, seconds: number): Date {
 async function recordStart(tx: Transaction, started: NewAttempt): Promise<void> {
   const { test } = started.version;
   const bandTable = await bandTableFor(tx, started);
-  const seconds = test.minutes * 60;
+  const seconds = testSeconds(test);
   await tx.insert(attempts).values({
     id: started.attemptId,
     studentId: started.studentId,

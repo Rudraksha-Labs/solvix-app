@@ -6,6 +6,7 @@ import {
   groupsOf,
   laterReleaseParts,
   namedMedia,
+  testMinutes,
   QUESTION_TYPE_NAMES,
   type TestFile,
 } from "@/lib/test-format";
@@ -53,7 +54,7 @@ function adminTestOf(
     timesTaken,
     recordings: parts,
     content: version.test,
-    minutes: version.test.minutes,
+    minutes: testMinutes(version.test),
     version: version.number,
     questionTypes: [...new Set(types)],
     files: namedMedia(version.test).map((item) => ({ ...item, present: present.has(item.name) })),

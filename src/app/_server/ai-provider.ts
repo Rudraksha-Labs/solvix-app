@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getEnv } from "@/lib/env";
+import { getEnv, serverAiProvider } from "@/lib/env";
 import { sealingKey, sealSecret } from "@/lib/security";
 import { languageModelFor, type ProviderDeps } from "@/modules/marking";
 
@@ -9,7 +9,12 @@ import { languageModelFor, type ProviderDeps } from "@/modules/marking";
  * sealing key from the deploy values. Tests replace this file; no test calls a real provider.
  */
 export function providerDeps(): ProviderDeps {
-  return { connect: languageModelFor, sealingKey: sealingKey(getEnv().SETTINGS_ENCRYPTION_KEY) };
+  const env = getEnv();
+  return {
+    connect: languageModelFor,
+    sealingKey: sealingKey(env.SETTINGS_ENCRYPTION_KEY),
+    fromServer: serverAiProvider(env),
+  };
 }
 
 /** Seals a key for storage, or null when the server has no sealing key. */

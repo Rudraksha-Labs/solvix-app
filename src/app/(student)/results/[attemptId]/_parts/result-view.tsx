@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { RESULT } from "../words";
 import { ByType } from "./by-type";
 import { ResultAnswers } from "./result-answers";
+import { ResultDiagrams } from "./result-diagrams";
 import { ResultHero } from "./result-hero";
 import styles from "./result.module.css";
 import type { ResultShown } from "./shown";
@@ -36,6 +37,7 @@ export function ResultView({ shown, top, retake }: Readonly<ViewProps>): ReactNo
         {retake?.lead}
         <ResultHero shown={shown} preview={top !== undefined} />
         <ByType result={result} bandWith={comesWith.band} />
+        <ResultDiagrams diagrams={shown.diagrams ?? []} />
         <ResultAnswers result={result} explanationsWith={comesWith.explanations} />
         {retake?.end}
       </div>

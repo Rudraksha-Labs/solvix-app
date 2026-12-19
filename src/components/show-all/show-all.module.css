@@ -1,0 +1,85 @@
+/* The "Show all" pop-up (decision 186; 10.7): the search stays at the top of the scrolling list. */
+
+.search {
+  position: sticky;
+  z-index: 1;
+  top: calc(-1 * var(--sp-half));
+  display: flex;
+  align-items: center;
+  padding-bottom: var(--sp-2);
+  background: var(--surface);
+}
+
+.searchIcon {
+  position: absolute;
+  left: var(--sp-4);
+  width: var(--sp-5);
+  height: var(--sp-5);
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+/* Two classes, so the shared field's own padding never wins and the words never run under the
+   magnifying glass. */
+.search .searchInput {
+  width: 100%;
+  padding-right: var(--target);
+  padding-left: calc(var(--sp-4) + var(--sp-5) + var(--sp-2));
+}
+
+.search .searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  position: absolute;
+  right: 0;
+  display: inline-grid;
+  width: var(--target);
+  height: var(--target);
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.clear svg {
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.empty {
+  padding: var(--sp-6) 0;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.pages {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pages > :last-child {
+  justify-self: end;
+}
+
+.pages > :first-child {
+  justify-self: start;
+}
+
+.pageNo {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -8,7 +8,15 @@ import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage, type FakeStorage } from "@tests/support/fake-storage";
 import { formatFolders } from "@tests/support/format-checker";
 
-import { hideTest, importTests, publishedTests, publishTest, saveTestContent } from "./index";
+import {
+  hideTest,
+  importTests,
+  detailsFor,
+  publishedIndex,
+  publishedTests,
+  publishTest,
+  saveTestContent,
+} from "./index";
 import { playingVideos } from "@tests/support/videos";
 
 /**
@@ -107,6 +115,56 @@ describe("the published Tests a Student sees (ticket 24)", () => {
       content: { ...json, title: "Later" },
     });
     expect((await publishedTests(database().db))[0]?.title).toBe("Later");
+  });
+});
+
+describe("the index of published Tests and the details of a few (decision 186)", () => {
+  it("lists every published Test's id, Module, Test Kind and title, first published first", async () => {
+    const writing = await published("writing-express-two-rivers", 5);
+    const reading = await published("reading-express-rooftop-gardens", 1);
+    await imported("listening-express-joining-the-library");
+    const index = await publishedIndex(database().db);
+    expect(index.map((test) => [test.id, test.module, test.kind])).toEqual([
+      [reading, "reading", "express"],
+      [writing, "writing", "express"],
+    ]);
+    expect(Object.keys(index[0] ?? {}).sort()).toEqual(["id", "kind", "module", "title"]);
+  });
+
+  it("gives the details of only the Tests asked for, in the Question Bank's order", async () => {
+    const writing = await published("writing-express-two-rivers", 5);
+    const reading = await published("reading-express-rooftop-gardens", 1);
+    expect((await publishedTests(database().db, [writing])).map((test) => test.id)).toEqual([
+      writing,
+    ]);
+    expect(
+      (await publishedTests(database().db, [writing, reading])).map((test) => test.id),
+    ).toEqual([reading, writing]);
+    expect(await publishedTests(database().db, [])).toEqual([]);
+  });
+
+  it("never gives the details of a Test that is not published", async () => {
+    const draft = await imported("reading-express-rooftop-gardens");
+    expect(await publishedTests(database().db, [draft])).toEqual([]);
+  });
+
+  it("gives the details of Tests chosen from the index in their places; null for none (Home, Progress)", async () => {
+    const ids = {
+      writing: await published("writing-express-two-rivers", 5),
+      reading: await published("reading-express-rooftop-gardens", 1),
+      draft: await imported("listening-express-joining-the-library"),
+    };
+    const [first, second] = await publishedIndex(database().db);
+    if (first === undefined || second === undefined) throw new Error("not indexed");
+    const details = await detailsFor(database().db, [
+      second,
+      null,
+      first,
+      { ...first, id: ids.draft },
+    ]);
+    expect(details.map((test) => test?.id ?? null)).toEqual([ids.writing, null, ids.reading, null]);
+    expect(details[2]?.minutes).toBeGreaterThan(0);
+    expect(details[2]?.size).toMatch(/questions?$/);
   });
 });
 

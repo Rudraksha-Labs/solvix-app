@@ -13,6 +13,13 @@ export const TYPE_NAMES: Readonly<Record<FormType, string>> = {
   matching_headings: QUESTION_TYPE_NAMES.matching_headings,
   sentence_completion: QUESTION_TYPE_NAMES.sentence_completion,
   summary_completion: QUESTION_TYPE_NAMES.summary_completion,
+  matching_information: QUESTION_TYPE_NAMES.matching_information,
+  matching_features: QUESTION_TYPE_NAMES.matching_features,
+  short_answer: QUESTION_TYPE_NAMES.short_answer,
+  diagram_label_completion: QUESTION_TYPE_NAMES.diagram_label_completion,
+  table_completion: QUESTION_TYPE_NAMES.table_completion,
+  flow_chart_completion: QUESTION_TYPE_NAMES.flow_chart_completion,
+  map_labelling: QUESTION_TYPE_NAMES.map_labelling,
 };
 
 /** The Question Types each Module may use (README section 7). */
@@ -24,8 +31,26 @@ export const TYPES_FOR: Readonly<Record<"reading" | "listening", readonly FormTy
     "matching_headings",
     "sentence_completion",
     "summary_completion",
+    "matching_information",
+    "matching_features",
+    "diagram_label_completion",
+    "short_answer",
+    "table_completion",
+    "flow_chart_completion",
   ],
-  listening: ["multiple_choice", "sentence_completion", "summary_completion"],
+  listening: [
+    "multiple_choice",
+    "true_false_not_given",
+    "yes_no_not_given",
+    "sentence_completion",
+    "summary_completion",
+    "table_completion",
+    "flow_chart_completion",
+    "matching_features",
+    "map_labelling",
+    "diagram_label_completion",
+    "short_answer",
+  ],
 };
 
 /** "Add a question", or what a question of this type is. */
@@ -36,6 +61,13 @@ export const ADD_QUESTION: Readonly<Record<FormType, string>> = {
   matching_headings: "Add a paragraph to match",
   sentence_completion: "Add a sentence",
   summary_completion: "Add a gap",
+  matching_information: "Add a piece of information",
+  matching_features: "Add a statement",
+  short_answer: "Add a question",
+  diagram_label_completion: "Add a label",
+  table_completion: "Add a gap",
+  flow_chart_completion: "Add a gap",
+  map_labelling: "Add a place",
 };
 
 export const SECTION_WORD: Readonly<Record<FormModule, string>> = {
@@ -95,13 +127,15 @@ export const STATE_LINE: Readonly<Record<"draft" | "published" | "hidden", strin
   hidden: "Students cannot see this Test. Its Results are kept.",
 };
 
-export type SaveStatus = "saved" | "saving" | "unsaved" | "failed";
+export type SaveStatus = "saved" | "saving" | "unsaved" | "failed" | "refused";
 
 /** The saved sign beside the title. */
 export function savedWords(status: SaveStatus, state: "draft" | "published" | "hidden"): string {
   if (status === "saving") return "Saving…";
   if (status === "unsaved") return "Not saved yet";
   if (status === "failed") return "Not saved. Check the connection; it tries again as you type.";
+  if (status === "refused")
+    return "Not saved: the recording repeats another Test's. See what to fix.";
   return state === "draft" ? "Saved as a Draft" : "Saved";
 }
 
@@ -135,4 +169,11 @@ export function linkWords(link: LinkState): string {
   const length = link.seconds === null ? "" : `, ${minutesAndSeconds(link.seconds)} long`;
   const listed = link.listed === null ? "" : `, ${link.listed}`;
   return `The video plays${length}${listed}.`;
+}
+
+/** The Test Kind as the form names it; a Listening Test may still have it open (decision 204). */
+export function kindWords(work: Work, named: Readonly<Record<Work["kind"], string>>): string {
+  return work.module === "listening" && work.kindOpen === true
+    ? "Test Kind chosen at the end"
+    : named[work.kind];
 }

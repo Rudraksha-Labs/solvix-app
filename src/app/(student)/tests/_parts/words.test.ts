@@ -1,13 +1,13 @@
-import { figureWords, scoreLine, seeAllWords, takenWords } from "./words";
+import { figureWords, scoreLine, showAllTitle, takenWords } from "./words";
 
-// Ticket 24 (stories 61 and 64): the Tests page's words.
+// Ticket 24 (story 64) and decision 186: the Tests page's words.
 
 describe("the Tests page's words", () => {
   it.each([
-    [1, "See all 1 Test"],
-    [6, "See all 6 Tests"],
-  ])("see all %i", (count, words) => {
-    expect(seeAllWords(count)).toBe(words);
+    ["reading", "express", "Reading Express Mocks"],
+    ["writing", "module", "Writing Module Mocks"],
+  ] as const)("the Show all pop-up of %s %s is %s", (module, kind, words) => {
+    expect(showAllTitle(module, kind)).toBe(words);
   });
 
   it.each([

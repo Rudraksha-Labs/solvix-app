@@ -42,7 +42,7 @@ export function mediaName(
 const RECORDING_SHAPE =
   '"recording" must be exactly one of {"audio": "a-file-name.mp3"} or {"youtube": "the video id"}';
 
-const youtubeId = z
+export const youtubeIdSchema = z
   .string({ error: RECORDING_SHAPE })
   .refine(
     (id) => id === YOUTUBE_PLACEHOLDER || YOUTUBE_ID.test(id),
@@ -52,7 +52,7 @@ const youtubeId = z
 /** A recording: an audio file in the folder, or an unlisted video on the Solvix channel. */
 export const recordingSchema = z
   .strictObject(
-    { audio: mediaName("audio", "the audio file").optional(), youtube: youtubeId.optional() },
+    { audio: mediaName("audio", "the audio file").optional(), youtube: youtubeIdSchema.optional() },
     { error: RECORDING_SHAPE },
   )
   .superRefine((recording, context) => {

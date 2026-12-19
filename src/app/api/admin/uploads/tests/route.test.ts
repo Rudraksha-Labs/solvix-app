@@ -119,7 +119,9 @@ describe("POST /api/admin/uploads/tests (stories 211 to 214)", () => {
     expect(youtube.asked).toEqual(["abcdefghijk"]);
     expect(body).toMatchObject({
       report: {
-        tests: [{ outcome: "draft", reasons: ["Part 1: the YouTube video is private or removed"] }],
+        tests: [
+          { outcome: "draft", reasons: ["The recording: the YouTube video is private or removed"] },
+        ],
       },
     });
   });
@@ -151,7 +153,7 @@ describe("POST /api/admin/uploads/tests (stories 211 to 214)", () => {
     expect((await send(zip, "x".repeat(201))).status).toBe(400);
   });
 
-  it("refuses a body that says it is larger than 200 MB before reading it", async () => {
+  it("refuses a body that says it is larger than 10 MB before reading it", async () => {
     expect((await send(zip, "x.zip", { "content-length": "200000001" })).status).toBe(413);
   });
 

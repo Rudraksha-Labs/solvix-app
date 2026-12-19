@@ -27,6 +27,8 @@ export type FolderCheck =
       readonly ok: true;
       readonly test: TestFile;
       readonly notes: readonly string[];
+      /** Notes on the folder's files alone (files the Test does not name). */
+      readonly fileNotes: readonly string[];
       readonly media: readonly MediaToKeep[];
     }
   | { readonly ok: false; readonly title: string | null; readonly problems: readonly string[] };
@@ -134,6 +136,7 @@ export function checkFolder(files: ReadonlyMap<string, Unpacked>): FolderCheck {
     ok: true,
     test: check.test,
     notes: [...check.notes, ...found.unnamed],
+    fileNotes: found.unnamed,
     media: found.media,
   };
 }

@@ -2,6 +2,8 @@
 import type { ListeningSheet, RecordingState } from "@/modules/attempts";
 
 import { fakeDeck, fakeRecordingActions, LISTENING_SHEET } from "@tests/support/listening";
+import { checkLeft } from "@/lib/forms/recording-place";
+
 import { recordingEngine, REPORT_EVERY_TICKS, TICK_MS } from "./engine";
 
 // Ticket 25 (stories 97 to 104 and 108): the recording drives the players and tells the server
@@ -27,10 +29,12 @@ function engineWith(sheet: ListeningSheet = LISTENING_SHEET, initial = NOT_START
   return { ...fakes, ...told, engine, detach: engine.attach(sheet.parts.map(() => null)) };
 }
 
+const TIMERS = ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] as const;
+
 const settle = (): Promise<void> => vi.advanceTimersByTimeAsync(0).then(() => undefined);
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({ toFake: [...TIMERS] });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -47,17 +51,31 @@ async function playing() {
 }
 
 describe("starting (stories 97 and 98)", () => {
-  it("plays the sample at the chosen volume, and starts only when every part can play", async () => {
+  it("plays the sample at the loudest, and starts only when every part can play", async () => {
     const { deck, engine, actions } = engineWith();
-    engine.setVolume(40);
     engine.playSample();
-    expect(deck.samples).toEqual([40]);
+    expect(deck.samples).toEqual([100]);
     expect(engine.view().sampled).toBe(true);
     engine.heard();
     deck.parts[0]?.events.onReady();
     await engine.start();
     expect(actions.calls.start).toHaveLength(0);
-    expect(deck.parts.every((part) => part.volumes.at(-1) === 40)).toBe(true);
+    expect(deck.parts.every((part) => part.volumes.at(-1) === 100)).toBe(true);
+  });
+
+  it("shows the questions at the press and starts the server's timer only once the sound plays", async () => {
+    const made = engineWith();
+    made.engine.heard();
+    made.deck.parts.forEach((part) => {
+      part.events.onReady();
+    });
+    const pressed = made.engine.start();
+    // The press is in, the sound is not heard yet: the questions show, no timer runs.
+    expect(made.engine.view()).toMatchObject({ flow: { phase: "playing" }, timed: false });
+    expect(made.actions.calls.start).toEqual([]);
+    await pressed;
+    expect(made.actions.calls.start).toEqual([{ attemptId: "a-1" }]);
+    expect(made.engine.view().timed).toBe(true);
   });
 
   it("starts the first part from its beginning and the server's timer with it", async () => {
@@ -94,36 +112,56 @@ describe("playing (stories 101 to 104)", () => {
     ]);
   });
 
-  it("plays the next part when one ends, and tells the server when the last ends", async () => {
+  it("gives 30 seconds after a part, then plays the next by itself, and tells the server when the last ends (decision 215)", async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS, "Date"] });
     const { deck, actions, clocks, engine } = await playing();
     deck.parts[0]?.at(300, 300);
     deck.parts[0]?.events.onEnded();
     await settle();
+    expect(engine.view().flow).toMatchObject({ phase: "checking", part: 0, seconds: 300 });
+    expect(deck.parts[1]?.plays).toEqual([]);
+    expect(actions.calls.report.at(-1)).toEqual({
+      attemptId: "a-1",
+      part: 0,
+      seconds: 300,
+      ended: false,
+    });
+    await vi.advanceTimersByTimeAsync(29_000);
+    const waiting = engine.view().flow;
+    expect(waiting.phase).toBe("checking");
+    expect(checkLeft(waiting.lengths, waiting)).toBe(1);
+    expect(deck.parts[1]?.plays).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(deck.parts[1]?.plays).toEqual([0]);
+    expect(engine.view().flow).toMatchObject({ phase: "playing", part: 1, seconds: 0 });
     expect(actions.calls.report.at(-1)).toEqual({
       attemptId: "a-1",
       part: 1,
       seconds: 0,
       ended: false,
     });
-    deck.parts[1]?.at(200, 200);
+    deck.parts[1]?.at(300, 300);
     deck.parts[1]?.events.onEnded();
     await settle();
-    expect(engine.view().flow.phase).toBe("checking");
+    expect(engine.view().flow).toMatchObject({ phase: "checking", part: 1 });
     expect(actions.calls.report.at(-1)).toEqual({
       attemptId: "a-1",
       part: 1,
-      seconds: 200,
+      seconds: 300,
       ended: true,
     });
     expect(clocks.length).toBeGreaterThanOrEqual(3);
+    // After the last checking time nothing more plays.
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(deck.parts.map((part) => part.plays.length)).toEqual([1, 1]);
   });
 
   it("waits for a press when the browser will not play the next part by itself", async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS, "Date"] });
     const { deck, engine } = await playing();
     deck.parts[1]?.refuse();
     deck.parts[0]?.events.onEnded();
-    await settle();
+    await vi.advanceTimersByTimeAsync(30_000);
     expect(engine.view().flow).toMatchObject({ phase: "resume", part: 1 });
   });
 
@@ -153,9 +191,40 @@ describe("a page opened again (story 103)", () => {
       ended: false,
     });
     await engine.start();
-    expect(deck.parts[1]?.plays).toEqual([30]);
+    expect(deck.parts[1]?.plays[0]).toBeCloseTo(30, 0);
     expect(engine.view().flow.phase).toBe("playing");
     expect(actions.calls.start).toEqual([]);
+  });
+
+  it("counts the wait before the press: the recording went on, into the next part or to its end (decision 209)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const kept = { started: true, place: { part: 0, seconds: 290 }, ended: false };
+      const later = engineWith(LISTENING_SHEET, kept);
+      // 20 seconds on, Part 1 has ended and its checking time is running: nothing plays yet.
+      const checking = engineWith(LISTENING_SHEET, kept);
+      vi.setSystemTime(Date.now() + 20_000);
+      await checking.engine.start();
+      expect(checking.engine.view().flow).toMatchObject({ phase: "checking", part: 0 });
+      expect(checking.deck.parts.flatMap((part) => part.plays)).toEqual([]);
+      expect(checking.actions.calls.report.at(-1)).toMatchObject({ part: 0, ended: false });
+
+      // 70 seconds on: 10 of Part 1, its 30 of checking time, then 30 of Part 2.
+      vi.setSystemTime(Date.now() + 50_000);
+      await later.engine.start();
+      expect(later.deck.parts[0]?.plays).toEqual([]);
+      expect(later.deck.parts[1]?.plays[0]).toBeCloseTo(30, 0);
+      expect(later.engine.view().flow).toMatchObject({ phase: "playing", part: 1 });
+
+      const gone = engineWith(LISTENING_SHEET, kept);
+      vi.setSystemTime(Date.now() + 3_600_000);
+      await gone.engine.start();
+      expect(gone.engine.view().flow.phase).toBe("checking");
+      expect(gone.deck.parts.flatMap((part) => part.plays)).toEqual([]);
+      expect(gone.actions.calls.report.at(-1)).toMatchObject({ ended: true });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -166,7 +235,7 @@ describe("a recording that cannot be played (story 108)", () => {
     expect(engine.view().flow.phase).toBe("broken");
     expect(engine.view().cancel).toBe("cancelling");
     await settle();
-    expect(actions.calls.cancel).toEqual([{ attemptId: "a-1" }]);
+    expect(actions.calls.cancel).toEqual([{ attemptId: "a-1", lost: false }]);
     expect(engine.view().cancel).toBe("done");
   });
 

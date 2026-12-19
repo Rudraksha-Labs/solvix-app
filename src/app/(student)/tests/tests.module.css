@@ -144,7 +144,15 @@
   box-shadow: none;
 }
 
-/* "See all N Tests": a quiet link at the right of the title row, not underlined. */
+/* A box's title row: its Test Kind and count, and "Show all" at the right (decision 186). */
+.boxhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+/* "Show all": a quiet link at the right of the title row, not underlined. */
 .seeall {
   display: inline-flex;
   flex: none;
@@ -376,7 +384,7 @@ a.tcard:active {
   color: var(--m-ink);
 }
 
-/* Under one Module: two boxes, Express Mocks and Module Mocks. */
+/* Each Module's two boxes, Express Mocks and Module Mocks. */
 .tgroups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

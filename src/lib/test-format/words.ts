@@ -17,19 +17,19 @@ export const CURRENT_RELEASE = 1;
 /** README section 7: every Question Type, the Modules that may use it, and its Release. */
 export const QUESTION_TYPES = {
   multiple_choice: { modules: ["reading", "listening"], release: 1 },
-  true_false_not_given: { modules: ["reading"], release: 1 },
-  yes_no_not_given: { modules: ["reading"], release: 1 },
+  true_false_not_given: { modules: ["reading", "listening"], release: 1 },
+  yes_no_not_given: { modules: ["reading", "listening"], release: 1 },
   matching_headings: { modules: ["reading"], release: 1 },
   sentence_completion: { modules: ["reading", "listening"], release: 1 },
   summary_completion: { modules: ["reading", "listening"], release: 1 },
-  matching_information: { modules: ["reading"], release: 3 },
-  matching_features: { modules: ["reading", "listening"], release: 3 },
+  matching_information: { modules: ["reading"], release: 1 },
+  matching_features: { modules: ["reading", "listening"], release: 1 },
   matching_sentence_endings: { modules: ["reading"], release: 3 },
-  table_completion: { modules: ["reading", "listening"], release: 3 },
-  flow_chart_completion: { modules: ["reading", "listening"], release: 3 },
-  diagram_label_completion: { modules: ["reading", "listening"], release: 3 },
-  map_labelling: { modules: ["listening"], release: 3 },
-  short_answer: { modules: ["reading", "listening"], release: 3 },
+  table_completion: { modules: ["reading", "listening"], release: 1 },
+  flow_chart_completion: { modules: ["reading", "listening"], release: 1 },
+  diagram_label_completion: { modules: ["reading", "listening"], release: 1 },
+  map_labelling: { modules: ["listening"], release: 1 },
+  short_answer: { modules: ["reading", "listening"], release: 1 },
 } as const satisfies Record<
   string,
   { readonly modules: readonly ("reading" | "listening")[]; readonly release: number }

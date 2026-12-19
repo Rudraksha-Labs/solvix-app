@@ -50,6 +50,10 @@ export type ResultsPageInput = {
   readonly kind: TestKind | null;
   readonly module: TestModule | null;
   readonly page: number;
+  /** How many to a page; RESULTS_PER_PAGE when not given (decision 186: a box shows five). */
+  readonly size?: number;
+  /** Only Results whose Test's title contains this, in any case, as text (decision 186). */
+  readonly query?: string;
 };
 
 async function writingFigure(db: Executor, done: SubmittedAttempt, at: Date): Promise<ListFigure> {
@@ -90,22 +94,52 @@ async function rowOf(
   };
 }
 
-const pagesOf = (total: number): number => Math.max(1, Math.ceil(total / RESULTS_PER_PAGE));
+const sizeOf = (input: ResultsPageInput): number =>
+  input.size !== undefined && Number.isInteger(input.size) && input.size > 0
+    ? input.size
+    : RESULTS_PER_PAGE;
+
+const pagesOf = (total: number, size: number): number => Math.max(1, Math.ceil(total / size));
+
+/** The furthest any Student's Results are read in one go, to search their titles. */
+const SEARCHED_MAX = 10_000;
 
 async function pageAt(db: Executor, input: ResultsPageInput, page: number) {
+  const size = sizeOf(input);
   return finishedAttemptsPage(db, {
     ...{ studentId: input.studentId, kind: input.kind, module: input.module },
-    ...{ offset: (page - 1) * RESULTS_PER_PAGE, limit: RESULTS_PER_PAGE },
+    ...{ offset: (page - 1) * size, limit: size },
   });
+}
+
+const folded = (text: string): string => text.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * A search reads the Student's Results of that kind and Module, newest first, and keeps those
+ * whose Test's title contains the search; then the page asked for.
+ */
+async function searchedAt(db: Executor, input: ResultsPageInput, page: number, query: string) {
+  const all = await finishedAttemptsPage(db, {
+    ...{ studentId: input.studentId, kind: input.kind, module: input.module },
+    ...{ offset: 0, limit: SEARCHED_MAX },
+  });
+  const found = all.attempts.filter((done) => folded(done.test.title).includes(query));
+  const size = sizeOf(input);
+  return { total: found.length, attempts: found.slice((page - 1) * size, page * size) };
+}
+
+function readAt(db: Executor, input: ResultsPageInput, page: number) {
+  const query = folded(input.query ?? "");
+  return query === "" ? pageAt(db, input, page) : searchedAt(db, input, page, query);
 }
 
 /** The page asked for, or the last one when it is past the end, with how many pages there are. */
 async function foundPage(db: Executor, input: ResultsPageInput) {
   const asked = Number.isInteger(input.page) && input.page > 1 ? input.page : 1;
-  const first = await pageAt(db, input, asked);
-  const pages = pagesOf(first.total);
+  const first = await readAt(db, input, asked);
+  const pages = pagesOf(first.total, sizeOf(input));
   if (asked <= pages) return { found: first, page: asked, pages };
-  return { found: await pageAt(db, input, pages), page: pages, pages };
+  return { found: await readAt(db, input, pages), page: pages, pages };
 }
 
 /** One page of the Student's own Results of one kind, newest first. */

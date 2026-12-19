@@ -9,7 +9,7 @@ import { recordPremiumPeriod } from "@/modules/premium";
 import { importTests, publishTest, testForAdmin } from "@/modules/question-bank";
 import { freshTestDatabase } from "@tests/support/database";
 import { fakeStorage } from "@tests/support/fake-storage";
-import { AUDIO } from "@tests/support/file-fixtures";
+import { namedMp3 } from "@tests/support/file-fixtures";
 
 import {
   attemptInProgress,
@@ -63,32 +63,36 @@ function choiceGroup(from: number, count: number) {
   };
 }
 
-/** A Listening Express Test: one part on an audio file, three questions, five minutes. */
+/**
+ * A Listening Express Test: one part of an audio file, three questions; 4 minutes of recording
+ * and 1 to check, so five minutes (decision 204).
+ */
 const LIBRARY = {
   format: 2,
   module: "listening",
   kind: "express",
   title: "Joining the library",
-  minutes: 5,
   listening: {
-    checkMinutes: 1,
-    parts: [{ recording: { audio: "library.mp3" }, groups: [choiceGroup(1, 3)] }],
+    recording: { audio: "library.mp3" },
+    parts: [{ from: "0:00", to: "4:00", groups: [choiceGroup(1, 3)] }],
   },
 } as const;
 
-/** A Listening Module Test: four parts, two on audio and two on YouTube, 40 questions. */
+/**
+ * A Listening Module Test: four parts of one YouTube video, 40 questions; 38 minutes of
+ * recording and 2 to check, so forty minutes.
+ */
 const MODULE = {
   ...LIBRARY,
   kind: "module",
   title: "Listening in full",
-  minutes: 40,
   listening: {
-    checkMinutes: 2,
+    recording: { youtube: "abcdefghijk" },
     parts: [
-      { recording: { audio: "part-1.mp3" }, groups: [choiceGroup(1, 10)] },
-      { recording: { youtube: "abcdefghijk" }, groups: [choiceGroup(11, 10)] },
-      { recording: { audio: "part-3.mp3" }, groups: [choiceGroup(21, 10)] },
-      { recording: { youtube: "Zyxwvutsrqp" }, groups: [choiceGroup(31, 10)] },
+      { from: "0:00", to: "9:30", groups: [choiceGroup(1, 10)] },
+      { from: "9:30", to: "19:00", groups: [choiceGroup(11, 10)] },
+      { from: "19:00", to: "28:30", groups: [choiceGroup(21, 10)] },
+      { from: "28:30", to: "38:00", groups: [choiceGroup(31, 10)] },
     ],
   },
 } as const;
@@ -105,7 +109,7 @@ async function published(json: unknown, audio: readonly string[]): Promise<strin
   const folder = `t-${randomUUID()}`;
   const files = [
     { name: `${folder}/test.json`, bytes: new TextEncoder().encode(JSON.stringify(json)) },
-    ...audio.map((name) => ({ name: `${folder}/${name}`, bytes: AUDIO.mp3 })),
+    ...audio.map((name) => ({ name: `${folder}/${name}`, bytes: namedMp3(folder) })),
   ];
   const report = await importTests(database().db, store.storage, {
     admin,
@@ -125,7 +129,7 @@ const library = (): Promise<string> => published(LIBRARY, ["library.mp3"]);
 
 /** The Student on Plus, with a Listening Module Mock started. */
 async function moduleOnPlus(studentId: string): Promise<string> {
-  const testId = await published(MODULE, ["part-1.mp3", "part-3.mp3"]);
+  const testId = await published(MODULE, []);
   await recordPremiumPeriod(database().db, {
     studentId,
     tierRank: 1,
@@ -202,33 +206,40 @@ describe("before the recording starts (stories 97 and 98)", () => {
     expect(opened).toMatchObject({
       state: "running",
       module: "listening",
-      minutes: 5,
+      minutes: 4.5,
       deadline: new Date(NOW.getTime() + SOUND_CHECK_MS),
       recording: { started: false, place: null, ended: false },
     });
   });
 
-  it("sends each part's recording, an audio file by a short-lived address, and no answers", async () => {
+  it("sends each part's stretch of the one recording, and no answers (decision 204)", async () => {
     const opened = await open(student, await moduleOnPlus(student), at(1));
     if (opened?.state !== "running" || opened.sheet.module !== "listening")
       throw new Error("not a running Listening Attempt");
     const { sheet } = opened;
-    expect(sheet.checkMinutes).toBe(2);
-    expect(sheet.parts.map((part) => part.recording.kind)).toEqual([
-      "audio",
-      "youtube",
-      "audio",
-      "youtube",
+    expect(sheet.checkSeconds).toBe(30);
+    expect(sheet.parts.map((part) => part.recording)).toEqual([
+      { kind: "youtube", videoId: "abcdefghijk", from: 0, to: 570 },
+      { kind: "youtube", videoId: "abcdefghijk", from: 570, to: 1140 },
+      { kind: "youtube", videoId: "abcdefghijk", from: 1140, to: 1710 },
+      { kind: "youtube", videoId: "abcdefghijk", from: 1710, to: 2280 },
     ]);
-    const first = sheet.parts[0]?.recording;
-    expect(first?.kind === "audio" ? first.url : null).toMatch(
-      /^https:\/\/store\.test\/read\/.+type=audio%2Fmpeg/,
-    );
-    expect(sheet.parts[1]?.recording).toEqual({ kind: "youtube", videoId: "abcdefghijk" });
     expect(sheet.parts.flatMap((part) => part.groups)).toHaveLength(4);
     for (const secret of ["SECRET-EXPLANATION", "SECRET-WHY-NOT", '"source"', "0:42"])
       expect(JSON.stringify(opened)).not.toContain(secret);
     expect(JSON.stringify(sheet)).not.toContain('"answers"');
+  });
+
+  it("sends an audio file's part by a short-lived address, with its stretch", async () => {
+    const opened = await open(student, await started(student, await library()), at(1));
+    if (opened?.state !== "running" || opened.sheet.module !== "listening")
+      throw new Error("not a running Listening Attempt");
+    expect(opened.sheet.checkSeconds).toBe(30);
+    const [only] = opened.sheet.parts;
+    expect(only?.recording).toMatchObject({ kind: "audio", from: 0, to: 240 });
+    expect(only?.recording.kind === "audio" ? only.recording.url : null).toMatch(
+      /^https:\/\/store\.test\/read\/.+type=audio%2Fmpeg/,
+    );
   });
 
   it("is submitted by the clock if the recording is never started in time", async () => {
@@ -241,7 +252,7 @@ describe("before the recording starts (stories 97 and 98)", () => {
 });
 
 describe("starting the recording (story 98)", () => {
-  it("starts the timer: the deadline is the Test's minutes from now", async () => {
+  it("starts the timer: the deadline is the part and its 30 seconds from now (decision 215)", async () => {
     const testId = await library();
     const attemptId = await started(student, testId);
     const result = await startRecording(database().db, {
@@ -249,12 +260,13 @@ describe("starting the recording (story 98)", () => {
       attemptId,
       at: at(3),
     });
-    expect(result).toEqual({ ok: true, deadline: at(8), now: at(3) });
+    expect(result).toEqual({ ok: true, deadline: at(7, 30), now: at(3) });
     expect(await open(student, attemptId, at(4))).toMatchObject({
-      deadline: at(8),
-      recording: { started: true, place: { part: 0, seconds: 0 }, ended: false },
+      deadline: at(7, 30),
+      // A minute on, the recording is a minute in: it never stops (decision 209).
+      recording: { started: true, place: { part: 0, seconds: 60 }, ended: false },
     });
-    expect((await attemptInProgress(database().db, student, at(4)))?.deadline).toEqual(at(8));
+    expect((await attemptInProgress(database().db, student, at(4)))?.deadline).toEqual(at(7, 30));
   });
 
   it("starts once: pressing again, or from a reloaded page, keeps the first start", async () => {
@@ -266,7 +278,7 @@ describe("starting the recording (story 98)", () => {
       attemptId,
       at: at(4),
     });
-    expect(again).toEqual({ ok: true, deadline: at(8), now: at(4) });
+    expect(again).toEqual({ ok: true, deadline: at(7, 30), now: at(4) });
   });
 
   it("is refused for another Student's Attempt, a Reading Attempt and one already closed", async () => {
@@ -291,7 +303,7 @@ describe("starting the recording (story 98)", () => {
     const overdue = await submitOverdueAttempts(database().db, at(9));
     expect(overdue).toHaveLength(1);
     const done = await finishedAttempt(database().db, { studentId: student, attemptId });
-    expect(done).toMatchObject({ state: "submitted", startedAt: at(3), submittedAt: at(8) });
+    expect(done).toMatchObject({ state: "submitted", startedAt: at(3), submittedAt: at(7, 30) });
   });
 });
 
@@ -302,7 +314,7 @@ describe("the place in the recording (story 103)", () => {
     return attemptId;
   }
 
-  it("is kept as reported, and a reloaded page carries on from it", async () => {
+  it("is kept as reported, and a reloaded page carries on from where the recording is by the clock", async () => {
     const attemptId = await playing();
     const result = await report(student, attemptId, { part: 0, seconds: 42.5 }, at(1));
     expect(result).toEqual({
@@ -312,7 +324,27 @@ describe("the place in the recording (story 103)", () => {
       now: at(1),
     });
     expect(await open(student, attemptId, at(1, 10))).toMatchObject({
-      recording: { started: true, place: { part: 0, seconds: 42.5 }, ended: false },
+      recording: { started: true, place: { part: 0, seconds: 70 }, ended: false },
+    });
+  });
+
+  it("is not paused by leaving: a page opened later is on the timetable, each part then its 30 seconds (decisions 209 and 215)", async () => {
+    const attemptId = await playing();
+    await report(student, attemptId, { part: 0, seconds: 30 }, at(0, 30));
+    // Part 1 lasts 9:30; at 9:45 its checking time is half gone.
+    expect(await open(student, attemptId, at(9, 45))).toMatchObject({
+      recording: { started: true, place: { part: 0, seconds: 585 }, ended: false },
+    });
+    // At 10:00 Part 2 starts; at 10:30 it is 30 seconds in.
+    expect(await open(student, attemptId, at(10, 30))).toMatchObject({
+      recording: { started: true, place: { part: 1, seconds: 30 }, ended: false },
+    });
+    expect(await open(student, attemptId, at(39))).toMatchObject({
+      recording: { started: true, place: { part: 3, seconds: 540 }, ended: false },
+    });
+    // The last part has ended: its checking time is running.
+    expect(await open(student, attemptId, at(39, 45))).toMatchObject({
+      recording: { started: true, place: { part: 3, seconds: 585 }, ended: true },
     });
   });
 
@@ -370,18 +402,19 @@ describe("the checking time (story 104)", () => {
     const attemptId = await started(student, testId);
     await startRecording(database().db, { studentId: student, attemptId, at: NOW });
     const result = await report(student, attemptId, { part: 0, seconds: 90, ended: true }, at(2));
-    expect(result).toMatchObject({ ok: true, deadline: at(3) });
+    expect(result).toMatchObject({ ok: true, deadline: at(2, 30) });
     expect(await open(student, attemptId, at(2, 10))).toMatchObject({
-      deadline: at(3),
-      recording: { ended: true },
+      deadline: at(2, 30),
+      // Ten seconds of the 30 are gone: the page opened again shows 20 left.
+      recording: { ended: true, place: { part: 0, seconds: 250 } },
     });
     const again = await report(
       student,
       attemptId,
       { part: 0, seconds: 90, ended: true },
-      at(2, 30),
+      at(2, 20),
     );
-    expect(again).toMatchObject({ ok: true, deadline: at(3) });
+    expect(again).toMatchObject({ ok: true, deadline: at(2, 30) });
   });
 
   it("never gives more time than the timer has left", async () => {
@@ -391,10 +424,10 @@ describe("the checking time (story 104)", () => {
     const result = await report(
       student,
       attemptId,
-      { part: 0, seconds: 270, ended: true },
-      at(4, 30),
+      { part: 0, seconds: 240, ended: true },
+      at(4, 15),
     );
-    expect(result).toMatchObject({ ok: true, deadline: at(5) });
+    expect(result).toMatchObject({ ok: true, deadline: at(4, 30) });
   });
 
   it("does not end the recording from an earlier part", async () => {
@@ -440,5 +473,21 @@ describe("a recording that cannot be played (story 108)", () => {
     await startRecording(database().db, { studentId: student, attemptId, at: at(1) });
     expect(await cancel(student)).toEqual({ ok: false, reason: "started" });
     expect(await expressLeft(student)).toBe(7);
+  });
+
+  it("is cancelled for a lost connection while the recording plays, and the allowance comes back (decision 224)", async () => {
+    const testId = await library();
+    const attemptId = await started(student, testId);
+    await startRecording(database().db, { studentId: student, attemptId, at: at(1) });
+    expect(await expressLeft(student)).toBe(7);
+    const result = await cancelAttempt(database().db, {
+      studentId: student,
+      attemptId,
+      lost: true,
+      at: at(2),
+    });
+    expect(result).toEqual({ ok: true });
+    expect(await expressLeft(student)).toBe(8);
+    expect(await finishedAttempts(database().db, student)).toEqual([]);
   });
 });

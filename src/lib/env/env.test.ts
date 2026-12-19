@@ -6,6 +6,7 @@ const GOOD = {
   SMTP_HOST: "smtp.example",
   SMTP_PORT: "587",
   MAIL_FROM: "no-reply@solvix.example",
+  MAIL_REPLY_TO: "support@solvix.example",
   STORAGE_ENDPOINT: "https://account.r2.cloudflarestorage.com",
   STORAGE_BUCKET: "solvix-files",
   STORAGE_REGION: "auto",
@@ -45,6 +46,7 @@ describe("parseEnv", () => {
 
   it("treats an empty value as missing", () => {
     expect(namesRefused({ ...GOOD, MAIL_FROM: "" })).toEqual(["MAIL_FROM"]);
+    expect(namesRefused({ ...GOOD, MAIL_REPLY_TO: "support" })).toEqual(["MAIL_REPLY_TO"]);
   });
 
   it.each([
