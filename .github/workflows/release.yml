@@ -46,6 +46,9 @@ jobs:
   checks:
     needs: tested
     if: needs.tested.outputs.tested != 'true' && needs.tested.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/checks.yml
     with:
       ref: ${{ github.sha }}
@@ -53,6 +56,9 @@ jobs:
   journeys:
     needs: tested
     if: needs.tested.outputs.tested != 'true' && needs.tested.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/journeys.yml
     with:
       ref: ${{ github.sha }}

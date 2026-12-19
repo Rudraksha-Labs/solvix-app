@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # to stop the other jobs when one fails
 
 concurrency:
   group: checks-${{ github.ref }}-${{ inputs.ref }}
@@ -48,6 +49,14 @@ jobs:
           if [ -n "$CHOSEN" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$BRANCH" = dev ]; then base="$BEFORE"; else base="$(git merge-base origin/dev HEAD || true)"; fi
           .github/scripts/code-changed.sh "$base" HEAD >> "$GITHUB_OUTPUT"
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # Every commit pushed or proposed follows Conventional Commits and credits no AI as co-author.
   # (Not when deploy.yml calls these checks on one chosen commit: there is no range to read.)
@@ -79,6 +88,14 @@ jobs:
             node scripts/check-commit-message.mjs "$RUNNER_TEMP/message" || { echo "::error::Commit $commit breaks the rules above"; status=1; }
           done
           exit $status
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # Format, lint (the strict rules), type check and the secret scan.
   lint:
@@ -97,6 +114,14 @@ jobs:
         run: pnpm check
       - name: Secret scan
         run: pnpm secrets
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # Every test with the coverage gate, against a real PostgreSQL (a fresh database per test file)
   # and MinIO for the file store.
@@ -139,6 +164,14 @@ jobs:
           exit 1
       - name: Tests with coverage
         run: pnpm test
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # The production build, as in the image.
   build:
@@ -161,6 +194,14 @@ jobs:
           key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.ts') }}
           restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm build
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # Known vulnerabilities in the locked dependencies.
   audit:
@@ -177,6 +218,14 @@ jobs:
           node-version: 22
       - name: Dependency audit
         run: pnpm audit --audit-level moderate
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # The check the branch rules require: passes only when every job above passed.
   checks:

@@ -106,6 +106,9 @@ jobs:
   checks:
     needs: resolve
     if: inputs.action == 'deploy' && needs.resolve.outputs.has_image != 'true'
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/checks.yml
     with:
       ref: ${{ needs.resolve.outputs.sha }}
@@ -113,6 +116,9 @@ jobs:
   journeys:
     needs: resolve
     if: inputs.action == 'deploy' && needs.resolve.outputs.has_image != 'true'
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/journeys.yml
     with:
       ref: ${{ needs.resolve.outputs.sha }}

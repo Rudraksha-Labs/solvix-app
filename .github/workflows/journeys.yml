@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # to stop the other jobs when one fails
 
 concurrency:
   group: journeys-${{ github.ref }}-${{ inputs.ref }}
@@ -43,12 +44,20 @@ jobs:
         run: |
           if [ -n "$CHOSEN" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           .github/scripts/code-changed.sh "$BASE" HEAD >> "$GITHUB_OUTPUT"
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   stack:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     strategy:
-      fail-fast: false
+      fail-fast: true # one part failed: the others stop (decision 237)
       matrix:
         part: [journeys, broadcast-1, broadcast-2]
     runs-on: ubuntu-latest
@@ -84,6 +93,14 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down --volumes
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # The check the branch rules require: passes only when all three parts passed. On a draft
   # it passes with nothing run; a draft cannot be merged, and marking it ready runs the parts.
