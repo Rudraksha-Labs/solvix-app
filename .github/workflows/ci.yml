@@ -1,14 +1,19 @@
 name: CI
 
 # ADR 0010: every check of the pre-commit hook runs again here, on the whole project, and cannot
-# be skipped. A push to dev (work is pushed there directly) and every pull request run
-# everything; the release pull request into main is the gate; after its merge, main runs again,
-# builds the image for the server and deploys it (ADR 0002, ticket 46). deploy.yml also calls
-# these checks on one chosen commit (`ref`) before building its image.
+# be skipped. A push to dev (work is pushed there directly) and every pull request run the quick
+# checks. The browser journeys (`stack`, about 20 minutes) run only on a pull request that is
+# ready for review: not on a draft, not on a push, not after the merge into main (owner,
+# 19 December 2026). The release pull request into main is the gate; after its merge, main runs
+# the quick checks again, builds the image for the server and deploys it (ADR 0002, ticket 46).
+# deploy.yml also calls these checks on one chosen commit (`ref`), journeys included, before
+# building its image: that commit may never have been in a pull request.
 on:
   push:
     branches: [dev, main]
   pull_request:
+    # ready_for_review: a draft marked ready runs the browser journeys.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
     inputs:
       ref:
@@ -153,6 +158,8 @@ jobs:
 
   # The image builds, the whole stack starts from it, and the journeys pass against it.
   stack:
+    # Only on a pull request that is ready for review, and on deploy.yml's chosen commit.
+    if: ${{ inputs.ref || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -188,14 +195,23 @@ jobs:
     steps:
       - name: All checks passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
           MESSAGES: ${{ needs.commit-messages.result }}
+          LINT: ${{ needs.lint.result }}
+          TESTS: ${{ needs.tests.result }}
+          BUILD: ${{ needs.build.result }}
+          AUDIT: ${{ needs.audit.result }}
+          STACK: ${{ needs.stack.result }}
           CHOSEN: ${{ inputs.ref }}
+          READY_PR: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
         run: |
-          echo "results: $RESULTS"
+          echo "commit-messages $MESSAGES, lint $LINT, tests $TESTS, build $BUILD, audit $AUDIT, stack $STACK"
           # The commit messages are skipped only when deploy.yml checks one chosen commit.
-          if [ -n "$CHOSEN" ] && [ "$MESSAGES" = skipped ]; then RESULTS="${RESULTS/skipped/success}"; fi
-          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
+          if [ -n "$CHOSEN" ] && [ "$MESSAGES" = skipped ]; then MESSAGES=success; fi
+          # The journeys are skipped on purpose except on a ready pull request and a chosen commit.
+          if [ -z "$CHOSEN" ] && [ "$READY_PR" != true ] && [ "$STACK" = skipped ]; then STACK=success; fi
+          for result in "$MESSAGES" "$LINT" "$TESTS" "$BUILD" "$AUDIT" "$STACK"; do
+            [ "$result" = success ] || exit 1
+          done
 
   # On main, after every check passed (or for deploy.yml's chosen commit): build the image and
   # push it to GitHub's registry (ghcr.io/<owner>/solvix-app:<commit>).
