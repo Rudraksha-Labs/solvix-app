@@ -1,0 +1,91 @@
+name: Release
+
+# Decisions 230 and 231. Every merge into main deploys it (ADR 0002, ticket 46):
+#   1. tested: is the merged code exactly the code of the pull request that was merged, and did that
+#      pull request pass the checks and all three journey parts? (.github/scripts/tested-before.sh)
+#   2. If not, the checks and the journeys run here first, on this commit.
+#   3. image: the commit's image is built and pushed.
+#   4. deploy: the server's deploy.sh switches to it only once it is healthy and goes back by itself
+#      if it isn't; this job fails if the deploy failed or was rolled back. It reaches the server
+#      with the `production` environment's locked SSH key, which can run nothing but ci-entry.sh.
+# One release at a time, never cancelled halfway. About 5 minutes from merge to live.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tested:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tested: ${{ steps.look.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/tested-before.sh >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: tested
+    if: needs.tested.outputs.tested != 'true'
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ github.sha }}
+
+  journeys:
+    needs: tested
+    if: needs.tested.outputs.tested != 'true'
+    uses: ./.github/workflows/journeys.yml
+    with:
+      ref: ${{ github.sha }}
+
+  image:
+    needs: [tested, checks, journeys]
+    if: >-
+      !cancelled() && (needs.tested.outputs.tested == 'true'
+      || (needs.checks.result == 'success' && needs.journeys.result == 'success'))
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      ref: ${{ github.sha }}
+
+  deploy:
+    needs: image
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cloudflared (only when the server is reached through Cloudflare Access)
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+        run: .github/scripts/install-cloudflared.sh
+      - name: Deploy ${{ github.sha }}
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          DEPLOY_REASON: Merged into main
+        run: .github/scripts/deploy-over-ssh.sh deploy "$GITHUB_SHA"
