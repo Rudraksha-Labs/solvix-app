@@ -44,7 +44,7 @@ jobs:
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       DEPLOY_REASON: ${{ inputs.reason }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install cloudflared (only when the server is reached through Cloudflare Access)
         run: .github/scripts/install-cloudflared.sh
       - name: Build the settings
