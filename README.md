@@ -103,6 +103,12 @@ Never bypass them (`--no-verify` is not allowed). In GitHub, one workflow for ea
 
 ## The rules, and why
 
+When a change touches only words (Markdown files and `docs/`), the tests, the build and the
+journeys are skipped, their required checks still pass, and a merge into `main` builds and
+deploys nothing (decision 236). Anything else, workflows and scripts included, runs everything.
+When one job of `checks.yml` or one part of `journeys.yml` fails, the others are stopped at once
+and the run stays red (decision 237).
+
 Solvix is built by one person with AI agents writing most of the code, and code written that way
 drifts. So the rules of [ADR 0010](docs/adr/0010-strict-code-rules-checked-at-every-commit.md)
 are checked by a machine at every commit, and no rule may be switched off in a file or a line:
@@ -239,10 +245,20 @@ migrate step (`node dist/migrate.cjs`), and carries `dist/send-test-mail.cjs`.
 The repository is `Rudraksha-Labs/solvix-app` (public, so GitHub can protect its branches; no
 secret is ever in it: production values live in GitHub's `production-settings`).
 
-- **`dev`** is the default branch and the working branch. Work is committed on `dev` and pushed
-  straight to it (the owner may; every push runs `checks.yml`), or proposed in a pull request,
-  which needs `commit-messages`, `checks`, `journeys` and `pr-title` to pass and the branch up to
-  date. No deletion, no force push.
+- **`dev`** is the default branch, where finished work is gathered. Nobody pushes to it
+  directly, the owner included (decision 235). Every change is made on its own branch from
+  `dev`, then a pull request into `dev`:
+
+  ```sh
+  git switch -c feat/short-name origin/dev   # or fix/…, docs/…, ci/…
+  # commit, then:
+  git push -u origin feat/short-name
+  gh pr create --base dev                    # mark it ready: the journeys run then
+  ```
+
+  The pull request needs `commit-messages`, `checks`, `journeys` and `pr-title` to pass and the
+  branch up to date with `dev`. No deletion, no force push.
+
 - **`main`** is protected: it changes only through a pull request from `dev`, merged with
   **Create a merge commit**, after `commit-messages`, `checks`, `journeys` and `pr-title` pass.
   Nobody can bypass this, the owner included. No direct push, no force push, no deletion.

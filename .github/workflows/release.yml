@@ -5,6 +5,7 @@ name: Release
 #      pull request pass the checks and all three journey parts? (.github/scripts/tested-before.sh)
 #   2. If not, the checks and the journeys run here first, on this commit.
 #   3. image: the commit's image is built and pushed.
+#   (Only words changed, Markdown or docs/: steps 3 and 4 are skipped; decision 236.)
 #   4. deploy: the server's deploy.sh switches to it only once it is healthy and goes back by itself
 #      if it isn't; this job fails if the deploy failed or was rolled back. It reaches the server
 #      with the `production` environment's locked SSH key, which can run nothing but ci-entry.sh.
@@ -28,8 +29,9 @@ jobs:
       actions: read
     outputs:
       tested: ${{ steps.look.outputs.tested }}
+      code: ${{ steps.code.outputs.code }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - id: look
@@ -37,17 +39,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         run: .github/scripts/tested-before.sh >> "$GITHUB_OUTPUT"
+      # Only words changed since main's last tip (decision 236): nothing to build or deploy.
+      - id: code
+        run: .github/scripts/code-changed.sh HEAD^1 HEAD >> "$GITHUB_OUTPUT"
 
   checks:
     needs: tested
-    if: needs.tested.outputs.tested != 'true'
+    if: needs.tested.outputs.tested != 'true' && needs.tested.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/checks.yml
     with:
       ref: ${{ github.sha }}
 
   journeys:
     needs: tested
-    if: needs.tested.outputs.tested != 'true'
+    if: needs.tested.outputs.tested != 'true' && needs.tested.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/journeys.yml
     with:
       ref: ${{ github.sha }}
@@ -55,7 +66,8 @@ jobs:
   image:
     needs: [tested, checks, journeys]
     if: >-
-      !cancelled() && (needs.tested.outputs.tested == 'true'
+      !cancelled() && needs.tested.outputs.code == 'true'
+      && (needs.tested.outputs.tested == 'true'
       || (needs.checks.result == 'success' && needs.journeys.result == 'success'))
     permissions:
       contents: read
@@ -75,7 +87,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install cloudflared (only when the server is reached through Cloudflare Access)
         env:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}

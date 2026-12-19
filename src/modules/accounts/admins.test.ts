@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 
 import { adminActionsAbout } from "@/lib/admin-actions";
-import { createRateLimiter, memoryRateLimitStore } from "@/lib/rate-limit";
 import { freshTestDatabase } from "@tests/support/database";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 import { memoryLogger, type MemoryLogger } from "@tests/support/memory-logger";
@@ -18,6 +17,7 @@ import {
   type RequestContext,
 } from "./index";
 import { adminInvites, sessions, users } from "./tables";
+import { steadyLimiter } from "@tests/support/steady-limiter";
 
 const database = freshTestDatabase();
 const CORRELATION_ID = "1c6f1f2e-3c4d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -39,7 +39,7 @@ beforeEach(() => {
     secret: "solvix-test-session-secret-not-real-0002",
     appUrl: "http://localhost:3000",
     logger: memory.logger,
-    limiter: createRateLimiter(memoryRateLimitStore()),
+    limiter: steadyLimiter(),
     sendMail: (to, message) => {
       sent.push({ to, message });
       return Promise.resolve();

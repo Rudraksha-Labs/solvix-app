@@ -1,6 +1,6 @@
 name: Checks
 
-# ADR 0010; decisions 229, 231 and 232. The quick checks: every check of the pre-commit hook runs
+# ADR 0010; decisions 229, 231, 232 and 236. The quick checks: every check of the pre-commit hook runs
 # again here, on the whole project, and cannot be skipped. Once for each commit: on every push to
 # any branch but main (about 4 minutes). A pull request does not run them again: GitHub ties the
 # results to the commit, so the pull request's required `checks` and `commit-messages` are the
@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # to stop the other jobs when one fails
 
 concurrency:
   group: checks-${{ github.ref }}-${{ inputs.ref }}
@@ -26,13 +27,44 @@ concurrency:
   cancel-in-progress: ${{ !inputs.ref }}
 
 jobs:
+  # Did the code change, or only words (Markdown, docs/)? Only words: the tests, the build and the
+  # audit are not needed (decision 236). A branch is compared with dev as a whole, so a commit of
+  # words cannot hide an earlier commit of code; dev with its last tip, which passed; a chosen
+  # commit (`ref`) always runs everything.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - id: look
+        env:
+          CHOSEN: ${{ inputs.ref }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$CHOSEN" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$BRANCH" = dev ]; then base="$BEFORE"; else base="$(git merge-base origin/dev HEAD || true)"; fi
+          .github/scripts/code-changed.sh "$base" HEAD >> "$GITHUB_OUTPUT"
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
+
   # Every commit pushed or proposed follows Conventional Commits and credits no AI as co-author.
   # (Not when deploy.yml calls these checks on one chosen commit: there is no range to read.)
   commit-messages:
     if: ${{ !inputs.ref }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Check every new commit message
@@ -56,16 +88,24 @@ jobs:
             node scripts/check-commit-message.mjs "$RUNNER_TEMP/message" || { echo "::error::Commit $commit breaks the rules above"; status=1; }
           done
           exit $status
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # Format, lint (the strict rules), type check and the secret scan.
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -74,10 +114,20 @@ jobs:
         run: pnpm check
       - name: Secret scan
         run: pnpm secrets
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # Every test with the coverage gate, against a real PostgreSQL (a fresh database per test file)
   # and MinIO for the file store.
   tests:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -91,11 +141,11 @@ jobs:
           --health-cmd "pg_isready -U solvix -d solvix" --health-interval 2s --health-timeout 5s
           --health-retries 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -114,54 +164,95 @@ jobs:
           exit 1
       - name: Tests with coverage
         run: pnpm test
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # The production build, as in the image.
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .next/cache
           key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.ts') }}
           restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm build
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # Known vulnerabilities in the locked dependencies.
   audit:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Dependency audit
         run: pnpm audit --audit-level moderate
+      # One job failed: stop the others at once (decision 237); the run stays red.
+      - name: Stop the other jobs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run cancel "$RUN" --repo "$REPOSITORY"
 
   # The check the branch rules require: passes only when every job above passed.
   checks:
     if: always()
-    needs: [commit-messages, lint, tests, build, audit]
+    needs: [changes, commit-messages, lint, tests, build, audit]
     runs-on: ubuntu-latest
     steps:
       - name: All checks passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
           MESSAGES: ${{ needs.commit-messages.result }}
+          LINT: ${{ needs.lint.result }}
+          TESTS: ${{ needs.tests.result }}
+          BUILD: ${{ needs.build.result }}
+          AUDIT: ${{ needs.audit.result }}
           CHOSEN: ${{ inputs.ref }}
         run: |
-          echo "results: $RESULTS"
+          echo "changes $CHANGES (code: $CODE), commit-messages $MESSAGES, lint $LINT, tests $TESTS, build $BUILD, audit $AUDIT"
           # The commit messages are skipped only when one chosen commit is checked.
-          if [ -n "$CHOSEN" ] && [ "$MESSAGES" = skipped ]; then RESULTS="${RESULTS/skipped/success}"; fi
-          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
+          if [ -n "$CHOSEN" ] && [ "$MESSAGES" = skipped ]; then MESSAGES=success; fi
+          # Only words changed: the tests, the build and the audit were not needed.
+          if [ "$CHANGES" = success ] && [ "$CODE" = false ]; then
+            echo "Only words changed: the tests, the build and the audit were not run."
+            for result in "$MESSAGES" "$LINT"; do [ "$result" = success ] || exit 1; done
+            exit 0
+          fi
+          for result in "$CHANGES" "$MESSAGES" "$LINT" "$TESTS" "$BUILD" "$AUDIT"; do
+            [ "$result" = success ] || exit 1
+          done
