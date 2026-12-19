@@ -217,9 +217,15 @@ test("a Student takes a Listening Express Mock with a local audio file", async (
   await confirmedStudent(page, request);
   const testId = await publishedTest(browser, baseURL);
   // The Tests page shows a few Express Mocks; "Show all" has every one, in pages, with a search.
+  // It is there only when the box has more than it shows (a fresh database may have only a few).
   await page.goto("/tests?module=listening");
-  await page.getByRole("link", { name: "Show all: Listening Express Mocks" }).click();
-  await page.getByRole("searchbox", { name: "Search by title" }).fill("Library visit");
+  const box = page.getByRole("region", { name: /Express Mocks/ });
+  await expect(box).toBeVisible();
+  const showAll = box.getByRole("link", { name: "Show all: Listening Express Mocks" });
+  if ((await showAll.count()) > 0) {
+    await showAll.click();
+    await page.getByRole("searchbox", { name: "Search by title" }).fill("Library visit");
+  }
   await expect(page.getByRole("link", { name: /Library visit/ }).first()).toBeVisible();
   await started(page, testId);
   await listen(page);

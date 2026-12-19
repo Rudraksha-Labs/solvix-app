@@ -137,7 +137,8 @@ async function startThroughThePage(page: Page, testId: string): Promise<string> 
   await expect(page.getByRole("heading", { name: "What is inside" })).toBeVisible();
   await expect(page.getByText("One passage: “After dark”")).toBeVisible();
   // One line with the count, not a line for each Question Type (decision 216).
-  await expect(page.getByText(/^\d+ questions$/)).toBeVisible();
+  const inside = page.getByRole("region", { name: "What is inside" });
+  await expect(inside.getByText(/^\d+ questions$/)).toBeVisible();
   await expect(page.getByText(/^Multiple Choice: /)).toHaveCount(0);
   await expect(page.getByText("The timer cannot be paused.")).toBeVisible();
   await expect(
