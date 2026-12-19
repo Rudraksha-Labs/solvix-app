@@ -89,9 +89,17 @@ Husky runs the checks when you commit (not when you push; there is no pre-push h
   (`scripts/check-commit-message.mjs`). The same holds for pull-request descriptions: no
   `Co-Authored-By:` and no "Generated with" line naming an AI agent or tool.
 
-Never bypass them (`--no-verify` is not allowed). CI (`.github/workflows/ci.yml`) runs all of it
-again on the whole project, plus every test with coverage, the build, `pnpm audit`, the Docker
-image and the journeys against the stack; `pr-title.yml` checks pull-request titles.
+Never bypass them (`--no-verify` is not allowed). In GitHub, one workflow for each job:
+
+| Workflow                                               | When                                                  | What                                                                                                                                 |
+| ------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `checks.yml`                                           | every push to `dev`, every pull request               | all of the above again on the whole project, every test with coverage, the build, `pnpm audit` (about 4 minutes)                     |
+| `journeys.yml`                                         | a pull request that is ready for review (not a draft) | the browser journeys against the whole stack, in three parts at once (about 10 minutes)                                              |
+| `pr-title.yml`                                         | every pull request                                    | the title follows the commit rules                                                                                                   |
+| `release.yml`                                          | every merge into `main`                               | skips the checks when the same code passed them on its pull request, builds the image (`image.yml`) and deploys it (about 5 minutes) |
+| `deploy.yml`                                           | by hand                                               | deploy a chosen commit, go back, see what is live                                                                                    |
+| `settings.yml`, `database-password.yml`                | by hand, with the owner's approval                    | production settings                                                                                                                  |
+| `backup.yml`, `nightly-backup.yml`, `clean-images.yml` | by hand and on a schedule                             | backups, and old images removed                                                                                                      |
 
 ## The rules, and why
 
@@ -232,15 +240,22 @@ The repository is `Rudraksha-Labs/solvix-app` (public, so GitHub can protect its
 secret is ever in it: production values live in GitHub's `production-settings`).
 
 - **`dev`** is the default branch and the working branch. Work is committed on `dev` and pushed
-  straight to it; every push runs all of CI. Its ruleset only refuses deleting it and force
-  pushes.
+  straight to it (the owner may; every push runs `checks.yml`), or proposed in a pull request,
+  which needs `commit-messages`, `checks`, `journeys` and `pr-title` to pass and the branch up to
+  date. No deletion, no force push.
 - **`main`** is protected: it changes only through a pull request from `dev`, merged with
-  **Create a merge commit**, after the required checks `checks` and `pr-title` pass. No direct
-  push, no force push, no deletion. A merge into `main` builds the image for the server.
+  **Create a merge commit**, after `commit-messages`, `checks`, `journeys` and `pr-title` pass.
+  Nobody can bypass this, the owner included. No direct push, no force push, no deletion.
+- **Every merge into `main` deploys** (`release.yml`).
 - **No syncing back.** `main` does not require branches to be up to date, and only ever receives
   `dev`, so `main` is never merged back into `dev`. The next release pull request may say "This
   branch is out-of-date with the base branch": that is only a notice. Never press "Update
   branch" there.
-- **A release:** open a pull request `dev` → `main` whose title follows Conventional Commits
-  (`feat: release vX.Y.Z, …`, at most 72 characters) and whose body is the release notes; merge
-  it with a merge commit; publish a GitHub Release `vX.Y.Z` targeting `main`.
+- **A release:**
+  1. Open a pull request `dev` → `main` whose title follows Conventional Commits
+     (`feat: release vX.Y.Z, …`, at most 72 characters) and whose body is the release notes.
+     Draft a GitHub Release `vX.Y.Z` targeting `main` with the same notes.
+  2. Wait for every check (about 10 minutes). Claude never merges: it tells the owner when the
+     pull request is ready.
+  3. The owner merges it with a merge commit. `release.yml` deploys it (about 5 minutes).
+  4. Check the site, then publish the draft release.
