@@ -91,15 +91,15 @@ Husky runs the checks when you commit (not when you push; there is no pre-push h
 
 Never bypass them (`--no-verify` is not allowed). In GitHub, one workflow for each job:
 
-| Workflow                                               | When                                                  | What                                                                                                                                 |
-| ------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `checks.yml`                                           | every push to `dev`, every pull request               | all of the above again on the whole project, every test with coverage, the build, `pnpm audit` (about 4 minutes)                     |
-| `journeys.yml`                                         | a pull request that is ready for review (not a draft) | the browser journeys against the whole stack, in three parts at once (about 10 minutes)                                              |
-| `pr-title.yml`                                         | every pull request                                    | the title follows the commit rules                                                                                                   |
-| `release.yml`                                          | every merge into `main`                               | skips the checks when the same code passed them on its pull request, builds the image (`image.yml`) and deploys it (about 5 minutes) |
-| `deploy.yml`                                           | by hand                                               | deploy a chosen commit, go back, see what is live                                                                                    |
-| `settings.yml`, `database-password.yml`                | by hand, with the owner's approval                    | production settings                                                                                                                  |
-| `backup.yml`, `nightly-backup.yml`, `clean-images.yml` | by hand and on a schedule                             | backups, and old images removed                                                                                                      |
+| Workflow                                               | When                                                       | What                                                                                                                                 |
+| ------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `checks.yml`                                           | every push to any branch but `main` (once for each commit) | all of the above again on the whole project, every test with coverage, the build, `pnpm audit` (about 4 minutes)                     |
+| `journeys.yml`                                         | a pull request that is ready for review (not a draft)      | the browser journeys against the whole stack, in three parts at once (about 10 minutes)                                              |
+| `pr-title.yml`                                         | every pull request                                         | the title follows the commit rules                                                                                                   |
+| `release.yml`                                          | every merge into `main`                                    | skips the checks when the same code passed them on its pull request, builds the image (`image.yml`) and deploys it (about 5 minutes) |
+| `deploy.yml`                                           | by hand                                                    | deploy a chosen commit, go back, see what is live                                                                                    |
+| `settings.yml`, `database-password.yml`                | by hand, with the owner's approval                         | production settings                                                                                                                  |
+| `backup.yml`, `nightly-backup.yml`, `clean-images.yml` | by hand and on a schedule                                  | backups, and old images removed                                                                                                      |
 
 ## The rules, and why
 

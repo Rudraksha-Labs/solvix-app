@@ -1,13 +1,15 @@
 name: Checks
 
-# ADR 0010; decisions 229 and 231. The quick checks: every check of the pre-commit hook runs again
-# here, on the whole project, and cannot be skipped. On every push to dev (work is pushed there
-# directly) and every pull request, about 4 minutes. The browser journeys are their own workflow
-# (journeys.yml); release.yml and deploy.yml call this one on one chosen commit (`ref`).
+# ADR 0010; decisions 229, 231 and 232. The quick checks: every check of the pre-commit hook runs
+# again here, on the whole project, and cannot be skipped. Once for each commit: on every push to
+# any branch but main (about 4 minutes). A pull request does not run them again: GitHub ties the
+# results to the commit, so the pull request's required `checks` and `commit-messages` are the
+# ones its newest commit got when it was pushed. main is release.yml's. The browser journeys are
+# their own workflow (journeys.yml); release.yml and deploy.yml call this one on one chosen
+# commit (`ref`).
 on:
   push:
-    branches: [dev]
-  pull_request:
+    branches-ignore: [main]
   workflow_call:
     inputs:
       ref:
@@ -20,7 +22,8 @@ permissions:
 
 concurrency:
   group: checks-${{ github.ref }}-${{ inputs.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer push to the same branch replaces a run that is still going.
+  cancel-in-progress: ${{ !inputs.ref }}
 
 jobs:
   # Every commit pushed or proposed follows Conventional Commits and credits no AI as co-author.

@@ -3,8 +3,8 @@
 # (Decisions 230 and 231; called by release.yml.) Prints "tested=true" for $GITHUB_OUTPUT when both hold:
 #   1. HEAD is a merge commit whose code (its tree) is the same as its second parent's, the tip of
 #      the pull request that was merged;
-#   2. on a pull request for that tip, the Checks workflow passed and the Journeys workflow passed
-#      with all three parts (the `stack` jobs) run, not skipped.
+#   2. the Checks workflow passed on that tip when it was pushed, and on a pull request for it the
+#      Journeys workflow passed with all three parts (the `stack` jobs) run, not skipped.
 # Otherwise it prints "tested=false", and main runs every check itself. It never fails the run.
 #
 # Needs: a checkout with the merge's parents (fetch-depth 2), GH_TOKEN with actions: read, and
@@ -22,10 +22,10 @@ tip="$(git rev-parse HEAD^2)"
 [[ "$(git rev-parse 'HEAD^{tree}')" == "$(git rev-parse "$tip^{tree}")" ]] ||
   answer false "The merged code differs from the pull request's ${tip:0:12}: every check runs."
 
-# The quick checks passed on a pull request for that tip.
-checks="$(gh api "repos/$REPOSITORY/actions/workflows/checks.yml/runs?event=pull_request&head_sha=$tip&status=success&per_page=1" \
+# The quick checks passed on that tip (they run once, when it was pushed).
+checks="$(gh api "repos/$REPOSITORY/actions/workflows/checks.yml/runs?event=push&head_sha=$tip&status=success&per_page=1" \
   --jq '.total_count' 2>/dev/null)" || answer false "Could not read the pull request's runs: every check runs."
-[[ "${checks:-0}" -gt 0 ]] || answer false "The checks did not pass on a pull request for ${tip:0:12}: every check runs."
+[[ "${checks:-0}" -gt 0 ]] || answer false "The checks did not pass on ${tip:0:12}: every check runs."
 
 # And the journeys: all three parts passed, none skipped (a draft's run has none: not enough).
 runs="$(gh api "repos/$REPOSITORY/actions/workflows/journeys.yml/runs?event=pull_request&head_sha=$tip&status=success&per_page=20" \
