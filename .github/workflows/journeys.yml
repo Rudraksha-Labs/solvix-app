@@ -1,6 +1,6 @@
 name: Journeys
 
-# Decisions 229 and 230. The browser journeys: the image builds, the whole stack starts from it,
+# Decisions 229, 230 and 236. The browser journeys: the image builds, the whole stack starts from it,
 # and every journey passes against it in a real browser. Only on a pull request that is ready for
 # review (not a draft; marking a draft ready starts them) and when release.yml or deploy.yml calls
 # it on one chosen commit (`ref`). Three parts at once, each on its own stack: the ordinary
@@ -24,8 +24,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  stack:
+  # Did the pull request change code, or only words (Markdown, docs/)? Only words: no journeys
+  # (decision 236). Not on a draft; a chosen commit (`ref`) always runs them.
+  changes:
     if: ${{ inputs.ref || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - id: look
+        env:
+          CHOSEN: ${{ inputs.ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$CHOSEN" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          .github/scripts/code-changed.sh "$BASE" HEAD >> "$GITHUB_OUTPUT"
+
+  stack:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -68,17 +89,23 @@ jobs:
   # it passes with nothing run; a draft cannot be merged, and marking it ready runs the parts.
   journeys:
     if: always()
-    needs: stack
+    needs: [changes, stack]
     runs-on: ubuntu-latest
     steps:
       - name: All journeys passed
         env:
           STACK: ${{ needs.stack.result }}
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
           DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         run: |
           echo "journeys: $STACK"
           if [ "$DRAFT" = true ] && [ "$STACK" = skipped ]; then
             echo "A draft: the journeys run when it is marked ready."
+            exit 0
+          fi
+          if [ "$CHANGES" = success ] && [ "$CODE" = false ] && [ "$STACK" = skipped ]; then
+            echo "Only words changed: no journeys were needed."
             exit 0
           fi
           [ "$STACK" = success ]

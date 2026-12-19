@@ -103,6 +103,10 @@ Never bypass them (`--no-verify` is not allowed). In GitHub, one workflow for ea
 
 ## The rules, and why
 
+When a change touches only words (Markdown files and `docs/`), the tests, the build and the
+journeys are skipped, their required checks still pass, and a merge into `main` builds and
+deploys nothing (decision 236). Anything else, workflows and scripts included, runs everything.
+
 Solvix is built by one person with AI agents writing most of the code, and code written that way
 drifts. So the rules of [ADR 0010](docs/adr/0010-strict-code-rules-checked-at-every-commit.md)
 are checked by a machine at every commit, and no rule may be switched off in a file or a line:
