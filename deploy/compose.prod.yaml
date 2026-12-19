@@ -1,0 +1,173 @@
+# Production on the shared VPS in Nepal (2 vCPU, 4 GB, 50 GB disk, Ubuntu 24.04), beside the
+# consultancy CRM (ADR 0002; decisions 205, 206 and 227). Run it through deploy.sh, never by
+# hand: it starts the database, runs the migrate step, then switches the app and the worker only
+# once the app's health check passes, and goes back to the last good version if it doesn't.
+# Images come from GitHub's registry (ghcr.io), built by CI; nothing is built on the server.
+#
+# Here: PostgreSQL, the app, its job worker and Solvix's own Cloudflare Tunnel. Files are in
+# Cloudflare R2 (the browser uploads to it with signed addresses), so no file store runs here;
+# mail goes through Brevo (SMTP_* in .env.app). No port is published: cloudflared reaches the
+# app on this project's private network, and only the app, the worker and the one-off steps
+# reach PostgreSQL. Every name starts with `solvix` so nothing meets the CRM's.
+#
+# Memory limits (Solvix's share of the 4 GB; the CRM keeps 1280 MB and the system the rest):
+# postgres 384 + app 384 + worker 256 + cloudflared 64 = 1088 MB. The one-off steps (`migrate`
+# 256, `dbdump` 128) run only during a deploy. The server's swap file covers short peaks.
+name: solvix
+
+x-logging:
+  &logging # Docker keeps at most 3 x 10 MB of logs per container, so logs never fill the disk.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  image: ${APP_IMAGE:?deploy.sh sets APP_IMAGE}
+  env_file: .env.app
+  read_only: true
+  logging: *logging
+  networks: [solvix]
+
+services:
+  # The database. Data on the `solvix-postgres-data` volume; no port. Backed up once a day by
+  # backup.sh (pg_dump inside this container), and copied before every deploy's migrations.
+  # Upgrading the major version (17) needs a dump and restore, never just a new tag.
+  postgres:
+    image: postgres:17.11-alpine
+    env_file: .env.postgres
+    command:
+      - postgres
+      - -c
+      - max_connections=40
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=48MB
+      - -c
+      - max_wal_size=512MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - log_min_duration_statement=1000
+    restart: unless-stopped
+    shm_size: 96m
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 384m
+    logging: *logging
+    networks: [solvix]
+
+  # Once per deploy, before the new version starts (deploy.sh); not started by `up`. Runs every
+  # migration not yet run, seeds each Setting once, creates the first Admin from FIRST_ADMIN_*
+  # when no account has that email, and looks at the file store. Only the migrations can fail it.
+  migrate:
+    <<: *app
+    command: ["node", "dist/migrate.cjs"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    profiles: ["migrate"]
+    mem_limit: 256m
+
+  # A copy of the database before each deploy's migrations, written by deploy.sh into BACKUP_DIR
+  # (the last 5, on the server only). Not started by `up`. Same major version as `postgres`.
+  dbdump:
+    image: ${DUMP_IMAGE:-postgres:17.11-alpine}
+    command:
+      - sh
+      - -c
+      - >-
+        PGPASSWORD="$$POSTGRES_PASSWORD" pg_dump --format=custom --compress=6
+        --host=postgres --username="$$POSTGRES_USER" --dbname="$$POSTGRES_DB"
+    env_file: .env.postgres
+    restart: "no"
+    profiles: ["dump"]
+    mem_limit: 128m
+    logging: *logging
+    networks: [solvix]
+
+  # The Next.js application. A deploy switches to a new one only once the image's health check
+  # (/api/health: the app answers and its database does) passes.
+  app:
+    <<: *app
+    environment:
+      # Node's heap stays well inside the container's limit.
+      NODE_OPTIONS: "--max-old-space-size=256"
+    restart: unless-stopped
+    tmpfs:
+      - /tmp
+      # The one place Next.js writes at run time; 1000 is the image's node user.
+      - /app/.next/cache:uid=1000,gid=1000,mode=0700
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch("http://127.0.0.1:3000/api/health", { signal: AbortSignal.timeout(4000) })
+          .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    mem_limit: 384m
+
+  # The job worker (ADR 0008): the same image with another command. SIGTERM (a deploy) lets the
+  # running job finish.
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.cjs"]
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=192"
+    restart: unless-stopped
+    stop_grace_period: 1m
+    tmpfs:
+      - /tmp
+    # Only "the process answers": the image's own check asks the app's address, which the worker
+    # doesn't serve, and `docker compose up --wait` can't wait on a container whose check is off.
+    # Whether the worker really works is its heartbeat, reported by the app's /api/health.
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+    mem_limit: 256m
+
+  # Solvix's own Cloudflare Tunnel (decision 205). Its routes are set in Cloudflare:
+  # solvix.<domain> -> http://app:3000, and solvix-deploy.<domain> -> ssh://host.docker.internal:22
+  # behind Cloudflare Access (GitHub's deploys; port 22 stays closed to the internet).
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.0
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?put TUNNEL_TOKEN in deploy/.env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    logging: *logging
+    networks: [solvix]
+
+networks:
+  solvix:
+    name: solvix
+    driver: bridge
+
+volumes:
+  postgres-data:
+    name: solvix-postgres-data

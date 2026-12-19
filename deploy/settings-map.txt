@@ -1,0 +1,58 @@
+# Which production setting goes into which server file (ticket 46; follows the CRM's map).
+#
+# Read by deploy/settings.sh on the server and by .github/scripts/build-settings.py in the
+# Settings workflow. Every value lives in GitHub, in this repository's `production-settings`
+# environment (and the password manager): KIND `secret` is an environment secret (hidden once
+# saved), `var` an environment variable (readable). NEED `required` must be set; `optional` may
+# be left out. RULE `fixed` can't change once set (it would break stored data); `dbpass` changes
+# only through the Database password workflow (Settings refuses a new one).
+#
+# The files, all mode 600 beside deploy.sh on the server:
+#   .env           deploy.sh, backup.sh and the tunnel
+#   .env.postgres  the database container (and the pre-migration copy)
+#   .env.app       the app, the worker and the migrate step. settings.sh also writes
+#                  DATABASE_URL into it, made from POSTGRES_* (never set it here).
+#
+# NAME                       FILES                        KIND    NEED      RULE
+REGISTRY                     .env                         var     required  -
+REGISTRY_USER                .env                         var     required  -
+REGISTRY_TOKEN               .env                         secret  required  -
+BACKUP_DIR                   .env                         var     optional  -
+DUMP_IMAGE                   .env                         var     optional  -
+TUNNEL_TOKEN                 .env                         secret  required  -
+BACKUP_AGE_RECIPIENT         .env                         var     required  -
+BACKUP_BUCKET                .env                         var     optional  -
+BACKUP_S3_ENDPOINT           .env                         var     required  -
+BACKUP_S3_ACCESS_KEY_ID      .env                         secret  required  -
+BACKUP_S3_SECRET_ACCESS_KEY  .env                         secret  required  -
+BACKUP_LOCAL_DIR             .env                         var     optional  -
+BACKUP_LOCAL_KEEP            .env                         var     optional  -
+BACKUP_KEEP_DAYS             .env                         var     optional  -
+BACKUP_MAX_AGE_HOURS         .env                         var     optional  -
+POSTGRES_DB                  .env.postgres                var     required  fixed
+POSTGRES_USER                .env.postgres                var     required  fixed
+POSTGRES_PASSWORD            .env.postgres                secret  required  dbpass
+APP_URL                      .env.app                     var     required  -
+LOG_LEVEL                    .env.app                     var     optional  -
+SMTP_HOST                    .env.app                     var     required  -
+SMTP_PORT                    .env.app                     var     required  -
+SMTP_USER                    .env.app                     secret  required  -
+SMTP_PASSWORD                .env.app                     secret  required  -
+MAIL_FROM                    .env.app                     var     required  -
+MAIL_REPLY_TO                .env.app                     var     required  -
+STORAGE_ENDPOINT             .env.app                     var     required  -
+STORAGE_BUCKET               .env.app                     var     required  -
+STORAGE_REGION               .env.app                     var     required  -
+STORAGE_ACCESS_KEY_ID        .env.app                     secret  required  -
+STORAGE_SECRET_ACCESS_KEY    .env.app                     secret  required  -
+YOUTUBE_API_KEY              .env.app                     secret  optional  -
+SETTINGS_ENCRYPTION_KEY      .env.app                     secret  required  fixed
+SESSION_SECRET               .env.app                     secret  required  -
+PROVIDER                     .env.app                     var     optional  -
+API_KEY                      .env.app                     secret  optional  -
+MODEL                        .env.app                     var     optional  -
+TEMPERATURE                  .env.app                     var     optional  -
+CALLS_PER_MINUTE             .env.app                     var     optional  -
+FIRST_ADMIN_NAME             .env.app                     var     optional  -
+FIRST_ADMIN_EMAIL            .env.app                     var     optional  -
+FIRST_ADMIN_PASSWORD         .env.app                     secret  optional  -

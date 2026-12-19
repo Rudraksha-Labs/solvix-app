@@ -2,23 +2,36 @@ name: CI
 
 # ADR 0010: every check of the pre-commit hook runs again here, on the whole project, and cannot
 # be skipped. A push to dev (work is pushed there directly) and every pull request run
-# everything; the release pull request into main is the gate; after its merge, main runs again
-# and builds the image for the server (ADR 0002).
+# everything; the release pull request into main is the gate; after its merge, main runs again,
+# builds the image for the server and deploys it (ADR 0002, ticket 46). deploy.yml also calls
+# these checks on one chosen commit (`ref`) before building its image.
 on:
   push:
     branches: [dev, main]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check (deploy.yml's chosen commit)
+        type: string
+        required: true
+      build_image:
+        description: Also build and push that commit's image (when the registry lacks it)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Every commit pushed or proposed follows Conventional Commits and credits no AI as co-author.
+  # (Not when deploy.yml calls these checks on one chosen commit: there is no range to read.)
   commit-messages:
+    if: ${{ !inputs.ref }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +64,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -79,6 +94,8 @@ jobs:
           --health-retries 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -105,6 +122,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -123,6 +142,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -135,6 +156,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -166,26 +189,35 @@ jobs:
       - name: All checks passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          MESSAGES: ${{ needs.commit-messages.result }}
+          CHOSEN: ${{ inputs.ref }}
         run: |
           echo "results: $RESULTS"
+          # The commit messages are skipped only when deploy.yml checks one chosen commit.
+          if [ -n "$CHOSEN" ] && [ "$MESSAGES" = skipped ]; then RESULTS="${RESULTS/skipped/success}"; fi
           for result in $RESULTS; do [ "$result" = success ] || exit 1; done
 
-  # On main, after every check passed: build the image and push it to GitHub's registry
-  # (ghcr.io/<owner>/solvix-app:<commit>). Deploying it is ticket 46.
+  # On main, after every check passed (or for deploy.yml's chosen commit): build the image and
+  # push it to GitHub's registry (ghcr.io/<owner>/solvix-app:<commit>).
   image:
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && needs.checks.result == 'success'
+      && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.build_image)
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - id: name
         name: Image name (the registry wants the owner in lower case)
         env:
           OWNER: ${{ github.repository_owner }}
-        run: echo "image=ghcr.io/${OWNER,,}/solvix-app:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          COMMIT: ${{ inputs.ref || github.sha }}
+        run: echo "image=ghcr.io/${OWNER,,}/solvix-app:${COMMIT}" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -198,6 +230,37 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ steps.name.outputs.image }}
+          # Links the package to this repository, so this repository's token may clean it up.
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=app
           cache-to: type=gha,mode=max,scope=app
+
+  # Then deploy it (ticket 46): the server's deploy.sh switches to it only once it is healthy and
+  # goes back by itself if it isn't; this job fails if the deploy failed or was rolled back. It
+  # reaches the server with the `production` environment's locked SSH key, which can run nothing
+  # but ci-entry.sh. One deploy at a time, never cancelled halfway.
+  deploy:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cloudflared (only when the server is reached through Cloudflare Access)
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+        run: .github/scripts/install-cloudflared.sh
+      - name: Deploy ${{ github.sha }}
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          DEPLOY_REASON: Merged into main
+        run: .github/scripts/deploy-over-ssh.sh deploy "$GITHUB_SHA"

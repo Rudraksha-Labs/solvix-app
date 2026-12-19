@@ -1,0 +1,13 @@
+# Once a day at 15:15 Nepal time, an hour after the CRM's (14:15) so the two never run together,
+# and at boot if one was missed: the one backup a day (decision 206). The nightly GitHub run
+# (about 02:30 Nepal time) only checks that it is recent.
+[Unit]
+Description=Solvix database backup once a day
+
+[Timer]
+OnCalendar=*-*-* 15:15:00 Asia/Kathmandu
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
