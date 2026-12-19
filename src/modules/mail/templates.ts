@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 import type { OptionalEmail } from "./choices";
-import { renderLayout, type RenderedMail } from "./layout";
+import { renderLayout, type MailContent, type RenderedMail } from "./layout";
 import {
   premiumDecidedMessage,
   premiumEndedMessage,
   premiumEndingMessage,
   premiumRequestMessage,
-  renderPremiumMail,
+  premiumMailContent,
 } from "./premium-mail";
 
 /**
@@ -96,44 +96,46 @@ export function optionalEmailOf(template: TemplateName): OptionalEmail | null {
   return template === "new-tests" ? "new-tests" : null;
 }
 
-function newTestsMail(count: number, appUrl: string): RenderedMail {
+function newTestsMail(count: number, appUrl: string): MailContent {
   const tests = count === 1 ? "1 new Test is" : `${String(count)} new Tests are`;
-  return renderLayout({
+  return {
     subject: "New Tests on Solvix",
     heading: "New Tests are ready",
     paragraphs: [`${tests} ready to take on Solvix.`],
     action: { label: "See the Tests", url: new URL("/tests", appUrl).toString() },
     footer: SWITCHED_ON,
-  });
+  };
 }
 
-function confirmCodeMail(code: string): RenderedMail {
-  return renderLayout({
+function confirmCodeMail(code: string): MailContent {
+  return {
     subject: `Your Solvix code: ${code}`,
     heading: "Confirm your email",
     paragraphs: [
-      `Your code is ${code}. Type it on the Solvix page that asked for it.`,
+      "Type this code on the Solvix page that asked for it.",
       "The code works once and for 30 minutes. If you did not create a Solvix account, you can ignore this email.",
     ],
+    code,
     footer: ALWAYS_SENT_TO_ADDRESS,
-  });
+  };
 }
 
-function resetCodeMail(code: string): RenderedMail {
-  return renderLayout({
+function resetCodeMail(code: string): MailContent {
+  return {
     subject: `Your Solvix password reset code: ${code}`,
     heading: "Choose a new password",
     paragraphs: [
-      `Your code is ${code}. Type it on the Solvix page that asked for it, then choose a new password.`,
+      "Type this code on the Solvix page that asked for it, then choose a new password.",
       "The code works once and for 30 minutes. Choosing a new password logs you out everywhere else.",
       "If you did not ask to reset your password, you can ignore this email: your password has not changed.",
     ],
+    code,
     footer: ALWAYS_SENT,
-  });
+  };
 }
 
-function alreadyRegisteredMail(appUrl: string): RenderedMail {
-  return renderLayout({
+function alreadyRegisteredMail(appUrl: string): MailContent {
+  return {
     subject: "You already have a Solvix account",
     heading: "You already have an account",
     paragraphs: [
@@ -142,28 +144,29 @@ function alreadyRegisteredMail(appUrl: string): RenderedMail {
     ],
     action: { label: "Log in", url: new URL("/login", appUrl).toString() },
     footer: ALWAYS_SENT_TO_ADDRESS,
-  });
+  };
 }
 
-function adminInviteMail(code: string, appUrl: string): RenderedMail {
-  return renderLayout({
+function adminInviteMail(code: string, appUrl: string): MailContent {
+  return {
     subject: `Your Solvix Admin invite code: ${code}`,
     heading: "Join Solvix as an Admin",
     paragraphs: [
-      `An Admin of Solvix invited you to help run it. Your one-time code is ${code}.`,
+      "An Admin of Solvix invited you to help run it. Here is your one-time code.",
       "Open the page below, type this email address and the code, then choose your own password. The code works once, for 48 hours.",
       "If you were not expecting this, you can ignore this email: nothing happens without the code.",
     ],
     action: { label: "Join Solvix", url: new URL("/join-admin", appUrl).toString() },
+    code,
     footer: ALWAYS_SENT_TO_ADDRESS,
-  });
+  };
 }
 
 type BrokenTest = z.output<typeof brokenTest>;
 
-function recordingsBrokenMail(tests: readonly BrokenTest[], appUrl: string): RenderedMail {
+function recordingsBrokenMail(tests: readonly BrokenTest[], appUrl: string): MailContent {
   const many = tests.length > 1;
-  return renderLayout({
+  return {
     subject: many
       ? `${String(tests.length)} Listening Tests have a recording that cannot be played`
       : "A Listening Test has a recording that cannot be played",
@@ -177,11 +180,12 @@ function recordingsBrokenMail(tests: readonly BrokenTest[], appUrl: string): Ren
       url: new URL("/admin/tests?module=listening", appUrl).toString(),
     },
     footer: TO_ADMINS,
-  });
+    reader: "admin",
+  };
 }
 
-function markingReadyMail(attemptId: string, appUrl: string): RenderedMail {
-  return renderLayout({
+function markingReadyMail(attemptId: string, appUrl: string): MailContent {
+  return {
     subject: "Your Writing Result is ready",
     heading: "Your Writing is marked",
     paragraphs: [
@@ -190,20 +194,24 @@ function markingReadyMail(attemptId: string, appUrl: string): RenderedMail {
     ],
     action: { label: "See your Result", url: new URL(`/results/${attemptId}`, appUrl).toString() },
     footer: ALWAYS_SENT,
-  });
+  };
 }
 
 export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
+  return renderLayout({ ...mailContent(message, appUrl), site: appUrl });
+}
+
+function mailContent(message: MailMessage, appUrl: string): MailContent {
   switch (message.template) {
     case "test":
-      return renderLayout({
+      return {
         subject: "Solvix test email",
         heading: "Mail is working",
         paragraphs: [
           "This is a test email from Solvix. If you can read it, Solvix can send email.",
         ],
         footer: ALWAYS_SENT,
-      });
+      };
     case "new-tests":
       return newTestsMail(message.data.count, appUrl);
     case "confirm-code":
@@ -219,6 +227,6 @@ export function renderMail(message: MailMessage, appUrl: string): RenderedMail {
     case "marking-ready":
       return markingReadyMail(message.data.attemptId, appUrl);
     default:
-      return renderPremiumMail(message, appUrl);
+      return premiumMailContent(message, appUrl);
   }
 }
