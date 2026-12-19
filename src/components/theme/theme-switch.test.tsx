@@ -55,19 +55,19 @@ describe("the light and dark switch (story 46, design system 10.18)", () => {
     });
   });
 
-  it("follows the device until chosen, then switches and remembers the choice", () => {
+  it("is light until chosen, even on a dark device, then switches and remembers the choice", () => {
     stubDevice({ dark: true });
     const choose = vi.fn(() => Promise.resolve());
     render(<ThemeSwitch onChoose={choose} />);
-    const button = screen.getByRole("button", { name: "Switch to light theme" });
-    expect(button).toHaveAttribute("aria-pressed", "true");
+    const button = screen.getByRole("button", { name: "Switch to dark theme" });
+    expect(button).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(button);
-    expect(document.documentElement).toHaveAttribute("data-theme", "light");
-    expect(screen.getByRole("button", { name: "Switch to dark theme" })).toHaveAttribute(
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    expect(screen.getByRole("button", { name: "Switch to light theme" })).toHaveAttribute(
       "aria-pressed",
-      "false",
+      "true",
     );
-    expect(choose).toHaveBeenCalledWith({ theme: "light" });
+    expect(choose).toHaveBeenCalledWith({ theme: "dark" });
   });
 
   it("starts from a theme already chosen", () => {

@@ -7,6 +7,7 @@ import {
   runAllowanceRestarted,
   theBell,
 } from "./support/notifications";
+import { chooseThemeInBrowser } from "./support/theme";
 
 // Ticket 11 (stories 48 to 50): the bell with its unread count, the panel on a computer, the
 // Notifications page, opening one, "Mark all as read", and the monthly "started again" news
@@ -117,7 +118,7 @@ test("the page fits every width in light and dark: no sideways scroll, 44 px tar
   test.setTimeout(120_000);
   await withNews(page);
   for (const theme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: theme });
+    await chooseThemeInBrowser(page, theme);
     for (const width of [1440, 1024, 820, 390, 360]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/notifications");

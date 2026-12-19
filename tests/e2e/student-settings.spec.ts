@@ -11,6 +11,7 @@ import {
   signUp,
   test,
 } from "./support/accounts";
+import { chooseThemeInBrowser } from "./support/theme";
 
 // Ticket 12: the Student's Settings page (stories 15 to 18, 21 to 24 and 277) at 1440 and 390 px
 // (the two projects), against the running local stack.
@@ -192,7 +193,6 @@ test("Appearance: the theme and animations are kept on the account, on every dev
   await page.goto("/settings/appearance");
   const look = section(page, "Appearance");
   const html = page.locator("html");
-  await page.emulateMedia({ colorScheme: "light" });
   await look.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(look.getByText("Dark is on")).toBeVisible();
@@ -205,6 +205,22 @@ test("Appearance: the theme and animations are kept on the account, on every dev
   const other = await anotherDevice(browser, email);
   await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(other.locator("html")).toHaveAttribute("data-motion", "off");
+});
+
+test("every page is light until a theme is chosen, even on a device set to dark", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await asNewStudent(page);
+  for (const address of ["/", "/settings/appearance"]) {
+    await page.goto(address);
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+    const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(ground, address).toBe("rgb(251, 246, 236)");
+  }
+  await expect(
+    section(page, "Appearance").getByRole("button", { name: "Switch to dark theme" }),
+  ).toBeVisible();
 });
 
 test("Emails: new Tests is off until turned on; the others are always sent, with why", async ({
@@ -296,7 +312,7 @@ test("every section fits every width, in light and dark: no sideways scroll, 44 
   await asNewStudent(page);
   const widths = [1440, 1024, 820, 390, 360];
   for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
+    await chooseThemeInBrowser(page, colorScheme);
     for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });
       await SECTIONS.reduce(

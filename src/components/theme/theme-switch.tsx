@@ -12,16 +12,13 @@ import type { Theme, ThemeChoice } from "./theme";
  * moon and a knob that slides. The new theme spreads as a ripple from the knob, except inside a
  * running test, when the device asks for less motion, animations are off or the browser cannot;
  * then it changes at once. It never flickers: no colour glides during the change (story 278).
- * Until chosen it follows the device; the choice is sent to be remembered.
+ * Until chosen it is light, whatever the device asks (owner, 19 December 2026); the choice is
+ * sent to be remembered.
  */
-
-function deviceTheme(): Theme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
 
 function shownTheme(): Theme {
   const chosen = document.documentElement.getAttribute("data-theme");
-  return chosen === "dark" || chosen === "light" ? chosen : deviceTheme();
+  return chosen === "dark" || chosen === "light" ? chosen : "light";
 }
 
 /** Only one change of theme at a time: a second press during a ripple waits for the first. */
