@@ -19,6 +19,6 @@ export type { MailRecord, MailState } from "./records";
 export { InvalidMailRequest, parseMailRequest, sendMail } from "./send";
 export type { MailRequest, MailSenderDeps, SendOutcome } from "./send";
 export { smtpOptions, smtpTransport, transportFrom } from "./smtp";
-export type { SmtpConfig, SmtpServer } from "./smtp";
+export type { MailAddresses, SmtpConfig, SmtpServer } from "./smtp";
 export type { MailMessage, TemplateName } from "./templates";
 export type { MailTransport, OutgoingMail } from "./transport";

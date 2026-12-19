@@ -18,6 +18,7 @@ const TEST_ENV: Record<string, string> & { NODE_ENV: "test" } = {
   SMTP_HOST: "localhost",
   SMTP_PORT: "1026",
   MAIL_FROM: "no-reply@solvix.local",
+  MAIL_REPLY_TO: "support@solvix.local",
   STORAGE_ENDPOINT: "http://localhost:9100",
   STORAGE_BUCKET: "solvix-files",
   STORAGE_REGION: "auto",

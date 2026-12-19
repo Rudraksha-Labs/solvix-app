@@ -65,6 +65,8 @@ export const envSchema = z
     SMTP_USER: z.string().min(1).max(255).optional(),
     SMTP_PASSWORD: z.string().min(MIN_SECRET_LENGTH).max(255).optional(),
     MAIL_FROM: z.email(),
+    /** Where a reply to any Solvix email goes: Support's mailbox (decision 226). */
+    MAIL_REPLY_TO: z.email(),
     /** The S3-compatible store (Cloudflare R2 in production, MinIO locally). */
     STORAGE_ENDPOINT: httpUrl,
     /**

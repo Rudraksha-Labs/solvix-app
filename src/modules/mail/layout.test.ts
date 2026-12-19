@@ -20,6 +20,15 @@ describe("the shared email layout (story 257)", () => {
     }
   });
 
+  it("ends every email with where to get help (decision 226)", () => {
+    const mail = renderLayout(BASE);
+    const help = "Reply to this email if you cannot log in. For other help, use Support in Solvix.";
+    for (const part of [mail.html, mail.text]) {
+      expect(part).toContain(help);
+      expect(part.indexOf(help)).toBeGreaterThan(part.indexOf(BASE.footer));
+    }
+  });
+
   it("is readable on a phone: a viewport, one narrow column, and no wide tables", () => {
     const { html } = renderLayout(BASE);
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');

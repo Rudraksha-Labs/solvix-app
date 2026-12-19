@@ -199,7 +199,8 @@ Every email goes through the Mail module (`src/modules/mail`): `sendMail(deps, {
 message: { template, data } }, correlationId)` records the mail as waiting and queues the
 `send-mail` job; the worker renders the named template in the one shared layout (HTML and plain
 text) and sends it through SMTP (`SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, and `SMTP_USER` with
-`SMTP_PASSWORD` when the server needs a login). A failed send is tried again with growing waits,
+`SMTP_PASSWORD` when the server needs a login). Every email's Reply-To is `MAIL_REPLY_TO`, Support's
+mailbox, and it ends with where to get help (decision 226). A failed send is tried again with growing waits,
 five tries in all, then recorded as failed. The mail record keeps the template, address, state and
 tries, never the body. "New Tests" is the only email a Student may switch off; Mail asks
 `EmailChoices` before sending it, and it is off until the Student turns it on. Tests use the fake

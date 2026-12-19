@@ -12,7 +12,10 @@ export type SmtpServer = {
   readonly password?: string;
 };
 
-export type SmtpConfig = SmtpServer & { readonly from: string };
+/** Solvix's sending address, and where a reply goes: Support's mailbox (decision 226). */
+export type MailAddresses = { readonly from: string; readonly replyTo: string };
+
+export type SmtpConfig = SmtpServer & MailAddresses;
 
 type Sender = { readonly sendMail: (message: SendMailOptions) => Promise<unknown> };
 
@@ -26,12 +29,13 @@ export function smtpOptions(server: SmtpServer): SMTPTransport.Options {
   return { ...options, requireTLS: !secure, auth: { user: server.user, pass: server.password } };
 }
 
-/** A mail port that hands each mail to this sender, from Solvix's address. */
-export function transportFrom(sender: Sender, from: string): MailTransport {
+/** A mail port that hands each mail to this sender, from Solvix's address, replies to Support. */
+export function transportFrom(sender: Sender, addresses: MailAddresses): MailTransport {
   return {
     send: async (mail) => {
       await sender.sendMail({
-        from: { name: "Solvix", address: from },
+        from: { name: "Solvix", address: addresses.from },
+        replyTo: { name: "Solvix Support", address: addresses.replyTo },
         to: mail.to,
         subject: mail.subject,
         html: mail.html,
@@ -42,5 +46,5 @@ export function transportFrom(sender: Sender, from: string): MailTransport {
 }
 
 export function smtpTransport(config: SmtpConfig): MailTransport {
-  return transportFrom(createTransport(smtpOptions(config)), config.from);
+  return transportFrom(createTransport(smtpOptions(config)), config);
 }

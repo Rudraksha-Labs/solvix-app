@@ -67,7 +67,8 @@ async function startHeartbeat(queue: Queue, db: Database, logger: Logger): Promi
 }
 
 function smtpConfig(env: Env): SmtpConfig {
-  const server = { host: env.SMTP_HOST, port: env.SMTP_PORT, from: env.MAIL_FROM };
+  const addresses = { from: env.MAIL_FROM, replyTo: env.MAIL_REPLY_TO };
+  const server = { host: env.SMTP_HOST, port: env.SMTP_PORT, ...addresses };
   if (env.SMTP_USER === undefined || env.SMTP_PASSWORD === undefined) return server;
   return { ...server, user: env.SMTP_USER, password: env.SMTP_PASSWORD };
 }
