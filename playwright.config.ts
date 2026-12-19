@@ -12,6 +12,12 @@ const baseURL = process.env["PLAYWRIGHT_BASE_URL"] ?? "http://localhost:3000";
  * others, so a journey that counts one Student's notifications never sees news meant for all.
  */
 const BROADCAST = /\.broadcast\.spec\.ts$/;
+/**
+ * In CI the broadcast journeys also run alone, on a stack of their own (decision 230): no other
+ * journey shares that database, so they need not wait for the ordinary ones.
+ */
+const BROADCAST_AFTER =
+  process.env["E2E_BROADCAST_ALONE"] === "1" ? ["admin-session"] : ["desktop", "phone"];
 const DESKTOP = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
 const PHONE = { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } };
 
@@ -32,13 +38,13 @@ export default defineConfig({
       name: "broadcast-desktop",
       use: DESKTOP,
       testMatch: BROADCAST,
-      dependencies: ["desktop", "phone"],
+      dependencies: BROADCAST_AFTER,
     },
     {
       name: "broadcast-phone",
       use: PHONE,
       testMatch: BROADCAST,
-      dependencies: ["desktop", "phone"],
+      dependencies: BROADCAST_AFTER,
     },
   ],
 });
