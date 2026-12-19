@@ -31,6 +31,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# Run from /: started with `sudo -u solvix-deploy` from someone's home, a folder it may not read,
+# find (and so the whole backup) failed after the upload.
+cd /
 readonly NAME_PATTERN='^([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2})([0-9]{2})Z-([a-z]{1,12})\.dump\.age$'
 readonly KIND_PATTERN='^(timer|github|manual)$'
 readonly WHO_PATTERN='^(github:[A-Za-z0-9._-]+:[0-9]+:[A-Za-z0-9-]+|server:[A-Za-z0-9._-]+|timer)$'
