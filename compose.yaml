@@ -42,9 +42,17 @@ services:
     command: ["node", "dist/worker.cjs"]
     restart: unless-stopped
     stop_grace_period: 1m
+    # Only "the process answers", as in deploy/compose.prod.yaml: the image's own check asks the
+    # app's address, which the worker doesn't serve, and `docker compose up --wait` fails on a
+    # container whose check is off. Whether the worker really works is its heartbeat, reported by
+    # the app's /api/health.
     healthcheck:
-      # Its health is the heartbeat it writes, reported by the app's /api/health.
-      disable: true
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
     depends_on:
       migrate:
         condition: service_completed_successfully
