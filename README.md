@@ -243,10 +243,20 @@ migrate step (`node dist/migrate.cjs`), and carries `dist/send-test-mail.cjs`.
 The repository is `Rudraksha-Labs/solvix-app` (public, so GitHub can protect its branches; no
 secret is ever in it: production values live in GitHub's `production-settings`).
 
-- **`dev`** is the default branch and the working branch. Work is committed on `dev` and pushed
-  straight to it (the owner may; every push runs `checks.yml`), or proposed in a pull request,
-  which needs `commit-messages`, `checks`, `journeys` and `pr-title` to pass and the branch up to
-  date. No deletion, no force push.
+- **`dev`** is the default branch, where finished work is gathered. Nobody pushes to it
+  directly, the owner included (decision 235). Every change is made on its own branch from
+  `dev`, then a pull request into `dev`:
+
+  ```sh
+  git switch -c feat/short-name origin/dev   # or fix/…, docs/…, ci/…
+  # commit, then:
+  git push -u origin feat/short-name
+  gh pr create --base dev                    # mark it ready: the journeys run then
+  ```
+
+  The pull request needs `commit-messages`, `checks`, `journeys` and `pr-title` to pass and the
+  branch up to date with `dev`. No deletion, no force push.
+
 - **`main`** is protected: it changes only through a pull request from `dev`, merged with
   **Create a merge commit**, after `commit-messages`, `checks`, `journeys` and `pr-title` pass.
   Nobody can bypass this, the owner included. No direct push, no force push, no deletion.
