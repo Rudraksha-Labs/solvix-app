@@ -24,6 +24,7 @@ import {
   type KeptContext,
   type SupportDeps,
 } from "./index";
+import { steadyLimiter } from "@tests/support/steady-limiter";
 
 // Ticket 41 (stories 165 to 172 and 271; spec, Support; decisions 129 and 132): a Student opens a
 // support ticket with its context and an optional screenshot, follows it, replies, says it is
@@ -52,7 +53,7 @@ beforeEach(() => {
 });
 
 /** The Attempts and Question Bank seam, faked: only OWN_ATTEMPT is the Student's own. */
-function deps(limit = createRateLimiter(memoryRateLimitStore())): SupportDeps {
+function deps(limit = steadyLimiter()): SupportDeps {
   return {
     db: database().db,
     limiter: limit,
