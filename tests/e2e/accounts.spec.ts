@@ -9,6 +9,7 @@ import {
   subjectsTo,
   test,
 } from "./support/accounts";
+import { chooseThemeInBrowser } from "./support/theme";
 
 // Ticket 06: sign up, confirm with the code from the mail catcher, log out and log in, at 1440
 // and 390 px (the two projects), against the running local stack with its mail catcher.
@@ -100,7 +101,7 @@ test("the sign-up form says what each field needs before sending", async ({ page
 test("the sign-up, log-in and forgot password pages stay light whatever was chosen, with no theme switch", async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
+  await chooseThemeInBrowser(page, "dark");
   for (const path of ["/signup", "/login", "/forgot-password", "/join-admin"]) {
     await page.goto(path);
     await page.evaluate(() => {

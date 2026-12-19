@@ -19,7 +19,7 @@ import {
 
 export const role = pgEnum("role", ["student", "admin"]);
 
-/** The light or dark theme a Student chose (story 22); none means the device's setting. */
+/** The light or dark theme a Student chose (story 22); none means light. */
 export const theme = pgEnum("theme", ["light", "dark"]);
 
 /**
@@ -41,7 +41,7 @@ export const users = pgTable("users", {
   /** The Goal (story 18): a target band in half steps and an exam date, both optional. */
   goalTargetBand: real("goal_target_band"),
   goalExamDate: date("goal_exam_date", { mode: "string" }),
-  /** Appearance (story 22): no theme follows the device; animations are on until switched off. */
+  /** Appearance (story 22): no theme means light; animations are on until switched off. */
   theme: theme("theme"),
   animations: boolean("animations").notNull().default(true),
   /** The one optional email (story 23, decision 112): new Tests, off until turned on. */

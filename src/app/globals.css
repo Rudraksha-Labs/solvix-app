@@ -5,8 +5,8 @@
 /*
  * Solvix's tokens (docs/design-system.md, written from the approved prototype). Every colour,
  * size, radius, shadow, duration and easing a component uses is one of these (DS-1). Light values
- * on :root; dark values when the person chose dark (data-theme="dark" on <html>) or, until they
- * choose, when the device asks for it. The sign-up, confirm and log-in pages carry
+ * on :root, the default; dark values only when the person chose dark (data-theme="dark" on
+ * <html>), never because the device asks for it (owner, 19 December 2026). The sign-up, confirm and log-in pages carry
  * data-always-light and stay light whatever was chosen (decision 117, DS-13).
  */
 
@@ -131,62 +131,6 @@
   --glow: rgb(0 0 0 / 0.4);
   --glow-strong: rgb(0 0 0 / 0.5);
   --lit: rgb(255 255 255 / 0.12);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):not(:has([data-always-light])) {
-    color-scheme: dark;
-    --paper: #18151f;
-    --surface: #242030;
-    --sunk: #121017;
-    --ink: #f5efe3;
-    --ink-2: #bcb4c9;
-    --line: #3a3349;
-    --edge: #09070d;
-    --mark: #6a5810;
-    --shade: rgb(0 0 0 / 0.65);
-    --shade-light: rgb(0 0 0 / 0.35);
-    --ink-edge: #8d8799;
-    --brand: #9c87ff;
-    --brand-edge: #6149cf;
-    --on-brand: #1d1a39;
-    --brand-soft: #2e2750;
-    --brand-ink: #bbadff;
-    --reading: #ff806e;
-    --reading-edge: #b94535;
-    --reading-soft: #3e2529;
-    --reading-ink: #ffa89b;
-    --listening: #5db8f8;
-    --listening-edge: #2577b8;
-    --listening-soft: #1d3046;
-    --listening-ink: #8fcdfb;
-    --writing: #ffcd4d;
-    --writing-edge: #b5860b;
-    --writing-soft: #3a3120;
-    --writing-ink: #ffd875;
-    --speaking: #55d8b1;
-    --speaking-edge: #1f8f70;
-    --speaking-soft: #1b3731;
-    --speaking-ink: #7fe4c5;
-    --ok: #7fe4c5;
-    --ok-soft: #1b3731;
-    --bad: #ffa89b;
-    --bad-soft: #3e2529;
-    --warn: #ffd875;
-    --warn-soft: #3a3120;
-    --gold: #e6b347;
-    --gold-hi: #f6d680;
-    --gold-edge: #94690f;
-    --gold-soft: #3b2f15;
-    --gold-ink: #f0c968;
-    --nav-active: #e0808f;
-    --c-reading: var(--reading);
-    --c-listening: var(--listening);
-    --c-writing: var(--writing);
-    --glow: rgb(0 0 0 / 0.4);
-    --glow-strong: rgb(0 0 0 / 0.5);
-    --lit: rgb(255 255 255 / 0.12);
-  }
 }
 
 /* Everything that is not a colour: the same in both themes. */

@@ -8,8 +8,8 @@ import { studentAppearance } from "@/modules/accounts";
 import { currentUser } from "./accounts";
 
 /**
- * The theme chosen in this browser (story 46): until a choice, none, and the device's setting is
- * followed. A Student's choice and their Animations switch are kept on their account (ticket 12,
+ * The theme chosen in this browser (story 46): until a choice, none, and the page is light
+ * (owner, 19 December 2026). A Student's choice and their Animations switch are kept on their account (ticket 12,
  * story 22) and win over this browser's, so they apply on every device.
  */
 const THEME_COOKIE = "solvix_theme";

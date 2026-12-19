@@ -186,7 +186,7 @@ describe("the Goal (story 18)", () => {
 });
 
 describe("appearance (story 22)", () => {
-  it("follows the device and moves at first", async () => {
+  it("has no theme chosen (so light) and moves at first", async () => {
     const { id } = await student();
     expect(await studentAppearance(database().db, id)).toEqual({ theme: null, animations: true });
   });

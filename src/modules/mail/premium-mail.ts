@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { renderLayout, type RenderedMail } from "./layout";
+import type { MailContent } from "./layout";
 
 /**
  * The Premium emails (tickets 37, 38 and 39): to every Admin when a Premium Request arrives, to
@@ -77,9 +77,9 @@ const REQUEST_KIND_WORDS = {
 
 type PremiumRequestData = z.output<typeof premiumRequestMessage>["data"];
 
-function premiumRequestMail(data: PremiumRequestData, appUrl: string): RenderedMail {
+function premiumRequestMail(data: PremiumRequestData, appUrl: string): MailContent {
   const amount = data.amount === null ? "" : ` for Rs ${data.amount.toLocaleString("en-IN")}`;
-  return renderLayout({
+  return {
     subject: `New Premium Request: ${data.tier}`,
     heading: "A Premium Request is waiting",
     paragraphs: [
@@ -91,14 +91,15 @@ function premiumRequestMail(data: PremiumRequestData, appUrl: string): RenderedM
       url: new URL("/admin/requests", appUrl).toString(),
     },
     footer: TO_ADMINS,
-  });
+    reader: "admin",
+  };
 }
 
 type PremiumDecidedData = z.output<typeof premiumDecidedMessage>["data"];
 
-function premiumDecidedMail(data: PremiumDecidedData, appUrl: string): RenderedMail {
+function premiumDecidedMail(data: PremiumDecidedData, appUrl: string): MailContent {
   if (data.decision === "approved")
-    return renderLayout({
+    return {
       subject: "Your Premium Request was approved",
       heading: `${data.tier} is yours`,
       paragraphs: [
@@ -107,8 +108,8 @@ function premiumDecidedMail(data: PremiumDecidedData, appUrl: string): RenderedM
       ],
       action: { label: "Open the Tests", url: new URL("/tests", appUrl).toString() },
       footer: ALWAYS_SENT,
-    });
-  return renderLayout({
+    };
+  return {
     subject: "Your Premium Request was not approved",
     heading: "Your request was not approved",
     paragraphs: [
@@ -117,13 +118,13 @@ function premiumDecidedMail(data: PremiumDecidedData, appUrl: string): RenderedM
     ],
     action: { label: "See why", url: new URL("/tiers/request", appUrl).toString() },
     footer: ALWAYS_SENT,
-  });
+  };
 }
 
 type PremiumEndingData = z.output<typeof premiumEndingMessage>["data"];
 
-function premiumEndingMail(data: PremiumEndingData, appUrl: string): RenderedMail {
-  return renderLayout({
+function premiumEndingMail(data: PremiumEndingData, appUrl: string): MailContent {
+  return {
     subject: `Your ${data.tier} Premium Period ends on ${data.endsOn}`,
     heading: "Your Premium Period ends soon",
     paragraphs: [
@@ -132,13 +133,13 @@ function premiumEndingMail(data: PremiumEndingData, appUrl: string): RenderedMai
     ],
     action: { label: "Renew", url: new URL("/tiers", appUrl).toString() },
     footer: ALWAYS_SENT,
-  });
+  };
 }
 
 type PremiumEndedData = z.output<typeof premiumEndedMessage>["data"];
 
-function premiumEndedMail(data: PremiumEndedData, appUrl: string): RenderedMail {
-  return renderLayout({
+function premiumEndedMail(data: PremiumEndedData, appUrl: string): MailContent {
+  return {
     subject: `Your ${data.tier} Premium Period has ended`,
     heading: "Your Premium Period has ended",
     paragraphs: [
@@ -148,7 +149,7 @@ function premiumEndedMail(data: PremiumEndedData, appUrl: string): RenderedMail 
     ],
     action: { label: "See the Tiers", url: new URL("/tiers", appUrl).toString() },
     footer: ALWAYS_SENT,
-  });
+  };
 }
 
 export type PremiumMessage =
@@ -157,7 +158,7 @@ export type PremiumMessage =
   | z.output<typeof premiumEndingMessage>
   | z.output<typeof premiumEndedMessage>;
 
-export function renderPremiumMail(message: PremiumMessage, appUrl: string): RenderedMail {
+export function premiumMailContent(message: PremiumMessage, appUrl: string): MailContent {
   switch (message.template) {
     case "premium-request":
       return premiumRequestMail(message.data, appUrl);

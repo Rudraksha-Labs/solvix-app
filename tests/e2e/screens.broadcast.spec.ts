@@ -12,6 +12,7 @@ import {
   reachableControls,
   type Problem,
 } from "./support/screen-probes";
+import { chooseThemeInBrowser } from "./support/theme";
 
 // Ticket 45 (stories 260 to 267; design system DS-2, DS-12, DS-14 to DS-16, DS-19, DS-20, DS-22):
 // the screen pass. Every page is opened at every width in light and dark and measured: no
@@ -131,7 +132,7 @@ async function sweep(page: Page, project: string, addresses: readonly string[]) 
   );
   const problems: Problem[] = [];
   for (const look of looks) {
-    await page.emulateMedia({ colorScheme: look.theme });
+    await chooseThemeInBrowser(page, look.theme);
     await page.setViewportSize({ width: look.width, height: 900 });
     for (const address of addresses) {
       problems.push(...(await measure(page, address, `${look.theme}, ${String(look.width)} px`)));
@@ -181,7 +182,7 @@ test("every Student and admin page fits, is clear of the Help button and has AA 
 test("the sign-up and log-in pages fit and stay light in every theme", async ({ page }, info) => {
   const problems = await sweep(page, info.project.name, VISITOR_PAGES);
   expect(problems).toEqual([]);
-  await page.emulateMedia({ colorScheme: "dark" });
+  await chooseThemeInBrowser(page, "dark");
   for (const address of ["/signup", "/login"]) {
     await open(page, address);
     const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
