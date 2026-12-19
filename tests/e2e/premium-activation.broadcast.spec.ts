@@ -157,12 +157,16 @@ async function openRequest(admin: Page, email: string): Promise<void> {
     ).toBeVisible();
   // Nothing opens until a request is chosen.
   await expect(admin.getByRole("dialog")).toHaveCount(0);
+  await expect(admin.getByRole("heading", { name: "Premium Requests", level: 1 })).toBeVisible();
   const card = admin.locator(`a[href="/admin/requests?open=${id}"]`);
   // Past the six oldest, the waiting requests are in a pop-up behind "See N more"; a request
-  // always opens in its own pop-up, with Approve and Reject (owner, 6 December 2026).
-  if (!(await card.isVisible()))
-    await admin.getByRole("button", { name: /^See \d+ more$/ }).click();
-  await card.click();
+  // always opens in its own pop-up, with Approve and Reject (owner, 6 December 2026). Wait for
+  // one of the two before choosing: asked too early, neither shows yet, and a click on a
+  // "See N more" that never comes waits until the test's time is up.
+  const more = admin.getByRole("button", { name: /^See \d+ more$/ });
+  await expect(card.or(more).first()).toBeVisible({ timeout: 15_000 });
+  if (!(await card.isVisible())) await more.click({ timeout: 15_000 });
+  await card.click({ timeout: 15_000 });
   await admin.waitForURL((url) => url.searchParams.get("open") === id);
   const popup = admin.getByRole("dialog", { name: "Premium Request" });
   await expect(popup.getByText("Proof of payment", { exact: true })).toBeVisible();

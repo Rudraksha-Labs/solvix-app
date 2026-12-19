@@ -93,12 +93,24 @@ async function open(page: Page, address: string): Promise<void> {
   await page.evaluate(settled);
 }
 
-/** Wait for every entrance to end (a piece measured mid-entrance is still scaled down). */
+/**
+ * Wait for every entrance to end (a piece measured mid-entrance is still scaled down). Only
+ * running, finite animations count: a paused one (a notice's timer stops while the pointer rests
+ * on it) never ends, and waiting for it ran the test out of time. Entrances last well under a
+ * second, so five seconds is the most this waits.
+ */
 async function settled(): Promise<void> {
-  const finite = document
+  const entrances = document
     .getAnimations()
-    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
-  await Promise.all(finite.map(async (animation) => animation.finished.catch(() => undefined)));
+    .filter(
+      (animation) =>
+        animation.playState === "running" &&
+        animation.effect?.getComputedTiming().iterations !== Infinity,
+    );
+  const ended = Promise.all(
+    entrances.map(async (animation) => animation.finished.catch(() => undefined)),
+  );
+  await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, 5000))]);
 }
 
 /** Everything wrong with one page at one width and theme, each line naming where. */
