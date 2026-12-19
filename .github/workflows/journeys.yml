@@ -1,0 +1,84 @@
+name: Journeys
+
+# Decisions 229 and 230. The browser journeys: the image builds, the whole stack starts from it,
+# and every journey passes against it in a real browser. Only on a pull request that is ready for
+# review (not a draft; marking a draft ready starts them) and when release.yml or deploy.yml calls
+# it on one chosen commit (`ref`). Three parts at once, each on its own stack: the ordinary
+# journeys, and the broadcast journeys in two halves (alone on their own database they need not
+# wait for the ordinary ones; see playwright.config.ts). About 10 minutes.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journeys-${{ github.ref }}-${{ inputs.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  stack:
+    if: ${{ inputs.ref || !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [journeys, broadcast-1, broadcast-2]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start the stack
+        run: docker compose up --build --detach --wait
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Journeys
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          case "$PART" in
+            journeys) pnpm exec playwright test --project desktop --project phone ;;
+            broadcast-1) E2E_BROADCAST_ALONE=1 pnpm exec playwright test --project broadcast-desktop --project broadcast-phone --shard 1/2 ;;
+            broadcast-2) E2E_BROADCAST_ALONE=1 pnpm exec playwright test --project broadcast-desktop --project broadcast-phone --shard 2/2 ;;
+          esac
+      # Ticket 44 (story 268): nothing private in what the application and worker logged during
+      # the journeys (emails, passwords, codes, keys, proofs, screenshots, what was typed).
+      - name: Sweep the logs
+        run: pnpm logs:sweep
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
+
+  # The check the branch rules require: passes only when all three parts passed. On a draft
+  # it passes with nothing run; a draft cannot be merged, and marking it ready runs the parts.
+  journeys:
+    if: always()
+    needs: stack
+    runs-on: ubuntu-latest
+    steps:
+      - name: All journeys passed
+        env:
+          STACK: ${{ needs.stack.result }}
+          DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: |
+          echo "journeys: $STACK"
+          if [ "$DRAFT" = true ] && [ "$STACK" = skipped ]; then
+            echo "A draft: the journeys run when it is marked ready."
+            exit 0
+          fi
+          [ "$STACK" = success ]

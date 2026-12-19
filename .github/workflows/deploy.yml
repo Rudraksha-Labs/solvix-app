@@ -2,7 +2,7 @@ name: Deploy
 
 # Deploy a chosen commit of solvix-app by hand, go back to the last good version, or see what is live
 # (ticket 46; as the CRM does). Actions > Deploy > Run workflow. Merges into main deploy by themselves
-# (ci.yml); this is for everything else:
+# (release.yml); this is for everything else:
 #   deploy    any commit, branch or tag of this repository. Its image is reused when the registry
 #             has it; otherwise every check runs on it first, then the image is built. A commit
 #             that isn't on main also needs a second person's approval (`production-approval`).
@@ -101,17 +101,32 @@ jobs:
             echo "- Image: not built yet; every check runs on this commit first" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  # No image yet: run every check on that commit, then build and push its image (ci.yml).
-  build:
+  # No image yet: the checks and the journeys run on that commit (it may never have been in a
+  # pull request), then its image is built and pushed.
+  checks:
     needs: resolve
     if: inputs.action == 'deploy' && needs.resolve.outputs.has_image != 'true'
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+
+  journeys:
+    needs: resolve
+    if: inputs.action == 'deploy' && needs.resolve.outputs.has_image != 'true'
+    uses: ./.github/workflows/journeys.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+
+  build:
+    needs: [resolve, checks, journeys]
+    if: >-
+      !cancelled() && needs.checks.result == 'success' && needs.journeys.result == 'success'
     permissions:
       contents: read
       packages: write
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/image.yml
     with:
       ref: ${{ needs.resolve.outputs.sha }}
-      build_image: true
 
   # A commit that isn't on main waits here for a second person (the environment's reviewers).
   approve:
@@ -125,12 +140,14 @@ jobs:
           SHA: ${{ needs.resolve.outputs.sha }}
         run: echo "Approved deploying ${SHA:0:12}, which isn't on main."
 
-  # The same server step as ci.yml's deploy job, one at a time with it, never cancelled halfway.
+  # The same server step as release.yml's deploy job, one at a time with it, never cancelled halfway.
   deploy:
     needs: [resolve, build, approve]
     if: >-
       !cancelled() && needs.resolve.result == 'success'
-      && (needs.build.result == 'success' || needs.build.result == 'skipped')
+      && (needs.build.result == 'success'
+      || (needs.build.result == 'skipped' && needs.resolve.outputs.has_image == 'true')
+      || inputs.action != 'deploy')
       && (needs.approve.result == 'success' || needs.approve.result == 'skipped')
     runs-on: ubuntu-latest
     environment: production

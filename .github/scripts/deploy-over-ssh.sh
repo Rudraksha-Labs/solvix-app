@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ask the server to deploy, go back or say what is live (ticket 46; follows the CRM's). Used by
-# the `deploy` job in ci.yml and by the Deploy, Settings, Database password and Backup workflows.
+# the `deploy` job in release.yml and by the Deploy, Settings, Database password and Backup workflows.
 #
 #   .github/scripts/deploy-over-ssh.sh deploy <sha>
 #   .github/scripts/deploy-over-ssh.sh rollback
