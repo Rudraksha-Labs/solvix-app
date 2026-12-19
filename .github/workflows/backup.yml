@@ -41,7 +41,7 @@ jobs:
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install cloudflared (only when the server is reached through Cloudflare Access)
         run: .github/scripts/install-cloudflared.sh
       - name: Is the newest backup recent
@@ -74,7 +74,7 @@ jobs:
             exit 1
           fi
           echo "- Artifact: \`$NAME\`, $(numfmt --to=iec --suffix=B "$size"), kept 7 days" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !inputs.check_only }}
         with:
           name: ${{ steps.backup.outputs.name }}
