@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 
 import { startQueue, type Queue } from "@/lib/jobs";
-import { createRateLimiter, memoryRateLimitStore } from "@/lib/rate-limit";
 import { sendMail } from "@/modules/mail";
 import { freshTestDatabase } from "@tests/support/database";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
@@ -24,6 +23,7 @@ import {
   type RequestContext,
 } from "./index";
 import { sessions, users } from "./tables";
+import { steadyLimiter } from "@tests/support/steady-limiter";
 
 /**
  * Ticket 12: what the Student's Settings page keeps on the account (stories 16 to 18, 22 and
@@ -50,7 +50,7 @@ beforeEach(() => {
     secret: "solvix-test-session-secret-not-real-0012",
     appUrl: "http://localhost:3000",
     logger: memory.logger,
-    limiter: createRateLimiter(memoryRateLimitStore()),
+    limiter: steadyLimiter(),
     sendMail: () => Promise.resolve(),
   });
 });

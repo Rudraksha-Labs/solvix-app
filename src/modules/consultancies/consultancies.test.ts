@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { adminActionsAbout } from "@/lib/admin-actions";
-import { createRateLimiter, memoryRateLimitStore, type RateLimiter } from "@/lib/rate-limit";
+import { type RateLimiter } from "@/lib/rate-limit";
 import { freshTestDatabase } from "@tests/support/database";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
@@ -17,6 +17,7 @@ import {
   switchPartnerCode,
 } from "./index";
 import { consultancyLinks } from "./tables";
+import { steadyLimiter } from "@tests/support/steady-limiter";
 
 /**
  * Ticket 13: Consultancies and Partner Codes (stories 3, 4, 19 and 193 to 198), through the
@@ -34,7 +35,7 @@ let limiter: RateLimiter;
 let counter = 0;
 
 beforeEach(() => {
-  limiter = createRateLimiter(memoryRateLimitStore());
+  limiter = steadyLimiter();
 });
 
 function details(code: string, name = "Himal Education"): Record<string, string> {

@@ -22,6 +22,7 @@ import {
   type RequestTerms,
   type SendRequestDeps,
 } from "./index";
+import { steadyLimiter } from "@tests/support/steady-limiter";
 
 // Ticket 37 (stories 155 to 157 and 164; ADR 0007): a Student sends a Premium Request with a
 // proof of payment, sees it waiting and may cancel it; at most one waits; the proof is theirs
@@ -54,7 +55,7 @@ beforeEach(() => {
 function deps(): SendRequestDeps {
   return {
     db: database().db,
-    limiter: createRateLimiter(memoryRateLimitStore()),
+    limiter: steadyLimiter(),
     terms: () => Promise.resolve(offered),
     adminEmails: () => Promise.resolve(["a1@solvix.test", "a2@solvix.test"]),
     sendMail: (request, correlationId) => {
