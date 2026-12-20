@@ -34,11 +34,14 @@ export function Row({
   id,
   label,
   problem,
+  stack = false,
   children,
 }: Readonly<{
   id: string;
   label: string;
   problem?: string | undefined;
+  /** The control with its hints under it, not beside it. */
+  stack?: boolean;
   children: ReactNode;
 }>): ReactNode {
   return (
@@ -46,7 +49,9 @@ export function Row({
       <label className={styles["label"]} htmlFor={id}>
         {label}
       </label>
-      <div className={styles["control"]}>{children}</div>
+      <div className={styles["control"]} data-stack={stack ? "true" : undefined}>
+        {children}
+      </div>
       {problem === undefined ? null : (
         <div className={styles["rowError"]}>
           <FieldError id={id} error={problem} />

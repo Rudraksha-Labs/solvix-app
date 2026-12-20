@@ -42,6 +42,36 @@
   .grid > .ticket {
     grid-column: 1 / -1;
   }
+
+  /* The form on the left; how to pay, then where it is, on the right. A tall form gives its
+     extra height to the last row, so the two cards on the right stay together. */
+  .grid[data-pay-first] {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .grid[data-pay-first] > .pay {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .grid[data-pay-first] > .form {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+
+  .grid[data-pay-first] > .after {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+
+/* On a phone how to pay comes before the form: a Student pays first, then sends the proof
+   (decision 241). It is first in the page's order too, for the keyboard and screen readers. */
+.pay,
+.after {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
 }
 
 .side {
@@ -496,4 +526,76 @@
 
 .wide {
   width: 100%;
+}
+
+/* The payment app tiles (Payment Methods work, ticket 03; prototype `.tile`): one pressable piece
+   each, its logo in a slot of one width so the names line up; it sinks when pressed. */
+.tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--pay-tile-min);
+  margin-bottom: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 var(--sp-1) 0 var(--edge);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--dur-spring) var(--spring),
+    box-shadow var(--dur-spring) var(--spring),
+    border-color var(--dur-quick);
+}
+
+@media (hover: hover) {
+  .tile:hover {
+    border-color: var(--brand);
+    box-shadow: 0 var(--sp-2) 0 var(--edge);
+    transform: translateY(calc(-1 * var(--d-2)));
+  }
+}
+
+.tile:active {
+  box-shadow: 0 1px 0 var(--edge);
+  transform: translateY(var(--d-2));
+  transition-duration: var(--dur-press);
+}
+
+.tile:focus-visible {
+  outline: var(--border) solid var(--brand);
+  outline-offset: var(--border);
+}
+
+.tile > svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--brand-ink);
+}
+
+.what {
+  display: grid;
+  gap: var(--sp-half);
+  min-width: 0;
+}
+
+.what b {
+  font-family: var(--display);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.what small {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
 }

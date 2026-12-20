@@ -5,7 +5,8 @@ import { getDatabase, type Executor } from "@/lib/db";
 import { getEnv, serverAiProvider } from "@/lib/env";
 import { keyEnding } from "@/lib/forms/ai-provider";
 import { CHECKLIST_VERSION } from "@/modules/marking";
-import { readSetting, settingsHistory } from "@/modules/settings";
+import { fileStorage } from "@/modules/files";
+import { paymentPictureAddresses, readSetting, settingsHistory } from "@/modules/settings";
 
 import { requireAdmin } from "../../../_server/admin";
 import { AdminPageHead } from "../_components/admin-page";
@@ -14,15 +15,38 @@ import { aiProviderShownOf, type ServerAiShown } from "./words";
 
 export const metadata: Metadata = { title: "Settings" };
 
-async function settingsShown(db = getDatabase()): Promise<SettingsShown> {
-  const [tiers, premium, trial, bandTables, history] = await Promise.all([
+/** How long the page can show a saved payment picture: an hour, as a Student's pop-up. */
+const PICTURE_SECONDS = 60 * 60;
+
+/** The four Settings an Admin changes in a form, read together. */
+async function settingValues(db: Executor) {
+  const [tiers, premium, trial, bandTables] = await Promise.all([
     readSetting(db, "tiers"),
     readSetting(db, "premium"),
     readSetting(db, "trial"),
     readSetting(db, "bandTables"),
-    settingsHistory(db),
   ]);
-  return { tiers, premium, trial, bandTables, ai: await aiShown(db), history };
+  return { tiers, premium, trial, bandTables };
+}
+
+/** An address to show each saved payment picture, by its id (Payment Methods work). */
+async function picturesShown(db: Executor): Promise<Record<string, string>> {
+  const at = new Date();
+  const pictures = await paymentPictureAddresses(db, fileStorage(), {
+    at,
+    seconds: PICTURE_SECONDS,
+  });
+  return Object.fromEntries(pictures);
+}
+
+async function settingsShown(db = getDatabase()): Promise<SettingsShown> {
+  const [values, history, paymentPictures, ai] = await Promise.all([
+    settingValues(db),
+    settingsHistory(db),
+    picturesShown(db),
+    aiShown(db),
+  ]);
+  return { ...values, ai, history, paymentPictures };
 }
 
 /** The server's AI Provider as the page shows it: the key stays here, only its ending is sent. */

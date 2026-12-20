@@ -1,4 +1,5 @@
 import type { BandRow, BandTablesSetting } from "@/lib/forms/band-tables";
+import { PRICE_LINE_START } from "@/lib/forms/price-line";
 import type { PremiumSetting, TiersSetting, TrialSetting } from "@/lib/forms/settings";
 
 /**
@@ -30,7 +31,12 @@ const TIERS: TiersSetting = [
   },
 ];
 
-const PREMIUM: PremiumSetting = { paymentInstructions: "", defaultPeriodMonths: 1 };
+const PREMIUM: PremiumSetting = {
+  paymentInstructions: "",
+  priceLine: PRICE_LINE_START,
+  paymentMethods: [],
+  defaultPeriodMonths: 1,
+};
 
 const TRIAL: TrialSetting = { tierRank: 1, days: 3 };
 

@@ -1,0 +1,70 @@
+/* A Payment Method's mark (Payment Methods work; prototype `.logo`): the logo on its own white
+   badge, so it reads the same in light and dark; a plain round icon for an app with no logo. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: var(--pay-logo-h);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--pay-ground);
+}
+
+.logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.plain {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--pay-logo-h);
+  height: var(--pay-logo-h);
+  border-radius: 50%;
+  background: var(--sunk);
+  color: var(--ink-2);
+}
+
+.plain svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mark[data-size="sm"] .badge {
+  height: var(--pay-logo-sm-h);
+  padding: var(--d-2) var(--sp-1);
+}
+
+.mark[data-size="sm"] .plain {
+  width: var(--pay-logo-sm-h);
+  height: var(--pay-logo-sm-h);
+}
+
+/* A tile's logo sits in one fixed-width slot, so the names of every tile line up. */
+.mark[data-size="tile"] .badge,
+.mark[data-size="tile"] .plain {
+  width: var(--pay-tile-logo-w);
+  height: var(--pay-tile-logo-h);
+}
+
+.mark[data-size="tile"] .plain {
+  border-radius: var(--r-xs);
+}

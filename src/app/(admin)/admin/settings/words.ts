@@ -5,12 +5,22 @@ import {
   type AiProvider,
   type AiProviderSetting,
 } from "@/lib/forms/ai-provider";
-import type {
-  MockKind,
-  PremiumSetting,
-  TierSetting,
-  TrialSetting,
-  WritingMarking,
+import {
+  nameFromProvider,
+  PAYMENT_METHODS_MAX,
+  PROVIDERS,
+  type PaymentMethod,
+  type ProviderId,
+} from "@/lib/forms/payment-methods";
+import { fillPriceLine, periodWords } from "@/lib/forms/price-line";
+import {
+  amountWords,
+  type MockKind,
+  type PremiumSetting,
+  type TierSetting,
+  type TiersSetting,
+  type TrialSetting,
+  type WritingMarking,
 } from "@/lib/forms/settings";
 import type { ConnectionOutcome } from "@/modules/marking";
 import type { SettingChangeResult } from "@/modules/settings";
@@ -72,16 +82,73 @@ export function tierFieldsOf(tier: TierSetting): TierFields {
   };
 }
 
+/** A Payment Method as its card holds it; no picture yet is an empty id. */
+export type MethodFields = {
+  readonly id: string;
+  readonly provider: ProviderId;
+  readonly name: string;
+  readonly pictureFileId: string;
+  readonly steps: string;
+};
+
 export type PremiumFields = {
   readonly paymentInstructions: string;
+  readonly priceLine: string;
+  readonly paymentMethods: readonly MethodFields[];
   readonly defaultPeriodMonths: string;
 };
 
 export function premiumFieldsOf(premium: PremiumSetting): PremiumFields {
   return {
     paymentInstructions: premium.paymentInstructions,
+    priceLine: premium.priceLine,
+    paymentMethods: premium.paymentMethods.map((method: PaymentMethod) => ({ ...method })),
     defaultPeriodMonths: String(premium.defaultPeriodMonths),
   };
+}
+
+/** A new Payment Method (prototype: "Add a payment method"): "Other", to be named. */
+export function newMethod(id: string): MethodFields {
+  return { id, provider: "other", name: "", pictureFileId: "", steps: "" };
+}
+
+/** Whether another method may be added (story 13: at most five). */
+export function mayAddMethod(methods: readonly MethodFields[]): boolean {
+  return methods.length < PAYMENT_METHODS_MAX;
+}
+
+/**
+ * A method given another payment app (story 3): its name follows the app while the Admin has
+ * not written one of their own (empty, or the old app's name).
+ */
+export function withPaymentApp(method: MethodFields, provider: ProviderId): MethodFields {
+  const own = method.name !== "" && method.name !== PROVIDERS[method.provider].label;
+  return { ...method, provider, name: own ? method.name : nameFromProvider(provider) };
+}
+
+/** The list with one method moved up (-1) or down (+1); unchanged at either end. */
+export function moved(
+  methods: readonly MethodFields[],
+  index: number,
+  by: -1 | 1,
+): readonly MethodFields[] {
+  const to = index + by;
+  const [one, other] = [methods[index], methods[to]];
+  if (one === undefined || other === undefined) return methods;
+  return methods.map((method, at) => (at === index ? other : at === to ? one : method));
+}
+
+/**
+ * The price line as Students will read it (story 23): `{prices}` filled in with the paid Tiers'
+ * names and prices from Tiers, for the length being chosen; "No price line" when it is empty.
+ */
+export function priceLineSeen(draft: PremiumFields, tiers: TiersSetting): string {
+  const per = periodWords(Number(draft.defaultPeriodMonths));
+  const prices = [tiers[1], tiers[2]]
+    .map((tier) => `${tier.name} ${amountWords(tier.price, per)}`)
+    .join(", ");
+  const line = fillPriceLine(draft.priceLine, prices);
+  return line === "" ? "No price line" : line;
 }
 
 export type TrialFields = { readonly tierRank: string; readonly days: string };

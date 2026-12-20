@@ -113,6 +113,11 @@ async function expectOnTrial(page: Page, name: string): Promise<void> {
 }
 
 async function expectTrialOver(page: Page): Promise<void> {
+  // The page records the line seen in the background (a server action); wait for that answer
+  // before the reload, or a quick reload can stop it and the line shows again.
+  const seen = page.waitForResponse(
+    (answer) => answer.request().method() === "POST" && "next-action" in answer.request().headers(),
+  );
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^Your Tier: [^,]+\. See Tiers$/ })).toBeVisible();
   await expect(
@@ -123,6 +128,7 @@ async function expectTrialOver(page: Page): Promise<void> {
     .getByRole("status")
     .filter({ hasText: /Trial has ended/ });
   await expect(line).toContainText("keep the Results you earned");
+  await seen;
   await page.reload();
   await expect(page.getByRole("heading", { name: "Welcome, Sita" })).toBeVisible();
   await expect(page.getByRole("main").getByText(/Trial has ended/)).toHaveCount(0);

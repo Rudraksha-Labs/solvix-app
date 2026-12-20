@@ -39,6 +39,8 @@ export async function attachFile(db: Executor, fileId: string, at: Date): Promis
 /**
  * A short-lived address on the store to read a kept file, given only when the calling module's
  * check (`mayRead`) allows this reader; null for a file unknown, unchecked or not allowed alike.
+ * It lasts five minutes, an hour for a recording, or `seconds` (at most an hour) when the caller
+ * shows the file longer (a payment picture in a pop-up left open).
  */
 export async function readAddress(
   db: Executor,
@@ -47,12 +49,14 @@ export async function readAddress(
     readonly fileId: string;
     readonly at: Date;
     readonly mayRead: (file: FileFacts) => boolean;
+    readonly seconds?: number;
   },
 ): Promise<ReadAddress | null> {
   const row = await rowById(db, input.fileId);
   const file = row === null ? null : storedOf(row);
   if (file === null || !input.mayRead(file.facts)) return null;
-  const seconds = file.facts.kind === "audio" ? AUDIO_READ_SECONDS : READ_SECONDS;
+  const usual = file.facts.kind === "audio" ? AUDIO_READ_SECONDS : READ_SECONDS;
+  const seconds = Math.min(input.seconds ?? usual, AUDIO_READ_SECONDS);
   const url = await storage.signRead(file.key, {
     contentType: file.facts.contentType,
     disposition: file.facts.format === "pdf" ? "attachment" : "inline",

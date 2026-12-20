@@ -56,6 +56,8 @@ describe("what the Settings page says (prototype: Admin, Settings)", () => {
     expect(tierFieldsOf({ ...STARTING_SETTINGS.tiers[2], price: 2500 }).price).toBe("2500");
     expect(premiumFieldsOf(STARTING_SETTINGS.premium)).toEqual({
       paymentInstructions: "",
+      priceLine: "Pay the price of the Tier you choose: {prices}.",
+      paymentMethods: [],
       defaultPeriodMonths: "1",
     });
     expect(trialFieldsOf(STARTING_SETTINGS.trial)).toEqual({ tierRank: "1", days: "3" });

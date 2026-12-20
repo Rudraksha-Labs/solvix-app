@@ -3,6 +3,8 @@ import { z } from "zod";
 import { defineForm } from "@/lib/entry";
 
 import { bandTablesSetting } from "./band-tables";
+import { paymentMethodsSchema } from "./payment-methods";
+import { PRICE_LINE_MAX, PRICE_LINE_START } from "./price-line";
 
 /**
  * The Settings an Admin changes on the Settings page (ticket 10; stories 234 to 242; ADR 0003):
@@ -163,17 +165,39 @@ export const tiersSetting = z
 export type TiersSetting = z.output<typeof tiersSetting>;
 export type TiersDraft = z.input<typeof tiersSetting>;
 
-/** The payment instructions and the default Premium Period (stories 237 and 238). */
+const priceLine = z
+  .string("Write the price line, or leave it empty.")
+  .trim()
+  .max(PRICE_LINE_MAX, `Use at most ${String(PRICE_LINE_MAX)} characters.`)
+  .regex(/^[^\p{Cc}]*$/u, "Write the price line on one line.");
+
+/**
+ * The payment instructions (since decision 240 a short message), the price line with
+ * `{prices}` where the paid Tiers' prices go, the Payment Methods (decision 238) and the default
+ * Premium Period (stories 237 and 238; Payment Methods work, stories 1 to 24). Every field is
+ * required when an Admin saves.
+ */
 export const premiumSetting = z.strictObject({
   paymentInstructions: z
     .string("Write how to pay, or leave it empty for now.")
     .trim()
     .max(INSTRUCTIONS_MAX, `Use at most ${String(INSTRUCTIONS_MAX)} characters.`)
     .regex(NO_CONTROL, "Use plain text."),
+  priceLine,
+  paymentMethods: paymentMethodsSchema,
   defaultPeriodMonths: wholeNumber("Choose a length.", 12, "Choose a length.").refine(
     (months) => PERIOD_MONTHS.some((allowed) => allowed === months),
     "Choose 1, 2, 3, 6 or 12 months.",
   ),
+});
+
+/**
+ * The Premium Setting as stored: a value saved before the price line and the Payment Methods
+ * existed reads with the starting line and no method, so no migration is needed.
+ */
+export const storedPremiumSetting = premiumSetting.extend({
+  priceLine: priceLine.default(PRICE_LINE_START),
+  paymentMethods: paymentMethodsSchema.default([]),
 });
 
 export type PremiumSetting = z.output<typeof premiumSetting>;
@@ -257,6 +281,11 @@ const RUPEES = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 /** A Tier's price in words: "Rs 1,500", or "No price". */
 export function priceWords(price: number | null): string {
   return price === null ? "No price" : `Rs ${RUPEES.format(price)}`;
+}
+
+/** A price with its period, "Rs 1,500 a month"; while none is set, says so. */
+export function amountWords(amount: number | null, per: string): string {
+  return amount === null ? "Price not set yet" : `${priceWords(amount)} ${per}`;
 }
 
 /** A length in months in words: "1 month", "3 months". */

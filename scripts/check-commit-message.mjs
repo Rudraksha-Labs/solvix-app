@@ -1,6 +1,7 @@
 // Refuse a commit message that breaks the team's rules:
 // 1. Conventional Commits: "type(scope)!: summary". The summary starts with a small letter, has
-//    no full stop, the header is at most 72 characters, and a blank line comes before any body.
+//    no full stop, the header is at most 72 characters (not counting GitHub's " (#N)" ending on a
+//    squashed pull request), and a blank line comes before any body.
 // 2. No line may credit an AI as co-author ("Co-authored-by: Claude ...", "Generated with ...").
 //    A human co-author is fine.
 // Used as the commit-msg hook (husky) and in CI over every pushed commit:
@@ -13,6 +14,9 @@ const TYPES = "feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert";
 const HEADER = new RegExp(`^(?:${TYPES})(?:\\([a-z0-9][a-z0-9._/-]*\\))?!?: (?<summary>\\S.*)$`);
 const GIT_MADE = /^(?:Merge |Revert "|fixup! |squash! )/;
 const MAX_HEADER = 72;
+// GitHub adds " (#N)" to a pull request's title when it squashes it; the title was checked
+// without it, so it is not counted.
+const SQUASH_NUMBER = / \(#\d+\)$/;
 const SCISSORS = "# ------------------------ >8 ------------------------";
 
 const AI =
@@ -42,7 +46,10 @@ function headerProblems(header) {
   const rules = [
     [/^[A-Z]/.test(summary), "The summary must start with a small letter."],
     [summary.endsWith("."), "The summary must not end with a full stop."],
-    [header.length > MAX_HEADER, `The first line must be at most ${MAX_HEADER} characters.`],
+    [
+      header.replace(SQUASH_NUMBER, "").length > MAX_HEADER,
+      `The first line must be at most ${MAX_HEADER} characters.`,
+    ],
   ];
   return rules.filter(([broken]) => broken).map(([, say]) => say);
 }
