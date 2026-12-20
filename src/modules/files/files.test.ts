@@ -423,6 +423,23 @@ describe("reading a file back (stories 164 and 172)", () => {
     expect(url.searchParams.get("type")).toBe("audio/mpeg");
     expect(url.searchParams.get("expires")).toBe("3600");
   });
+
+  it("serves a picture for as long as the caller asks, at most an hour (payment pictures)", async () => {
+    const kept = await upload(admin, "image", await picture("png"), "image/png");
+    if (!kept.ok) throw new Error(kept.reason);
+    const address = (seconds: number) =>
+      readAddress(database().db, store.storage, {
+        fileId: kept.file.id,
+        at: NOW,
+        mayRead: () => true,
+        seconds,
+      });
+    expect(await address(3600)).toMatchObject({
+      expiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+    });
+    const capped = await address(86_400);
+    expect(new URL(capped?.url ?? "x:").searchParams.get("expires")).toBe("3600");
+  });
 });
 
 describe("attaching a file to what it belongs to", () => {

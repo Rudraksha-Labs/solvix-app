@@ -8,12 +8,14 @@ import { bandTablesSetting, type BandTablesSetting } from "@/lib/forms/band-tabl
 import {
   premiumSetting,
   problemsOf,
+  storedPremiumSetting,
   tiersSetting,
   trialSetting,
   type PremiumSetting,
   type TiersSetting,
   type TrialSetting,
 } from "@/lib/forms/settings";
+import { fileStorage, type FileStorage } from "@/modules/files";
 
 import {
   describeBandTables,
@@ -23,6 +25,7 @@ import {
   type ChangeLine,
 } from "./describe";
 import { describeAiProvider } from "./describe-ai";
+import { keepNewFiles, releaseOldFiles, type NamedFile } from "./kept-files";
 import { STARTING_SETTINGS } from "./starting-values";
 import { settingChanges, settings } from "./tables";
 
@@ -65,6 +68,28 @@ const DESCRIBE: { readonly [K in SettingKey]: Describe<K> } = {
   aiProvider: describeAiProvider,
 };
 
+/** How a stored value is read: as it is saved, but a Premium value from before the price line
+ * reads with the starting line. */
+const STORED: { readonly [K in SettingKey]: z.ZodType<SettingValues[K]> } = {
+  ...SCHEMAS,
+  premium: storedPremiumSetting,
+};
+
+const NO_FILES = (): NamedFile[] => [];
+
+/** The files each Setting names: Premium's payment pictures (Payment Methods work, ticket 02). */
+const FILES: { readonly [K in SettingKey]: (value: SettingValues[K]) => NamedFile[] } = {
+  tiers: NO_FILES,
+  premium: (value) =>
+    value.paymentMethods.map((method, index) => ({
+      fileId: method.pictureFileId,
+      path: `paymentMethods.${String(index)}.pictureFileId`,
+    })),
+  trial: NO_FILES,
+  bandTables: NO_FILES,
+  aiProvider: NO_FILES,
+};
+
 /** A value as JSON for its column; a bare null stays JSON null, not a missing value. */
 const asJson = (value: unknown): SQL => sql`${JSON.stringify(value)}::jsonb`;
 
@@ -77,7 +102,7 @@ export async function readSetting<K extends SettingKey>(
     .select({ value: settings.value })
     .from(settings)
     .where(eq(settings.key, key));
-  return SCHEMAS[key].parse(row === undefined ? STARTING_SETTINGS[key] : row.value);
+  return STORED[key].parse(row === undefined ? STARTING_SETTINGS[key] : row.value);
 }
 
 /**
@@ -126,7 +151,7 @@ async function lockedValue<K extends SettingKey>(
     .values({ key, value: asJson(STARTING_SETTINGS[key]), changedAt: at })
     .onConflictDoNothing();
   const [row] = await tx.select().from(settings).where(eq(settings.key, key)).for("update");
-  return SCHEMAS[key].parse(row?.value);
+  return STORED[key].parse(row?.value);
 }
 
 const KEY_WORDS: Readonly<Record<SettingKey, string>> = {
@@ -158,24 +183,44 @@ async function writeChange<K extends SettingKey>(
   await recordAdminAction(tx, { adminId: admin.id, subject: "setting", subjectId: null, what, at });
 }
 
+type Saved = { readonly result: SettingChangeResult; readonly from: NamedFile[] };
+
+/** Inside the change's transaction: the files checked and attached, the value and its history. */
+async function saveIn<K extends SettingKey>(
+  tx: Transaction,
+  change: SettingChange<K> & { readonly at: Date },
+  to: SettingValues[K],
+): Promise<Saved> {
+  const from = await lockedValue(tx, change.key, change.at);
+  const files = { from: FILES[change.key](from), to: FILES[change.key](to) };
+  const problems = await keepNewFiles(tx, files, change.at);
+  if (problems !== null) return { result: { ok: false, problems }, from: [] };
+  const lines = DESCRIBE[change.key](from, to, await readSetting(tx, "tiers"));
+  if (lines.length > 0) await writeChange(tx, change, to, lines);
+  return { result: { ok: true, changes: lines.length }, from: files.from };
+}
+
 /**
  * Change one Setting (story 240): refused with a reason for each wrong value (story 242);
  * otherwise stored and live at once, with a history line for each value that changed (story
- * 241). A change that changes nothing records nothing.
+ * 241). A change that changes nothing records nothing. A file the value names for the first time
+ * (a payment picture) is attached with it; after the save, a file it no longer names is deleted
+ * from `storage`, which is this process's file store unless a test gives its own.
  */
 export async function changeSetting<K extends SettingKey>(
   db: Database,
   change: SettingChange<K>,
+  storage: FileStorage | null = null,
 ): Promise<SettingChangeResult> {
   const parsed = SCHEMAS[change.key].safeParse(change.value);
   if (!parsed.success) return { ok: false, problems: problemsOf(parsed.error) };
   const at = change.at ?? new Date();
-  return db.transaction(async (tx): Promise<SettingChangeResult> => {
-    const from = await lockedValue(tx, change.key, at);
-    const lines = DESCRIBE[change.key](from, parsed.data, await readSetting(tx, "tiers"));
-    if (lines.length > 0) await writeChange(tx, { ...change, at }, parsed.data, lines);
-    return { ok: true, changes: lines.length };
-  });
+  const saved = await db.transaction((tx) => saveIn(tx, { ...change, at }, parsed.data));
+  if (saved.result.ok) {
+    const files = { from: saved.from, to: FILES[change.key](parsed.data) };
+    await releaseOldFiles(db, () => storage ?? fileStorage(), files);
+  }
+  return saved.result;
 }
 
 /** One line of the history (story 241). */

@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { ADMIN_SESSION, withBase } from "./support/admin";
 import { asVisitor, expect, logIn, newEmail, signUp, test } from "./support/accounts";
+import { openPremium, setPaymentMethods, TWO_METHODS } from "./support/payment";
 
 // Ticket 10: the Settings page (stories 234 to 242) at 1440 and 390 px against the running
 // local stack: a Setting change reaching a Student at once (TRD 11, Journeys), a change that
@@ -129,6 +130,49 @@ async function scrollsSideways(page: Page, theme: string, width: number): Promis
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
 }
+
+test("an Admin adds two Payment Methods with pictures and they are there after a reload (Payment Methods, ticket 02)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "changes the shared Premium Setting");
+  await setPaymentMethods(page, TWO_METHODS);
+  await openPremium(page);
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0).getByLabel("Name")).toHaveValue("eSewa");
+  await expect(cards.nth(1).getByLabel("Name")).toHaveValue("NIC Asia (Fonepay)");
+  await expect(cards.nth(1).getByLabel("Payment app")).toHaveValue("fonepay");
+  await expect(
+    cards.nth(1).getByRole("img", { name: "Payment picture for NIC Asia (Fonepay)" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^History/ }).click();
+  await expect(page.getByText("Payment method added").first()).toBeVisible();
+});
+
+test("Settings › Premium with its Payment Methods fits every width with 44 px targets, in light and dark", async ({
+  page,
+}) => {
+  await openPremium(page);
+  if ((await page.getByRole("article").count()) === 0)
+    await page.getByRole("button", { name: "Add a payment method" }).click();
+  for (const [theme, width] of ["light", "dark"].flatMap((t) =>
+    [1440, 1024, 820, 390, 360].map((w) => [t, w] as const),
+  ))
+    expect(await scrollsSideways(page, theme, width), `${theme} at ${String(width)} px`).toBe(
+      false,
+    );
+  const boxes = await page
+    .locator(`${TARGETS}, main label[for^="pm-picture-"]`)
+    .evaluateAll((all) =>
+      all
+        .filter((one) => one.getAttribute("type") !== "file")
+        .map((one) => ({
+          name: one.id || one.textContent,
+          height: one.getBoundingClientRect().height,
+        })),
+    );
+  for (const box of boxes) expect(box.height, box.name).toBeGreaterThanOrEqual(44);
+});
 
 const TARGETS =
   "main button:visible, main input:not([type=radio]):not([role=switch]):visible, main select:visible, main label:has([role=switch])";

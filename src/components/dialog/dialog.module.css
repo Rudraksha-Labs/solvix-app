@@ -178,6 +178,22 @@
   }
 }
 
+/* The payment pop-up (Payment Methods work, decisions 242 and 243): never a scroll bar, up, down
+   or sideways; the payment picture inside shrinks to fit the room. A sheet on a phone (10.7). */
+.dialog[data-pay="true"] {
+  width: min(var(--pay-dialog-max), calc(100vw - var(--sp-6)));
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 699px) {
+  .dialog[data-pay="true"] {
+    width: 100%;
+    max-height: calc(100dvh - var(--sp-6));
+    padding: var(--sp-4) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));
+  }
+}
+
 /* Inside a running test nothing moves but the timer and the saving sign (11.4). */
 .dialog[data-still="true"] {
   animation: none;

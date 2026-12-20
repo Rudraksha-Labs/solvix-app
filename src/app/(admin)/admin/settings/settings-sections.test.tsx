@@ -20,6 +20,7 @@ vi.mock("./actions", () => actions);
 const SHOWN: SettingsShown = {
   ...STARTING_SETTINGS,
   ai: { shown: null, checklistVersion: 1 },
+  paymentPictures: {},
   history: [
     {
       what: "Plus: Module Mocks a month",
@@ -31,13 +32,27 @@ const SHOWN: SettingsShown = {
   ],
 };
 
-function show(): void {
+function showWith(shown: SettingsShown): void {
   render(
     <ToastProvider>
-      <SettingsSections shown={SHOWN} />
+      <SettingsSections shown={shown} />
     </ToastProvider>,
   );
 }
+
+function show(): void {
+  showWith(SHOWN);
+}
+
+/** Tiers with names and prices of their own, so the price line is seen to follow them. */
+const PRICED: SettingsShown = {
+  ...SHOWN,
+  tiers: [
+    STARTING_SETTINGS.tiers[0],
+    { ...STARTING_SETTINGS.tiers[1], name: "Silver", price: 1500 },
+    { ...STARTING_SETTINGS.tiers[2], name: "Gold", price: 2500 },
+  ],
+};
 
 const section = (name: string) =>
   screen.getByRole("button", { name: (shown) => shown.startsWith(name) });
@@ -151,6 +166,66 @@ describe("the Settings page's sections (prototype: Admin, Settings)", () => {
       expect(actions.savePremium).toHaveBeenCalledOnce();
     }, SLOW);
     expect(screen.getByLabelText("Payment instructions")).toHaveValue("<b>Pay</b> to Solvix");
+  });
+
+  it("shows the short message's character count and where prices are set (story 20)", () => {
+    show();
+    fireEvent.click(section("Premium"));
+    const message = screen.getByLabelText("Payment instructions");
+    fireEvent.change(message, { target: { value: "Pay with a QR code." } });
+    expect(message).toHaveAccessibleDescription(/19 of 2000 characters/);
+    expect(message).toHaveAccessibleDescription(/Prices are set for each Tier, under Tiers/);
+  });
+
+  it("shows the finished price line as the Admin types, from the Tiers (stories 21 to 24)", () => {
+    showWith(PRICED);
+    fireEvent.click(section("Premium"));
+    const line = screen.getByLabelText("Price line");
+    expect(line).toHaveValue("Pay the price of the Tier you choose: {prices}.");
+    expect(line).toHaveAccessibleDescription(/Write \{prices\} where the prices go/);
+    const seen = () => screen.getByText("Students see:").parentElement;
+    expect(seen()).toHaveTextContent(
+      "Students see: Pay the price of the Tier you choose: Silver Rs 1,500 a month, Gold Rs 2,500 a month.",
+    );
+    fireEvent.change(screen.getByLabelText("Default length of a Premium Period"), {
+      target: { value: "3" },
+    });
+    fireEvent.change(line, { target: { value: "Prices: {prices}" } });
+    expect(seen()).toHaveTextContent(
+      "Students see: Prices: Silver Rs 1,500 for 3 months, Gold Rs 2,500 for 3 months",
+    );
+    fireEvent.change(line, { target: { value: "  " } });
+    expect(seen()).toHaveTextContent("Students see: No price line");
+  });
+
+  it("refuses a price line over 160 characters with the reason, and sends nothing", async () => {
+    show();
+    fireEvent.click(section("Premium"));
+    fireEvent.change(screen.getByLabelText("Price line"), { target: { value: "x".repeat(161) } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Premium" }));
+    expect(await screen.findByRole("alert", {}, SLOW)).toHaveTextContent(
+      "Not saved. Use at most 160 characters.",
+    );
+    expect(screen.getByLabelText("Price line")).toHaveAttribute("aria-invalid", "true");
+    expect(actions.savePremium).not.toHaveBeenCalled();
+  });
+
+  it("sends the price line with the rest of Premium", async () => {
+    actions.savePremium.mockResolvedValue({ ok: true, data: { ok: true, changes: 1 } });
+    show();
+    fireEvent.click(section("Premium"));
+    fireEvent.change(screen.getByLabelText("Price line"), { target: { value: "Pay {prices}." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Premium" }));
+    await waitFor(() => {
+      expect(actions.savePremium).toHaveBeenCalledOnce();
+    }, SLOW);
+    const sent = actions.savePremium.mock.lastCall?.[1].get("value");
+    expect(JSON.parse(typeof sent === "string" ? sent : "{}")).toEqual({
+      paymentInstructions: "",
+      priceLine: "Pay {prices}.",
+      paymentMethods: [],
+      defaultPeriodMonths: "1",
+    });
   });
 
   it("shows each band table's rows, the range each covers, and saves a change (story 243)", async () => {

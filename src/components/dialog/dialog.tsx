@@ -36,6 +36,11 @@ type DialogProps = {
   readonly tall?: boolean;
   /** A picture enlarged (owner, 8 December 2026): the dialog fills the screen, all on a phone. */
   readonly picture?: boolean;
+  /**
+   * The payment pop-up (Payment Methods work, decision 243): as tall as its content up to the
+   * screen, and it never scrolls; what is inside fits itself to the room.
+   */
+  readonly pay?: boolean;
 };
 
 /** The title, its close button and the line under it. */
@@ -74,6 +79,7 @@ function looksOf(props: Readonly<DialogProps>) {
     "data-wide": props.wide === true ? "true" : undefined,
     "data-tall": props.tall === true ? "true" : undefined,
     "data-picture": props.picture === true ? "true" : undefined,
+    "data-pay": props.pay === true ? "true" : undefined,
   };
 }
 

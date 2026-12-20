@@ -302,6 +302,19 @@
   --set-control-w: 27.5rem;
   --set-number-w: 4.5rem;
   --set-narrow-w: 7rem;
+  /* Payment Methods (Payment Methods work; prototype `payment-methods-prototype.html`): a logo on
+     its own white badge and a payment picture on a white frame, the same in light and dark, as
+     the payment apps draw them; the logo slot of a tile is one width, so the names line up */
+  --pay-ground: #ffffff;
+  --pay-logo-h: 1.875rem;
+  --pay-logo-sm-h: 1.625rem;
+  --pay-tile-logo-w: 6.5rem;
+  --pay-tile-logo-h: 2.125rem;
+  --pay-tile-min: 4rem;
+  --pay-admin-picture-w: 10rem;
+  --pay-admin-picture-col: 12.5rem;
+  --pay-num: 2rem;
+  --pay-dialog-max: 30rem;
   /* the Question Bank's format page: reading text at most 70 characters wide (13.2) */
   --bank-prose-w: 70ch;
   --bank-format-w: 50rem; /* The Standard Test Format page's column (owner, 8 December 2026). */

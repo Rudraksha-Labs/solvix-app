@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
+import type { PaymentShown } from "@/lib/forms/payment-methods";
+
 import type { RequestView } from "./_parts/request-view";
 import { TiersPageView } from "./_parts/tiers-page";
 import type { TiersShown } from "./_parts/tiers-view";
@@ -132,8 +134,26 @@ describe("the Tiers page (stories 150 to 153)", () => {
   });
 });
 
-const form: RequestView = {
+const METHODS: readonly PaymentShown[] = [
+  {
+    id: "m-esewa",
+    provider: "esewa",
+    name: "eSewa",
+    steps: "Open eSewa and tap Scan.\nScan this QR code.",
+    pictureUrl: "https://store.test/esewa.png",
+  },
+  {
+    id: "m-fonepay",
+    provider: "fonepay",
+    name: "NIC Asia (Fonepay)",
+    steps: "Open your bank's app.",
+    pictureUrl: "https://store.test/fonepay.png",
+  },
+];
+
+const form: Extract<RequestView, { state: "form" }> = {
   state: "form",
+  methods: METHODS,
   upgrade: null,
   choices: [
     { choice: "1", rank: 1, name: "Plus", price: "Rs 1,500 a month", kind: "new" },
@@ -166,6 +186,22 @@ describe("the Premium Request form (stories 155 and 156)", () => {
     expect(screen.getByRole("radio", { name: /Max/ })).toBeChecked();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Max");
     expect(screen.getByRole("link", { name: "Tiers" })).toHaveAttribute("href", "/tiers");
+  });
+
+  it("puts how to pay before the form, so a Student on a phone pays first (story 25)", () => {
+    showForm(form);
+    const pay = screen.getByRole("region", { name: "How to pay" });
+    const send = screen.getByRole("button", { name: "Send the request" });
+    expect(pay.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pay).toHaveTextContent(
+      "Pay the price of the Tier you choose: Plus Rs 1,500 a month, Max Rs 2,500 a month.",
+    );
+  });
+
+  it("shows no price line when the Admin left it empty (story 24)", () => {
+    showForm({ ...form, payLine: "" });
+    const pay = screen.getByRole("region", { name: "How to pay" });
+    expect(within(pay).getAllByRole("paragraph")).toHaveLength(1);
   });
 
   it("follows the choice in the ticket", () => {
@@ -366,5 +402,171 @@ describe("nothing to ask for", () => {
     showForm({ state: "nothing", line: "You are on Max: 26 days left.", earlier: [] });
     expect(screen.getByRole("heading", { name: "Nothing to send now" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See the Tiers" })).toHaveAttribute("href", "/tiers");
+  });
+});
+
+describe("How to pay: the payment app tiles and the pop-up (Payment Methods, ticket 03)", () => {
+  const tile = (name: string) =>
+    screen.getByRole("button", { name: `Pay with ${name}: see its QR code` });
+  const popup = () => screen.getByRole("dialog");
+  const open = (name: string) => {
+    tile(name).focus();
+    fireEvent.click(tile(name));
+    return within(popup());
+  };
+
+  it("shows the short message, a tile for each method in order, then the price line", () => {
+    showForm(form);
+    const pay = within(screen.getByRole("region", { name: "How to pay" }));
+    const tiles = pay.getAllByRole("button");
+    expect(tiles.map((each) => each.getAttribute("aria-label"))).toEqual([
+      "Pay with eSewa: see its QR code",
+      "Pay with NIC Asia (Fonepay): see its QR code",
+    ]);
+    expect(tiles[1]).toHaveTextContent("NIC Asia (Fonepay)Scan the QR code to pay");
+    expect(pay.getByText("Pay to <b>Solvix</b> at the shop.")).toBeVisible();
+    expect(pay.getByText(/^Pay the price of the Tier you choose/)).toBeVisible();
+  });
+
+  it("tells the Student to ask Solvix when no method is set (story 42)", () => {
+    showForm({ ...form, methods: [] });
+    const pay = screen.getByRole("region", { name: "How to pay" });
+    expect(pay).toHaveTextContent(
+      "Solvix has not added a way to pay yet. Please ask Solvix before you pay.",
+    );
+    expect(within(pay).queryAllByRole("button")).toHaveLength(0);
+    expect(pay).toHaveTextContent("Pay to <b>Solvix</b> at the shop.");
+  });
+
+  it("opens at the method tapped, with its picture, its steps and the logo buttons", () => {
+    showForm(form);
+    const pop = open("NIC Asia (Fonepay)");
+    expect(pop.getByRole("heading", { name: "Choose how to pay" })).toBeVisible();
+    const tabs = pop.getAllByRole("tab");
+    expect(tabs.map((each) => each.getAttribute("aria-label"))).toEqual([
+      "eSewa",
+      "NIC Asia (Fonepay)",
+    ]);
+    expect(pop.getByRole("tab", { name: "NIC Asia (Fonepay)" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const shown = pop.getByRole("tabpanel", { name: "NIC Asia (Fonepay)" });
+    expect(within(shown).getByRole("img")).toHaveAttribute("src", "https://store.test/fonepay.png");
+    expect(shown).toHaveTextContent("Open your bank's app.");
+    expect(pop.queryByRole("button", { name: "Done" })).toBeNull();
+  });
+
+  it("changes method with a logo button and with the arrow keys, never past the ends", () => {
+    showForm(form);
+    const pop = open("eSewa");
+    fireEvent.click(pop.getByRole("tab", { name: "NIC Asia (Fonepay)" }));
+    expect(pop.getByRole("tab", { name: "NIC Asia (Fonepay)" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.keyDown(pop.getByRole("tab", { name: "NIC Asia (Fonepay)" }), { key: "ArrowRight" });
+    expect(pop.getByRole("tab", { name: "NIC Asia (Fonepay)" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.keyDown(pop.getByRole("tab", { name: "eSewa" }), { key: "ArrowLeft" });
+    expect(pop.getByRole("tab", { name: "eSewa" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("closes with the cross and with Escape, and focus goes back to the tile", async () => {
+    showForm(form);
+    let pop = open("eSewa");
+    fireEvent.click(pop.getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(tile("eSewa")).toHaveFocus();
+    pop = open("NIC Asia (Fonepay)");
+    fireEvent.keyDown(pop.getByRole("tab", { name: "NIC Asia (Fonepay)" }), { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(tile("NIC Asia (Fonepay)")).toHaveFocus();
+  });
+
+  it("says How to pay and shows no logo buttons for one method", () => {
+    const [first] = METHODS;
+    showForm({ ...form, methods: first === undefined ? [] : [first] });
+    const pop = open("eSewa");
+    expect(pop.getByRole("heading", { name: "How to pay" })).toBeVisible();
+    expect(pop.queryAllByRole("tab")).toHaveLength(0);
+  });
+});
+
+describe("swiping between Payment Methods (ticket 04; stories 31 to 35)", () => {
+  const THREE: readonly PaymentShown[] = [
+    ...METHODS,
+    { id: "m-khalti", provider: "khalti", name: "Khalti", steps: "", pictureUrl: null },
+  ];
+  let clock = 0;
+  beforeEach(() => {
+    clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function pointer(target: Element, type: string, x: number, y = 0): void {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 });
+    Object.defineProperties(event, {
+      pointerId: { value: 1 },
+      pointerType: { value: "touch" },
+    });
+    fireEvent(target, event);
+  }
+
+  /** A swipe from x 200 by `dx` (and `dy`), taking `ms`. */
+  function swipe(dx: number, ms: number, dy = 0): void {
+    const track = screen.getByRole("group", { name: "Swipe to see the other ways to pay" });
+    pointer(track, "pointerdown", 200, 300);
+    clock += ms / 2;
+    pointer(track, "pointermove", 200 + dx / 2, 300 + dy / 2);
+    clock += ms / 2;
+    pointer(track, "pointermove", 200 + dx, 300 + dy);
+    pointer(track, "pointerup", 200 + dx, 300 + dy);
+  }
+
+  const shownName = () =>
+    within(screen.getByRole("dialog"))
+      .getByRole("tab", { selected: true })
+      .getAttribute("aria-label");
+
+  function openAt(name: string): void {
+    showForm({ ...form, methods: THREE });
+    fireEvent.click(screen.getByRole("button", { name: `Pay with ${name}: see its QR code` }));
+  }
+
+  it.each([
+    ["a slow swipe of 60 px to the left moves on", -60, 900, "Khalti"],
+    ["a slow swipe of 40 px moves on", -40, 900, "Khalti"],
+    ["a slow swipe of 25 px stays", -25, 900, "NIC Asia (Fonepay)"],
+    ["a short quick flick moves on", -20, 30, "Khalti"],
+    ["a swipe to the right goes back", 60, 900, "eSewa"],
+  ])("%s", (_case, dx, ms, ends) => {
+    openAt("NIC Asia (Fonepay)");
+    swipe(dx, ms);
+    expect(shownName()).toBe(ends);
+  });
+
+  it("stops at the first and the last method; it never wraps round", () => {
+    openAt("eSewa");
+    swipe(80, 200);
+    expect(shownName()).toBe("eSewa");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("tab", { name: "Khalti" }));
+    swipe(-80, 200);
+    expect(shownName()).toBe("Khalti");
+  });
+
+  it("does not change method for a movement more up or down than sideways", () => {
+    openAt("NIC Asia (Fonepay)");
+    swipe(-50, 300, 160);
+    expect(shownName()).toBe("NIC Asia (Fonepay)");
   });
 });

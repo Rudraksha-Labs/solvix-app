@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
+
 import type { BandRow } from "@/lib/forms/band-tables";
 import type { TiersDraft } from "@/lib/forms/settings";
 import { freshTestDatabase } from "@tests/support/database";
@@ -13,10 +15,12 @@ import {
   STARTING_SETTINGS,
   type SettingChangeResult,
 } from "./index";
+import { settings } from "./tables";
 
 const database = freshTestDatabase();
 const admin = { id: randomUUID(), name: "Bikash Admin" };
 const at = new Date("2026-12-03T09:00:00Z");
+const PRICE_LINE = "Pay the price of the Tier you choose: {prices}.";
 
 /** The starting Tiers with one Tier changed. */
 function tiersWith(rank: 0 | 1 | 2, change: Record<string, unknown>): TiersDraft {
@@ -49,7 +53,12 @@ describe("the starting values (TRD 5.3; decision 114)", () => {
       { bandScore: true, explanations: true, writingMarking: "detailed" },
     ]);
     expect([basic.price, plus.price, max.price]).toEqual([null, null, null]);
-    expect(STARTING_SETTINGS.premium).toEqual({ paymentInstructions: "", defaultPeriodMonths: 1 });
+    expect(STARTING_SETTINGS.premium).toEqual({
+      paymentInstructions: "",
+      priceLine: "Pay the price of the Tier you choose: {prices}.",
+      paymentMethods: [],
+      defaultPeriodMonths: 1,
+    });
     expect(STARTING_SETTINGS.trial).toEqual({ tierRank: 1, days: 3 });
   });
 
@@ -106,7 +115,12 @@ describe("changing a Setting (stories 234 to 242)", () => {
     const when = new Date("2026-12-03T10:00:00Z");
     await changeSetting(db, {
       key: "premium",
-      value: { paymentInstructions: "Pay by bank transfer to Solvix.", defaultPeriodMonths: 3 },
+      value: {
+        paymentInstructions: "Pay by bank transfer to Solvix.",
+        priceLine: PRICE_LINE,
+        paymentMethods: [],
+        defaultPeriodMonths: 3,
+      },
       admin,
       at: when,
     });
@@ -159,7 +173,12 @@ describe("changing a Setting (stories 234 to 242)", () => {
     const { db } = database();
     for (const text of HOSTILE_STRINGS) {
       const paymentInstructions = text.replace(/\p{Cc}/gu, "");
-      const value = { paymentInstructions, defaultPeriodMonths: 1 };
+      const value = {
+        paymentInstructions,
+        priceLine: PRICE_LINE,
+        paymentMethods: [],
+        defaultPeriodMonths: 1,
+      };
       expect((await changeSetting(db, { key: "premium", value, admin, at })).ok).toBe(true);
       expect((await readSetting(db, "premium")).paymentInstructions).toBe(
         paymentInstructions.trim(),
@@ -258,16 +277,54 @@ describe("a Setting that makes no sense is refused with a reason (story 242)", (
   it.each([
     [
       "a length that is not offered",
-      { paymentInstructions: "", defaultPeriodMonths: 4 },
+      { paymentInstructions: "", priceLine: "", paymentMethods: [], defaultPeriodMonths: 4 },
       "defaultPeriodMonths",
     ],
     [
       "over-long instructions",
-      { paymentInstructions: "x".repeat(2001), defaultPeriodMonths: 1 },
+      {
+        paymentInstructions: "x".repeat(2001),
+        priceLine: "",
+        paymentMethods: [],
+        defaultPeriodMonths: 1,
+      },
       "paymentInstructions",
     ],
-    ["a missing field", { defaultPeriodMonths: 1 }, "paymentInstructions"],
-    ["the wrong type", { paymentInstructions: 12, defaultPeriodMonths: 1 }, "paymentInstructions"],
+    [
+      "a missing field",
+      { priceLine: "", paymentMethods: [], defaultPeriodMonths: 1 },
+      "paymentInstructions",
+    ],
+    [
+      "the wrong type",
+      { paymentInstructions: 12, priceLine: "", paymentMethods: [], defaultPeriodMonths: 1 },
+      "paymentInstructions",
+    ],
+    [
+      "a missing price line",
+      { paymentInstructions: "", paymentMethods: [], defaultPeriodMonths: 1 },
+      "priceLine",
+    ],
+    [
+      "missing payment methods",
+      { paymentInstructions: "", priceLine: "", defaultPeriodMonths: 1 },
+      "paymentMethods",
+    ],
+    [
+      "a price line of the wrong type",
+      { paymentInstructions: "", priceLine: 3, paymentMethods: [], defaultPeriodMonths: 1 },
+      "priceLine",
+    ],
+    [
+      "a price line on two lines",
+      {
+        paymentInstructions: "",
+        priceLine: "Pay\n{prices}",
+        paymentMethods: [],
+        defaultPeriodMonths: 1,
+      },
+      "priceLine",
+    ],
   ])("refuses %s in Premium", async (_case, value, path) => {
     const { db } = database();
     expect(
@@ -280,6 +337,91 @@ describe("a Setting that makes no sense is refused with a reason (story 242)", (
     const value = { tierRank: 1, days: 3, unlimited: true };
     expect((await changeSetting(db, { key: "trial", value, admin, at })).ok).toBe(false);
     expect(await readSetting(db, "trial")).not.toHaveProperty("unlimited");
+  });
+});
+
+describe("the price line (ticket 01 of the Payment Methods work; stories 21 to 24)", () => {
+  const premium = (priceLine: string) => ({
+    paymentInstructions: "Pay with one of our QR codes.",
+    priceLine,
+    paymentMethods: [],
+    defaultPeriodMonths: 1,
+  });
+
+  it("reads a value stored before the price line existed, with the default line", async () => {
+    const { db } = database();
+    await seedSettings(db);
+    await db
+      .update(settings)
+      .set({ value: { paymentInstructions: "Pay at the shop.", defaultPeriodMonths: 2 } })
+      .where(eq(settings.key, "premium"));
+    expect(await readSetting(db, "premium")).toEqual({
+      paymentInstructions: "Pay at the shop.",
+      priceLine: PRICE_LINE,
+      paymentMethods: [],
+      defaultPeriodMonths: 2,
+    });
+  });
+
+  it("changes an old stored value, saying only what changed", async () => {
+    const { db } = database();
+    await seedSettings(db);
+    await db
+      .update(settings)
+      .set({ value: { paymentInstructions: "Pay at the shop.", defaultPeriodMonths: 1 } })
+      .where(eq(settings.key, "premium"));
+    const value = {
+      paymentInstructions: "Pay at the shop.",
+      priceLine: "",
+      paymentMethods: [],
+      defaultPeriodMonths: 1,
+    };
+    expect(await changeSetting(db, { key: "premium", value, admin, at })).toEqual({
+      ok: true,
+      changes: 1,
+    });
+    expect((await readSetting(db, "premium")).priceLine).toBe("");
+  });
+
+  it("is stored as the Admin wrote it, trimmed, with {prices} kept for the page to fill in", async () => {
+    const { db } = database();
+    const line = "  Pay {prices}; ask us for {prices} in cash. ";
+    expect((await changeSetting(db, { key: "premium", value: premium(line), admin, at })).ok).toBe(
+      true,
+    );
+    expect((await readSetting(db, "premium")).priceLine).toBe(
+      "Pay {prices}; ask us for {prices} in cash.",
+    );
+  });
+
+  it("takes 160 characters and refuses 161, with the reason", async () => {
+    const { db } = database();
+    const longest = premium("x".repeat(160));
+    expect((await changeSetting(db, { key: "premium", value: longest, admin, at })).ok).toBe(true);
+    const over = premium("x".repeat(161));
+    expect(
+      refusedWith(await changeSetting(db, { key: "premium", value: over, admin, at })),
+    ).toEqual({ priceLine: "Use at most 160 characters." });
+    expect((await readSetting(db, "premium")).priceLine).toBe("x".repeat(160));
+  });
+
+  it("has a line in the Settings History when it changes, with the old and the new words", async () => {
+    const { db } = database();
+    await changeSetting(db, { key: "premium", value: premium("Pay: {prices}."), admin, at });
+    await changeSetting(db, { key: "premium", value: premium(""), admin, at });
+    const [latest] = await settingsHistory(db);
+    expect(latest).toMatchObject({ what: "Price line", from: "Pay: {prices}.", to: "empty" });
+  });
+
+  it("keeps hostile text as plain data", async () => {
+    const { db } = database();
+    for (const text of HOSTILE_STRINGS) {
+      const line = text.replace(/\p{Cc}/gu, "").slice(0, 160);
+      expect(
+        (await changeSetting(db, { key: "premium", value: premium(line), admin, at })).ok,
+      ).toBe(true);
+      expect((await readSetting(db, "premium")).priceLine).toBe(line.trim());
+    }
   });
 });
 

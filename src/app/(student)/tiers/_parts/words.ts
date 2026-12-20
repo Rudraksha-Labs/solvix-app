@@ -8,15 +8,8 @@ import { dateWords } from "@/lib/time";
  * Settings, passed in (DS-9). Pure.
  */
 
-/** How long one payment lasts, from the default Premium Period: "a month", "for 3 months". */
-export function periodWords(months: number): string {
-  return months === 1 ? "a month" : `for ${String(months)} months`;
-}
-
-/** A price with its period, "Rs 1,500 a month"; while none is set, says so. */
-export function amountWords(amount: number | null, per: string): string {
-  return amount === null ? "Price not set yet" : `${priceWords(amount)} ${per}`;
-}
+export { periodWords } from "@/lib/forms/price-line";
+export { amountWords } from "@/lib/forms/settings";
 
 /** The upgrade's extra, "Rs 1,000 extra". */
 export function extraWords(amount: number | null): string {

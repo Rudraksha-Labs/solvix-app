@@ -1,4 +1,6 @@
 import type { RequestKind, RequestPageQuery, RequestState } from "@/lib/forms/premium";
+import type { PaymentShown } from "@/lib/forms/payment-methods";
+import { fillPriceLine } from "@/lib/forms/price-line";
 import { priceWords } from "@/lib/forms/settings";
 import { dateWords, whenWords } from "@/lib/time";
 import type { TierOffer, TiersPage } from "@/modules/entitlements";
@@ -79,6 +81,8 @@ export type RequestView =
       readonly chosen: PaidChoice | null;
       readonly instructions: string;
       readonly payLine: string;
+      /** The Payment Methods, in the Admin's order (Payment Methods work, ticket 03). */
+      readonly methods: readonly PaymentShown[];
       readonly rejected: string | null;
       readonly earlier: readonly EarlierRow[];
     }
@@ -91,6 +95,9 @@ export type RequestInputs = {
   /** How long one payment lasts, in words ("a month"). */
   readonly per: string;
   readonly instructions: string;
+  /** The Admin's price line, with `{prices}` where the Tiers' names and prices go. */
+  readonly priceLine: string;
+  readonly methods: readonly PaymentShown[];
   readonly now: Date;
 };
 
@@ -157,11 +164,20 @@ function choicesOf(inputs: RequestInputs): TierChoice[] {
   );
 }
 
-function payLineOf(upgrade: UpgradeShown | null, choices: readonly TierChoice[]): string {
+/**
+ * The line under how to pay: for the upgrade, the difference (not editable); otherwise the
+ * Admin's price line with the Tiers offered, by name and price from Tiers (decision 240), or
+ * nothing when the Admin left it empty.
+ */
+function payLineOf(
+  upgrade: UpgradeShown | null,
+  choices: readonly TierChoice[],
+  priceLine: string,
+): string {
   if (upgrade !== null)
     return `Pay only the difference: ${upgrade.extra}${upgrade.sum === null ? "" : ` (${upgrade.sum})`}.`;
   const prices = choices.map((choice) => `${choice.name} ${choice.price}`).join(", ");
-  return `Pay the price of the Tier you choose: ${prices}.`;
+  return fillPriceLine(priceLine, prices);
 }
 
 function nothingLine(page: TiersPage): string {
@@ -198,9 +214,10 @@ function formOf(inputs: RequestInputs, earlier: readonly EarlierRow[]): RequestV
   const choosing = upgrade === null;
   return {
     ...{ state: "form", upgrade, earlier, instructions: inputs.instructions },
+    methods: inputs.methods,
     choices: choosing ? choices : [],
     chosen: choosing ? chosenOf(inputs, choices) : null,
-    payLine: payLineOf(upgrade, choices),
+    payLine: payLineOf(upgrade, choices, inputs.priceLine),
     rejected: rejectedOf(inputs.requests),
   };
 }
