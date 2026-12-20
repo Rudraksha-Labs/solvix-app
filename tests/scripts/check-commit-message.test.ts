@@ -14,6 +14,9 @@ const GOOD_HEADERS = [
   "revert: feat(clock): add weekly days off",
   "Merge pull request #12 from owner/feature",
   "Merge branch 'main' into feature",
+  // GitHub adds " (#N)" to a squashed pull request's title: it is not counted in the 72.
+  `feat: ${"a".repeat(66)} (#9)`,
+  `feat(payments): ${"a".repeat(56)} (#1234)`,
 ];
 
 const BAD_MESSAGES: [string, string][] = [
@@ -24,6 +27,8 @@ const BAD_MESSAGES: [string, string][] = [
   ["feat: Add weekly days off\n", "start with a small letter"],
   ["feat: add weekly days off.\n", "full stop"],
   [`feat: ${"a".repeat(70)}\n`, "72 characters"],
+  [`feat: ${"a".repeat(67)} (#9)\n`, "72 characters"],
+  [`feat: ${"a".repeat(70)}(#9)\n`, "72 characters"],
   ["feat: add it\nsecond line straight away\n", "blank line"],
   ["\n", "empty"],
   ["# only a comment\n", "empty"],
