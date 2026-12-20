@@ -1,0 +1,255 @@
+/* Payment Methods in Settings › Premium (Payment Methods work, ticket 02; prototype
+   `payment-methods-prototype.html`, `.pm`): a card for each method on the page's paper; from
+   700 px the picture sits in its own column beside the fields. */
+.editor {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.head {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.headTitle {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.card {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  animation: card-in var(--dur-pop) var(--spring) backwards;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pay-num);
+  height: var(--pay-num);
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.icon {
+  flex: none;
+  width: var(--target);
+  min-width: var(--target);
+  padding: 0;
+}
+
+.top .icon[data-small] svg {
+  flex: none;
+  width: var(--sp-6);
+  height: var(--sp-6);
+}
+
+.body {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+@media (min-width: 700px) {
+  .body {
+    grid-template-columns: var(--pay-admin-picture-col) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.picture {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  width: var(--pay-admin-picture-w);
+  max-width: 100%;
+  overflow: hidden;
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--pay-ground);
+}
+
+.frame[data-empty] {
+  min-height: var(--pay-admin-picture-w);
+  padding: var(--sp-3);
+  border-style: dashed;
+  border-color: var(--edge);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.qr {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The file input is hidden; its label is the button (prototype "Upload a picture"). */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.upload {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-4);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.upload svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.file:focus-visible + .upload,
+.upload:has(+ .file:focus-visible) {
+  outline: var(--border) solid var(--brand);
+  outline-offset: var(--border);
+}
+
+.upload:active {
+  transform: translateY(var(--d-2));
+  box-shadow: none;
+}
+
+.upload[data-busy] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.fields {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.label {
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.inp {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: var(--fs-base);
+}
+
+.inp:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 var(--d-2) color-mix(in srgb, var(--brand) 30%, transparent);
+}
+
+.inp[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.area {
+  resize: vertical;
+  line-height: var(--lh-body);
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.err {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.end svg,
+.actions svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-4)) scale(0.94);
+  }
+}

@@ -58,6 +58,7 @@ export const PAGES: Readonly<Record<string, Who>> = {
 export const ROUTES: Readonly<Record<string, Who>> = {
   "GET /api/admin/test-format/[name]": "admin",
   "GET /api/admin/tests/[id]/download": "admin",
+  "POST /api/admin/uploads/payment-pictures": "admin",
   "POST /api/admin/uploads/tests": "admin",
   "POST /api/admin/uploads/tests/[id]/files": "admin",
   "POST /api/admin/uploads/tests/[id]/form-files": "admin",

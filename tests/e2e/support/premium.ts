@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { connectDatabase, type Database } from "@/lib/db";
+import { PRICE_LINE_START } from "@/lib/forms/price-line";
 import { sendJob, startQueue } from "@/lib/jobs";
 import { createLogger, newCorrelationId } from "@/lib/logger";
 import {
@@ -118,7 +119,7 @@ export async function setPricesAndHowToPay(): Promise<void> {
     const premium = await readSetting(connection.db, "premium");
     await changeSetting(connection.db, {
       key: "premium",
-      value: { ...premium, paymentInstructions: HOW_TO_PAY },
+      value: { ...premium, paymentInstructions: HOW_TO_PAY, priceLine: PRICE_LINE_START },
       admin,
     });
   } finally {

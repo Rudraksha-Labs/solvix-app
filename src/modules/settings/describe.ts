@@ -12,10 +12,12 @@ import {
   type TrialSetting,
 } from "@/lib/forms/settings";
 
+import { methodPairs } from "./describe-methods";
+
 /**
  * A Setting change in words for the history (story 241): one line for each value that changed,
  * what it is, and the old and the new value. Long text is not repeated: the payment instructions
- * are said to have changed, as the prototype does.
+ * are said to have changed, as the prototype does. The price line is short and shown in full.
  */
 export type ChangeLine = { readonly what: string; readonly from: string; readonly to: string };
 
@@ -79,6 +81,8 @@ export function describePremium(from: PremiumSetting, to: PremiumSetting): Chang
       said(from.paymentInstructions, "The earlier text"),
       said(to.paymentInstructions, "New text"),
     ],
+    ["Price line", orEmpty(from.priceLine), orEmpty(to.priceLine)],
+    ...methodPairs(from.paymentMethods, to.paymentMethods),
     [
       "Default Premium Period",
       monthsWords(from.defaultPeriodMonths),

@@ -1,3 +1,4 @@
+import type { PaymentShown } from "@/lib/forms/payment-methods";
 import type { TiersPage } from "@/modules/entitlements";
 import type { StudentRequest } from "@/modules/premium";
 
@@ -55,6 +56,8 @@ const inputs = (extra: Partial<RequestInputs>): RequestInputs => ({
   query: {},
   per: "a month",
   instructions: "Pay to the shop.",
+  priceLine: "Pay the price of the Tier you choose: {prices}.",
+  methods: [],
   now: NOW,
   ...extra,
 });
@@ -75,6 +78,53 @@ describe("the Premium Request page's state", () => {
         ["Plus", "Rs 1,500 a month"],
         ["Max", "Rs 2,500 a month"],
       ]);
+  });
+
+  it("fills each {prices} in the Admin's price line with the Tiers' names and prices", () => {
+    const view = requestView(inputs({ priceLine: "Send {prices}. Only {prices}!" }));
+    expect(view).toMatchObject({
+      payLine:
+        "Send Plus Rs 1,500 a month, Max Rs 2,500 a month. Only Plus Rs 1,500 a month, Max Rs 2,500 a month!",
+    });
+  });
+
+  it("follows the Tiers' names and prices, never words of its own", () => {
+    const renamed = [card(0, "Free", null), card(1, "Silver", 900), card(2, "Gold", 1900)];
+    const page: TiersPage = {
+      ...basicPage,
+      tiers: renamed,
+      offers: [
+        { kind: "new", rank: 1, amount: 900 },
+        { kind: "new", rank: 2, amount: 1900 },
+      ],
+    };
+    expect(requestView(inputs({ page, per: "for 3 months", priceLine: "{prices}" }))).toMatchObject(
+      { payLine: "Silver Rs 900 for 3 months, Gold Rs 1,900 for 3 months" },
+    );
+  });
+
+  it("passes on the Payment Methods in the Admin's order (ticket 03)", () => {
+    const methods: PaymentShown[] = [
+      { id: "b", provider: "khalti", name: "Khalti", steps: "", pictureUrl: null },
+      { id: "a", provider: "esewa", name: "eSewa", steps: "Scan.", pictureUrl: "https://x.test/a" },
+    ];
+    expect(requestView(inputs({ methods }))).toMatchObject({ methods });
+  });
+
+  it("shows no price line when the Admin left it empty", () => {
+    expect(requestView(inputs({ priceLine: "" }))).toMatchObject({ payLine: "" });
+  });
+
+  it("keeps a price line with no {prices} as the Admin wrote it", () => {
+    expect(requestView(inputs({ priceLine: "Ask us for the price." }))).toMatchObject({
+      payLine: "Ask us for the price.",
+    });
+  });
+
+  it("keeps the upgrade line, whatever the price line says", () => {
+    expect(requestView(inputs({ page: plusPage, priceLine: "" }))).toMatchObject({
+      payLine: "Pay only the difference: Rs 1,000 extra (Rs 2,500 − Rs 1,500 = Rs 1,000).",
+    });
   });
 
   it("opens with the Tier the address chose (story 151)", () => {
@@ -103,6 +153,7 @@ describe("the Premium Request page's state", () => {
       choices: [],
       chosen: null,
       instructions: "Pay to the shop.",
+      methods: [],
       payLine: "Pay only the difference: Rs 1,000 extra (Rs 2,500 − Rs 1,500 = Rs 1,000).",
       rejected: null,
       earlier: [],

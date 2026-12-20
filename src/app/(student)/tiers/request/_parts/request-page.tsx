@@ -17,8 +17,8 @@ import { WaitingCard, type CancelAction } from "./waiting-card";
 /**
  * The Premium Request page (ticket 37; stories 155 to 157; decision 64: a page of its own, with
  * a way back to the Tiers; prototype: Premium Request): the form beside how to pay and where it
- * is; the request while it waits; or a line when there is nothing to ask for. Earlier requests
- * follow. It shows what the server decided.
+ * is, how to pay coming first on a phone (decision 241); the request while it waits; or a line
+ * when there is nothing to ask for. Earlier requests follow. It shows what the server decided.
  */
 
 function lastStep(upgrade: { readonly name: string; readonly keepsEnd: string } | null): TrackStep {
@@ -104,15 +104,15 @@ function Main({
       chosen={view.chosen}
       rejected={view.rejected}
       send={send}
+      pay={
+        <HowToPay instructions={view.instructions} payLine={view.payLine} methods={view.methods} />
+      }
     >
-      <div className={styles["side"]}>
-        <HowToPay instructions={view.instructions} payLine={view.payLine} />
-        <Track
-          steps={formSteps(
-            upgrade === null ? null : { name: upgrade.name, keepsEnd: upgrade.keepsEnd },
-          )}
-        />
-      </div>
+      <Track
+        steps={formSteps(
+          upgrade === null ? null : { name: upgrade.name, keepsEnd: upgrade.keepsEnd },
+        )}
+      />
     </RequestForm>
   );
 }

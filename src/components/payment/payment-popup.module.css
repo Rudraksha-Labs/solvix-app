@@ -1,0 +1,146 @@
+/* The payment pop-up (Payment Methods work, decisions 242 and 243; prototype `.pop`): the logo
+   buttons, the slides and the dots. Nothing in it scrolls: the slides sit side by side in one
+   row cut at the pop-up's edge, and each picture is at most `--pay-picture-max` high, the room the
+   pop-up measures for it. */
+.pop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: 0;
+}
+
+/* The logo buttons wrap onto a second line; they never scroll sideways. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  padding: 0 var(--sp-3) 0 var(--sp-2);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: 0 1px 0 var(--brand-edge);
+  color: var(--brand-ink);
+}
+
+.tab:focus-visible {
+  outline: var(--border) solid var(--brand);
+  outline-offset: var(--border);
+}
+
+.tick {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.carousel {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  overflow: clip;
+}
+
+.track {
+  display: grid;
+  grid-auto-columns: 100%;
+  grid-auto-flow: column;
+  align-items: start;
+  translate: calc(-100% * var(--pay-at, 0) + var(--pay-drag, 0px)) 0;
+  transition: translate var(--dur-slide) var(--ease-slide);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.track[data-dragging] {
+  transition: none;
+  cursor: grabbing;
+}
+
+.slide {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: 0 var(--sp-1) var(--sp-1);
+}
+
+/* The payment picture, at its own shape, on a white frame that fits it. */
+.qr {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.picture {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--pay-picture-max, 50dvh);
+  border: var(--border) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--pay-ground);
+  box-shadow: 0 var(--d-2) 0 var(--edge);
+  pointer-events: none;
+}
+
+.missing {
+  margin: 0;
+  padding: var(--sp-6) var(--sp-4);
+  border: var(--border) dashed var(--edge);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.steps {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.dots span {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: 50%;
+  background: var(--line);
+  transition:
+    width var(--dur-spring) var(--spring),
+    background-color var(--dur-quick);
+}
+
+.dots span[data-on] {
+  width: var(--sp-5);
+  border-radius: var(--r-xs);
+  background: var(--brand);
+}

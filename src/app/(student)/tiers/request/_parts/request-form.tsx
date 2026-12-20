@@ -49,6 +49,9 @@ export type FormProps = {
   readonly chosen: PaidChoice | null;
   readonly rejected: string | null;
   readonly send: SendAction;
+  /** How to pay: before the form, so a Student on a phone pays first (decision 241). */
+  readonly pay?: ReactNode;
+  /** What follows the form: beside it from the two-column width. */
   readonly children?: ReactNode;
 };
 
@@ -191,13 +194,14 @@ export function RequestForm(props: Readonly<FormProps>): ReactNode {
   const { form, change, onSubmit } = useRequestForm(props);
   const upgrade = props.upgrade !== null;
   return (
-    <div className={styles["grid"]}>
+    <div className={styles["grid"]} data-pay-first={props.pay === undefined ? undefined : "true"}>
       <Ticket
         {...ticketOf(props, form.entry.choice)}
         stamp={{ big: "New", small: "not sent yet" }}
       />
+      {props.pay === undefined ? null : <div className={styles["pay"]}>{props.pay}</div>}
       <form
-        className={styles["card"]}
+        className={`${styles["card"] ?? ""} ${styles["form"] ?? ""}`}
         onSubmit={onSubmit}
         noValidate
         data-m={upgrade || form.entry.choice === "2" ? "gold" : "brand"}
@@ -207,7 +211,9 @@ export function RequestForm(props: Readonly<FormProps>): ReactNode {
         <Fields props={props} form={form} change={change} />
         <Send upgrade={upgrade} form={form} />
       </form>
-      {props.children}
+      {props.children === undefined ? null : (
+        <div className={styles["after"]}>{props.children}</div>
+      )}
     </div>
   );
 }

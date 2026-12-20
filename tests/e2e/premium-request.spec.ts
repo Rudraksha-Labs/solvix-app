@@ -23,6 +23,7 @@ import {
   retireOldTestAdmins,
   setPricesAndHowToPay,
 } from "./support/premium";
+import { setPaymentMethods, TWO_METHODS } from "./support/payment";
 
 // Ticket 37 (stories 28 and 150 to 157 and 164; prototype: Premium and Premium Request): a
 // Student opens the Tiers page from the Tier badge, compares the Tiers, sends a Premium Request
@@ -81,6 +82,25 @@ async function fits(page: Page): Promise<void> {
   if (size !== null) await page.setViewportSize(size);
 }
 
+/**
+ * How to pay, with the price line filled in from Tiers, comes before the form on a phone, so a
+ * Student pays first; from the two-column width it is on the right of the form (Payment Methods
+ * work, decisions 240 and 241).
+ */
+async function payFirstOnPhone(page: Page): Promise<void> {
+  const main = page.getByRole("main");
+  const region = main.getByRole("region", { name: "How to pay" });
+  await expect(region).toContainText("account 0101");
+  await expect(region).toContainText(
+    /Pay the price of the Tier you choose: .+ Rs 1,500 a month, .+ Rs 2,500 a month\./,
+  );
+  const pay = await region.boundingBox();
+  const form = await main.getByRole("button", { name: "Send the request" }).boundingBox();
+  if (pay === null || form === null) throw new Error("How to pay and the form are both shown");
+  if ((page.viewportSize()?.width ?? 0) < 820) baseExpect(pay.y).toBeLessThan(form.y);
+  else baseExpect(pay.x).toBeGreaterThan(form.x + form.width);
+}
+
 async function sendWithProof(page: Page, button: string): Promise<void> {
   await page.getByLabel("Proof of payment").setInputFiles(PROOF);
   await page.getByRole("button", { name: button }).click();
@@ -127,7 +147,7 @@ test("a Basic Student compares the Tiers, sends a request for Max, sees it waiti
   await main.getByRole("link", { name: "Request Max" }).click();
   await expect(page).toHaveURL(/\/tiers\/request\?tier=2$/);
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Max");
-  await expect(main.getByRole("region", { name: "How to pay" })).toContainText("account 0101");
+  await payFirstOnPhone(page);
   await expect(main.getByRole("radio", { name: /Max/ })).toBeChecked();
   await main.getByRole("button", { name: "Send the request" }).click();
   await expect(main.getByText("Attach the picture or PDF of your payment first.")).toBeVisible();
@@ -240,4 +260,90 @@ test("the Premium Request page refuses an address it does not know, and the admi
   await adminPage.goto("/tiers");
   await expect(adminPage).toHaveURL(/\/admin/);
   await admin.close();
+});
+
+/** True when the open pop-up scrolls, or the page under it scrolls sideways. */
+async function popupScrolls(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>("[role=dialog]");
+    if (dialog === null) return true;
+    const inside = [dialog, ...dialog.querySelectorAll<HTMLElement>("*")];
+    const box = dialog.getBoundingClientRect();
+    return (
+      inside.some(
+        (one) =>
+          one.scrollHeight > one.clientHeight + 1 &&
+          ["auto", "scroll"].includes(getComputedStyle(one).overflowY),
+      ) ||
+      box.bottom > window.innerHeight + 1 ||
+      box.top < -1 ||
+      document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+  });
+}
+
+async function setTwoMethods(browser: Browser, baseURL: string | undefined): Promise<void> {
+  const admin = await browser.newContext({ storageState: ADMIN_SESSION, ...withBase(baseURL) });
+  await setPaymentMethods(await admin.newPage(), TWO_METHODS);
+  await admin.close();
+}
+
+/** The pop-up never scrolls on a phone of either size (decision 243). */
+async function fitsBothPhones(page: Page): Promise<void> {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 360, height: 640 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect
+      .poll(() => popupScrolls(page), { message: `${String(size.width)} px` })
+      .toBe(false);
+  }
+}
+
+/** A slow swipe of 70 px to the right on the slides, to the method before. */
+async function swipeBack(page: Page): Promise<void> {
+  const shown = page.getByRole("tabpanel", { name: "NIC Asia (Fonepay)" });
+  const box = await shown.boundingBox();
+  if (box === null) throw new Error("the slides are shown");
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 60, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 90, y, { steps: 5 });
+  await page.mouse.move(box.x + 130, y, { steps: 5 });
+  await page.mouse.up();
+}
+
+test("on a phone a Student pays first: taps the second Payment Method, swipes back and closes the pop-up (Payment Methods, ticket 05)", async ({
+  page,
+  request,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== "phone", "the phone's journey");
+  await setTwoMethods(browser, baseURL);
+  await confirmedStudent(page, request);
+  await page.goto("/tiers/request?tier=1");
+  await payFirstOnPhone(page);
+  const second = page.getByRole("button", { name: "Pay with NIC Asia (Fonepay): see its QR code" });
+  await expect(page.getByRole("button", { name: "Pay with eSewa: see its QR code" })).toBeVisible();
+  await second.click();
+  const pop = page.getByRole("dialog", { name: "Choose how to pay" });
+  await expect(pop.getByRole("tab", { name: "NIC Asia (Fonepay)" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    pop.getByRole("tabpanel", { name: "NIC Asia (Fonepay)" }).getByRole("img"),
+  ).toBeVisible();
+  await expect(pop.getByRole("tabpanel", { name: "NIC Asia (Fonepay)" })).toContainText(
+    "Choose Fonepay QR.",
+  );
+  await fitsBothPhones(page);
+  await swipeBack(page);
+  await expect(pop.getByRole("tab", { name: "eSewa" })).toHaveAttribute("aria-selected", "true");
+  await expect(pop.getByRole("tabpanel", { name: "eSewa" })).toContainText("Scan this QR code.");
+  await pop.getByRole("button", { name: "Close" }).click();
+  await expect(pop).toBeHidden();
+  await expect(second).toBeFocused();
 });

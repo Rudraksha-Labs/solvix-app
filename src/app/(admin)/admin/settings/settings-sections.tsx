@@ -28,6 +28,8 @@ export type SettingsShown = {
     readonly server?: ServerAiShown;
   };
   readonly history: readonly SettingHistoryLine[];
+  /** The address to show each saved payment picture, by the picture's id (Payment Methods). */
+  readonly paymentPictures: Readonly<Record<string, string>>;
 };
 
 type SectionId = "tiers" | "premium" | "trial" | "bands" | "ai" | "history";
@@ -38,7 +40,11 @@ const SECTIONS: readonly { id: SectionId; name: string; line: string }[] = [
     name: "Tiers",
     line: "Monthly Allowances, what a Result includes, names and prices",
   },
-  { id: "premium", name: "Premium", line: "Payment instructions and the default Premium Period" },
+  {
+    id: "premium",
+    name: "Premium",
+    line: "Payment instructions, payment methods and the default Premium Period",
+  },
   { id: "trial", name: "Trial", line: "The Tier and the number of days a linked Student is given" },
   {
     id: "bands",
@@ -54,7 +60,13 @@ function body(id: SectionId, shown: SettingsShown): ReactNode {
     case "tiers":
       return <TiersSection tiers={shown.tiers} />;
     case "premium":
-      return <PremiumSection premium={shown.premium} />;
+      return (
+        <PremiumSection
+          premium={shown.premium}
+          tiers={shown.tiers}
+          pictures={shown.paymentPictures}
+        />
+      );
     case "trial":
       return <TrialSection trial={shown.trial} tiers={shown.tiers} />;
     case "bands":
