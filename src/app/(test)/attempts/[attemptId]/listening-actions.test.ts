@@ -13,7 +13,13 @@ import { AUDIO } from "@tests/support/file-fixtures";
 import { HOSTILE_STRINGS } from "@tests/support/hostile-input";
 
 import { startTest } from "../../../(student)/tests/[testId]/actions";
-import { cancelMyAttempt, reportMyRecording, startMyRecording } from "./actions";
+import {
+  cancelMyAttempt,
+  holdMyRecording,
+  releaseMyRecording,
+  reportMyRecording,
+  startMyRecording,
+} from "./actions";
 import { playingVideos } from "@tests/support/videos";
 
 // Ticket 25 (stories 98, 103, 104 and 108): starting the recording, reporting its place and
@@ -146,12 +152,36 @@ describe("a Student's Listening test", () => {
     expect(await expressLeft(student)).toBe(8);
   });
 
+  it("holds a part the browser would not start, and lets it go at the press (decision 246)", async () => {
+    const attemptId = await startedAs(student);
+    const deadlineOf = (result: Awaited<ReturnType<typeof holdMyRecording>>) =>
+      result.ok && result.data.ok ? result.data.deadline : 0;
+    const before = deadlineOf(await startMyRecording({ attemptId }));
+    expect(deadlineOf(await holdMyRecording({ attemptId, part: 0 }))).toBe(before + 60 * 1000);
+    expect(await holdMyRecording({ attemptId, part: 0 })).toEqual({
+      ok: true,
+      data: { ok: false, reason: "not_due" },
+    });
+    const released = deadlineOf(await releaseMyRecording({ attemptId }));
+    expect(released).toBeGreaterThanOrEqual(before);
+    expect(released).toBeLessThan(before + 60 * 1000);
+  });
+
   it("logs ids and outcomes with a correlation id", async () => {
     const attemptId = await startedAs(student);
     await startMyRecording({ attemptId });
+    await holdMyRecording({ attemptId, part: 0 });
+    await releaseMyRecording({ attemptId });
     await cancelMyAttempt({ attemptId });
     const log = captured.text();
-    for (const line of ["recording started", "attempt cancelled", "correlation_id", attemptId])
+    for (const line of [
+      "recording started",
+      "recording held",
+      "recording released",
+      "attempt cancelled",
+      "correlation_id",
+      attemptId,
+    ])
       expect(log).toContain(line);
   });
 });
@@ -166,6 +196,8 @@ describe("who may use them", () => {
         NOT_FOUND,
       );
       expect(await cancelMyAttempt({ attemptId })).toEqual(NOT_FOUND);
+      expect(await holdMyRecording({ attemptId, part: 0 })).toEqual(NOT_FOUND);
+      expect(await releaseMyRecording({ attemptId })).toEqual(NOT_FOUND);
     }
     expect(await expressLeft(student)).toBe(7);
   });
@@ -178,6 +210,8 @@ describe("who may use them", () => {
       { ok: false },
     );
     expect(await cancelMyAttempt({ attemptId })).toMatchObject({ ok: false });
+    expect(await holdMyRecording({ attemptId, part: 0 })).toMatchObject({ ok: false });
+    expect(await releaseMyRecording({ attemptId })).toMatchObject({ ok: false });
     expect(await expressLeft(student)).toBe(7);
   });
 });
@@ -226,8 +260,25 @@ describe("refused input", () => {
     ...HOSTILE_STRINGS.map((text) => [`the id ${text}`, { attemptId: text }] as const),
   ];
 
-  it.each(ids)("refuses a start or a cancel with %s", async (_case, input) => {
+  it.each(ids)("refuses a start, a release or a cancel with %s", async (_case, input) => {
     expect(await startMyRecording(input)).toMatchObject({ ok: false });
+    expect(await releaseMyRecording(input)).toMatchObject({ ok: false });
     expect(await cancelMyAttempt(input)).toMatchObject({ ok: false });
+  });
+
+  const holds: readonly (readonly [string, Record<string, unknown>])[] = [
+    ["a missing part", {}],
+    ["a part as text", { part: "0" }],
+    ["a negative part", { part: -1 }],
+    ["a fractional part", { part: 0.5 }],
+    ["a part beyond any Test", { part: 10 }],
+    ["an unknown field", { part: 0, seconds: 3 }],
+    ...HOSTILE_STRINGS.map((text) => [`the part ${text}`, { part: text }] as const),
+  ];
+
+  it.each(holds)("refuses a hold with %s", async (_case, input) => {
+    const attemptId = await startedAs(student);
+    await startMyRecording({ attemptId });
+    expect(await holdMyRecording({ attemptId, ...input })).toMatchObject({ ok: false });
   });
 });

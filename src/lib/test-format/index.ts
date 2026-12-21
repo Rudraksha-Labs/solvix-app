@@ -14,6 +14,7 @@ export {
   groupsOf,
   namedMedia,
   numbersOf,
+  numbersUsed,
   questionCount,
   sectionCount,
   sizeWords,

@@ -16,7 +16,9 @@ import {
   cancelAttempt,
   finishedAttempt,
   finishedAttempts,
+  holdRecording,
   openAttempt,
+  releaseRecording,
   reportRecording,
   saveAnswers,
   SOUND_CHECK_MS,
@@ -193,6 +195,51 @@ describe("the start page of a Listening Test", () => {
       passageTitle: null,
       parts: [{ type: "multiple_choice", questions: 3 }],
       decision: { ok: true },
+    });
+  });
+});
+
+describe("the start page's count of questions (decision 248)", () => {
+  it("counts a question that picks two as two, the same in every line: 2 marks", async () => {
+    const [two] = choiceGroup(1, 1).questions;
+    const testId = await published(
+      {
+        ...LIBRARY,
+        title: "Two things the library lends",
+        listening: {
+          recording: { audio: "library.mp3" },
+          parts: [
+            {
+              from: "0:00",
+              to: "4:00",
+              groups: [
+                {
+                  ...choiceGroup(1, 1),
+                  choose: 2,
+                  instruction: "Choose TWO letters, A to D.",
+                  questions: [
+                    {
+                      ...two,
+                      options: [...(two?.options ?? []), { id: "D", text: "Fourth option" }],
+                      answers: ["B", "C"],
+                    },
+                  ],
+                },
+                choiceGroup(3, 2),
+              ],
+            },
+          ],
+        },
+      },
+      ["library.mp3"],
+    );
+    const facts = await startFacts(database().db, { studentId: student, testId, at: NOW });
+    expect(facts).toMatchObject({
+      questions: 4,
+      parts: [
+        { type: "multiple_choice", questions: 2 },
+        { type: "multiple_choice", questions: 2 },
+      ],
     });
   });
 });
@@ -393,6 +440,75 @@ describe("the place in the recording (story 103)", () => {
       ok: false,
       reason: "closed",
     });
+  });
+});
+
+// Decision 246: a part the browser would not start waits at its start for the Student's press;
+// the server's clock waits with it, for a minute at most, once for each part.
+describe("a held part (decision 246)", () => {
+  async function playing(): Promise<string> {
+    const attemptId = await moduleOnPlus(student);
+    await startRecording(database().db, { studentId: student, attemptId, at: NOW });
+    return attemptId;
+  }
+  const hold = (attemptId: string, part: number, when: Date, studentId = student) =>
+    holdRecording(database().db, { studentId, attemptId, part, at: when });
+  const release = (attemptId: string, when: Date) =>
+    releaseRecording(database().db, { studentId: student, attemptId, at: when });
+
+  it("waits with the page: the part starts at the press, and the deadline moves on by the wait", async () => {
+    const attemptId = await playing();
+    // Part 2 starts at 10:00 by the clock; the page says it is held 3 seconds later.
+    expect(await hold(attemptId, 1, at(10, 3))).toEqual({
+      ok: true,
+      deadline: at(41),
+      now: at(10, 3),
+    });
+    expect(await release(attemptId, at(10, 23))).toEqual({
+      ok: true,
+      deadline: at(40, 23),
+      now: at(10, 23),
+    });
+    expect(await open(student, attemptId, at(10, 33))).toMatchObject({
+      deadline: at(40, 23),
+      recording: { started: true, place: { part: 1, seconds: 10 }, ended: false },
+    });
+  });
+
+  it("waits a minute at most, also when the page was closed while it waited", async () => {
+    const attemptId = await playing();
+    await hold(attemptId, 1, at(10));
+    expect(await open(student, attemptId, at(10, 40))).toMatchObject({
+      recording: { place: { part: 1, seconds: 0 } },
+    });
+    expect(await open(student, attemptId, at(12))).toMatchObject({
+      recording: { place: { part: 1, seconds: 60 } },
+    });
+    expect(await release(attemptId, at(12))).toMatchObject({ ok: true, deadline: at(41) });
+  });
+
+  it("is refused for a part not at its start by the clock, and twice for the same part", async () => {
+    const attemptId = await playing();
+    expect(await hold(attemptId, 2, at(10, 3))).toEqual({ ok: false, reason: "not_due" });
+    expect(await hold(attemptId, 1, at(11))).toEqual({ ok: false, reason: "not_due" });
+    expect(await hold(attemptId, 1, at(10, 3))).toMatchObject({ ok: true });
+    expect(await hold(attemptId, 1, at(10, 10))).toEqual({ ok: false, reason: "not_due" });
+    await release(attemptId, at(10, 13));
+    expect(await hold(attemptId, 1, at(10, 15))).toEqual({ ok: false, reason: "not_due" });
+    expect(await hold(attemptId, 9, at(10, 15))).toEqual({ ok: false, reason: "unknown_part" });
+  });
+
+  it("is refused before the recording starts and for anyone else's", async () => {
+    const attemptId = await moduleOnPlus(student);
+    expect(await hold(attemptId, 0, NOW)).toEqual({ ok: false, reason: "not_started" });
+    await startRecording(database().db, { studentId: student, attemptId, at: NOW });
+    const other = await addUser("student");
+    expect(await hold(attemptId, 1, at(10), other)).toEqual({ ok: false, reason: "not_found" });
+  });
+
+  it("changes nothing when nothing is held", async () => {
+    const attemptId = await playing();
+    expect(await release(attemptId, at(5))).toEqual({ ok: true, deadline: at(40), now: at(5) });
   });
 });
 

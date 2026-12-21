@@ -14,7 +14,14 @@ import { Checking } from "./checking-step";
 import { allLoaded, type Flow } from "./recording/flow";
 import type { RecordingEngine, RecordingView } from "./recording/engine";
 import type { Clock } from "./use-attempt";
-import { LISTENING, partStartedWords, placeWords, playingWords, readyLines } from "./words";
+import {
+  heldWords,
+  LISTENING,
+  partStartedWords,
+  placeWords,
+  playingWords,
+  readyLines,
+} from "./words";
 
 /**
  * The Listening player (ticket 25; stories 97 to 104 and 108; design system 10.10 `.player`;
@@ -182,6 +189,16 @@ function Step({ view, engine, clock, testId }: StepProps): ReactNode {
       );
     case "resume":
       return <StartStep {...LISTEN_RESUME} ready={ready} onStart={start} />;
+    case "held":
+      return (
+        <StartStep
+          title={heldWords(view.flow.part)}
+          lines={[LISTENING.heldText]}
+          button={LISTENING.carryOn}
+          ready={ready}
+          onStart={start}
+        />
+      );
     case "playing":
       return <Playing view={view} />;
     case "checking":
@@ -202,22 +219,39 @@ type PlayerProps = StepProps & {
   readonly mount: (part: number) => (element: HTMLElement | null) => void;
 };
 
-/** Each video part's place: YouTube's player under a cover that takes every click. */
+/** The video a part plays, if it is one. */
+const videoOf = (sheet: ListeningSheet, part: number): string | null => {
+  const recording = sheet.parts[part]?.recording;
+  return recording?.kind === "youtube" ? recording.videoId : null;
+};
+
+/** Whether this part is the first of the parts that play its video. */
+const firstOfVideo = (sheet: ListeningSheet, index: number): boolean =>
+  sheet.parts.findIndex((_part, at) => videoOf(sheet, at) === videoOf(sheet, index)) === index;
+
+/**
+ * Each video's place: YouTube's player under a cover that takes every click. One place for each
+ * video, however many parts play it (decision 246): its player is drawn where its first part's
+ * place is, and shows while any of its parts plays.
+ */
 function Videos({ sheet, mount, view }: Pick<PlayerProps, "sheet" | "mount" | "view">) {
   const { flow } = view;
-  return sheet.parts.map((part, index) =>
-    part.recording.kind === "youtube" ? (
+  const playing = flow.phase === "playing" ? videoOf(sheet, flow.part) : null;
+  return sheet.parts.map((_part, index) => {
+    const videoId = videoOf(sheet, index);
+    if (videoId === null || !firstOfVideo(sheet, index)) return null;
+    return (
       <div
-        key={part.recording.videoId + String(index)}
+        key={videoId}
         className={styles["video"]}
-        data-on={flow.phase === "playing" && flow.part === index ? "" : undefined}
+        data-on={playing === videoId ? "" : undefined}
         aria-hidden="true"
       >
         <div ref={mount(index)} className={styles["frameSpot"]} />
         <div className={styles["cover"]} data-cover="" />
       </div>
-    ) : null,
-  );
+    );
+  });
 }
 
 /**

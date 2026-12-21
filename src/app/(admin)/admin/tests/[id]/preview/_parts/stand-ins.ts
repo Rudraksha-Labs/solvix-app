@@ -94,6 +94,10 @@ function heard(run: Running, input: RecordingInput) {
   return { ok: true, data: { ok: true, place, deadline: run.deadline, now } } as const;
 }
 
+function clockOf(run: Running) {
+  return { ok: true, data: { ok: true, deadline: run.deadline, now: run.setup.now() } } as const;
+}
+
 function recordingOf(run: Running): RecordingActions {
   return {
     start: () => {
@@ -103,6 +107,9 @@ function recordingOf(run: Running): RecordingActions {
     },
     report: (input) => Promise.resolve(heard(run, input)),
     cancel: () => Promise.resolve({ ok: true, data: { ok: true } }),
+    // A held part (decision 246): the preview's clock simply goes on.
+    hold: () => Promise.resolve(clockOf(run)),
+    release: () => Promise.resolve(clockOf(run)),
   };
 }
 

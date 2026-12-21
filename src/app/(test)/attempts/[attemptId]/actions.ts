@@ -3,6 +3,7 @@
 import {
   attemptInput,
   cancelInput,
+  holdInput,
   recordingInput,
   saveAnswersInput,
   saveWritingInput,
@@ -13,6 +14,8 @@ import { errorFields } from "@/lib/logger";
 import {
   cancelAttempt,
   type AnswerInput,
+  holdRecording,
+  releaseRecording,
   reportRecording,
   saveAnswers,
   startRecording,
@@ -175,6 +178,52 @@ export const reportMyRecording = defineStudentAction<typeof recordingInput, Plac
     if (!result.ok) return result;
     const { place, deadline, now } = result;
     return { ok: true, place, deadline: deadline.getTime(), now: now.getTime() };
+  },
+);
+
+export type HoldShown =
+  | { readonly ok: true; readonly deadline: number; readonly now: number }
+  | {
+      readonly ok: false;
+      readonly reason: "not_found" | "closed" | "not_started" | "unknown_part" | "not_due";
+    };
+
+/** A part the browser would not start waits at its start; the clock waits too (decision 246). */
+export const holdMyRecording = defineStudentAction<typeof holdInput, HoldShown>(
+  holdInput,
+  NOT_FOUND,
+  async (input, { student, logger }): Promise<HoldShown> => {
+    const result = await holdRecording(getDatabase(), {
+      studentId: student.id,
+      ...input,
+      at: new Date(),
+    });
+    logger.info("recording held", {
+      attemptId: input.attemptId,
+      part: input.part,
+      outcome: result.ok ? "held" : result.reason,
+    });
+    if (!result.ok) return result;
+    return { ok: true, deadline: result.deadline.getTime(), now: result.now.getTime() };
+  },
+);
+
+/** The press after a held part: the clock goes on (decision 246). */
+export const releaseMyRecording = defineStudentAction<typeof attemptInput, HoldShown>(
+  attemptInput,
+  NOT_FOUND,
+  async (input, { student, logger }): Promise<HoldShown> => {
+    const result = await releaseRecording(getDatabase(), {
+      studentId: student.id,
+      attemptId: input.attemptId,
+      at: new Date(),
+    });
+    logger.info("recording released", {
+      attemptId: input.attemptId,
+      outcome: result.ok ? "released" : result.reason,
+    });
+    if (!result.ok) return result;
+    return { ok: true, deadline: result.deadline.getTime(), now: result.now.getTime() };
   },
 );
 

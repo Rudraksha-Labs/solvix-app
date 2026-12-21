@@ -1,5 +1,6 @@
 import {
   CHECK_SECONDS,
+  checkLeft,
   isChecking,
   type PlaceInRecording as RecordingPlace,
 } from "@/lib/forms/recording-place";
@@ -9,13 +10,14 @@ import type { RecordingState } from "@/modules/attempts";
  * The steps of a Listening test's recording on screen (ticket 25; stories 97 to 104 and 108;
  * prototype: Listening test): the sound check, then "Start the recording" once every part can be
  * played, then each part followed by its 30 seconds of checking time (decision 215), the next
- * part starting by itself. A recording that cannot be played
+ * part starting by itself; a part the browser will not start waits at its start for a press,
+ * and the Student misses nothing (decision 246). A recording that cannot be played
  * before it has ever started is broken: the Attempt is cancelled. A page reopened after the start
  * waits for a press to carry on (a browser plays sound only after one). Pure, so it is tested on
  * its own; the screen and the players follow it.
  */
 
-export type Phase = "check" | "ready" | "resume" | "playing" | "checking" | "broken";
+export type Phase = "check" | "ready" | "resume" | "held" | "playing" | "checking" | "broken";
 
 export type Flow = {
   readonly phase: Phase;
@@ -37,8 +39,8 @@ export type Flow = {
   readonly lost: boolean;
 };
 
-/** How many seconds in a row the recording may be held up before the test is stopped. */
-export const LOST_SECONDS = 8;
+/** How many seconds in a row the recording may be held up before the test is stopped (decision 246). */
+export const LOST_SECONDS = 30;
 
 export type FlowEvent =
   | { readonly type: "heard" }
@@ -49,6 +51,10 @@ export type FlowEvent =
   | { readonly type: "ended"; readonly part: number }
   /** The browser wants a press before the next part plays. */
   | { readonly type: "blocked" }
+  /** The browser would not start a part by itself: it waits at its start for a press (decision 246). */
+  | { readonly type: "held" }
+  /** A held part waited as long as it may: the recording goes on by the clock (decision 246). */
+  | { readonly type: "unheld" }
   /** While the page waited for a press, the recording went on to here, or ended (decision 209). */
   | { readonly type: "moved"; readonly place: RecordingPlace; readonly ended: boolean }
   /** The checking time went on to here by the clock; past it, the next part starts. */
@@ -77,9 +83,11 @@ export function initialFlow(lengths: readonly number[], state: RecordingState): 
   };
 }
 
+const STARTED: ReadonlySet<Phase> = new Set(["resume", "held", "playing", "checking"]);
+
 /** Whether the recording has started (and so can no longer be cancelled). */
 export function hasStarted(flow: Flow): boolean {
-  return flow.phase === "resume" || flow.phase === "playing" || flow.phase === "checking";
+  return STARTED.has(flow.phase);
 }
 
 /** Every part can be played: "Start the recording" may be pressed. */
@@ -129,8 +137,19 @@ function blocked(flow: Flow): Flow {
   return playing(flow) ? { ...flow, phase: "resume", waiting: false } : flow;
 }
 
+/** A part held at its start: nothing is missed, so it waits there (decision 246). */
+function held(flow: Flow): Flow {
+  return playing(flow) ? { ...flow, phase: "held", seconds: 0, waiting: false, waited: 0 } : flow;
+}
+
+function unheld(flow: Flow): Flow {
+  return flow.phase === "held" ? { ...flow, phase: "resume" } : flow;
+}
+
+const PRESSED: ReadonlySet<Phase> = new Set(["ready", "resume", "held"]);
+
 function started(flow: Flow): Flow {
-  return flow.phase === "ready" || flow.phase === "resume" ? { ...flow, phase: "playing" } : flow;
+  return PRESSED.has(flow.phase) ? { ...flow, phase: "playing" } : flow;
 }
 
 function moved(flow: Flow, place: RecordingPlace, ended: boolean): Flow {
@@ -163,6 +182,49 @@ function progressed(flow: Flow, seconds: number, duration: number | null): Flow 
   return { ...flow, duration, waited, seconds: Math.max(flow.seconds, seconds) };
 }
 
+/** What the top timer shows (decision 247): a part's time left, or its checking time left. */
+export type StepTime = {
+  readonly kind: "part" | "check";
+  readonly part: number;
+  readonly seconds: number;
+};
+
+/**
+ * The time left on the step the Student is on (decision 247): the part playing, held or about to
+ * play, or the checking time after it; never the whole test's.
+ */
+export function stepTime(flow: Flow): StepTime {
+  const { part } = flow;
+  if (flow.phase === "checking")
+    return { kind: "check", part, seconds: checkLeft(flow.lengths, flow) };
+  const length = flow.lengths[part] ?? 0;
+  return { kind: "part", part, seconds: Math.max(0, Math.ceil(length - flow.seconds)) };
+}
+
+/** The next step once the recording has started. */
+function playStep(flow: Flow, event: FlowEvent): Flow {
+  switch (event.type) {
+    case "progress":
+      return progressed(flow, event.seconds, event.duration);
+    case "ended":
+      return ended(flow, event.part);
+    case "blocked":
+      return blocked(flow);
+    case "held":
+      return held(flow);
+    case "unheld":
+      return unheld(flow);
+    case "moved":
+      return moved(flow, event.place, event.ended);
+    case "checked":
+      return checked(flow, event.place);
+    case "waiting":
+      return waited(flow, event.waiting);
+    default:
+      return flow;
+  }
+}
+
 /** The next step after something happened. */
 export function flowStep(flow: Flow, event: FlowEvent): Flow {
   switch (event.type) {
@@ -174,17 +236,7 @@ export function flowStep(flow: Flow, event: FlowEvent): Flow {
       return failed(flow);
     case "started":
       return started(flow);
-    case "progress":
-      return progressed(flow, event.seconds, event.duration);
-    case "ended":
-      return ended(flow, event.part);
-    case "blocked":
-      return blocked(flow);
-    case "moved":
-      return moved(flow, event.place, event.ended);
     default:
-      return checked(flow, event.place);
-    case "waiting":
-      return waited(flow, event.waiting);
+      return playStep(flow, event);
   }
 }

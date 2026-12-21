@@ -156,13 +156,15 @@ describe("playing (stories 101 to 104)", () => {
     expect(deck.parts.map((part) => part.plays.length)).toEqual([1, 1]);
   });
 
-  it("waits for a press when the browser will not play the next part by itself", async () => {
-    vi.useFakeTimers({ toFake: [...TIMERS, "Date"] });
-    const { deck, engine } = await playing();
-    deck.parts[1]?.refuse();
-    deck.parts[0]?.events.onEnded();
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(engine.view().flow).toMatchObject({ phase: "resume", part: 1 });
+  it("stops the test after 30 seconds in a row with no sound, not before (decision 246)", async () => {
+    const { deck, actions, engine } = await playing();
+    deck.parts[0]?.events.onWaiting(true);
+    await vi.advanceTimersByTimeAsync(TICK_MS * 29);
+    expect(engine.view().flow.phase).toBe("playing");
+    await vi.advanceTimersByTimeAsync(TICK_MS);
+    expect(engine.view().flow).toMatchObject({ phase: "broken", lost: true });
+    await settle();
+    expect(actions.calls.cancel).toEqual([{ attemptId: "a-1", lost: true }]);
   });
 
   it("shows a held-up connection, and goes to the Result when the server says the time is up", async () => {
@@ -183,6 +185,80 @@ describe("playing (stories 101 to 104)", () => {
   });
 });
 
+// Decision 246: a part the browser will not start by itself waits at its start for a press, and
+// the Student loses nothing; the server's clock waits with it, for a minute at most.
+describe("a held part (decision 246)", () => {
+  async function heldAtSecond() {
+    vi.useFakeTimers({ toFake: [...TIMERS, "Date"] });
+    const made = await playing();
+    made.deck.parts[1]?.refuse();
+    made.deck.parts[0]?.events.onEnded();
+    await vi.advanceTimersByTimeAsync(30_000);
+    return made;
+  }
+
+  it("waits at the part's start, with its questions open, and tells the server", async () => {
+    const { actions, engine } = await heldAtSecond();
+    expect(engine.view().flow).toMatchObject({ phase: "held", part: 1, seconds: 0 });
+    expect(actions.calls.hold).toEqual([{ attemptId: "a-1", part: 1 }]);
+    // The wait is not lost sound: the test does not stop.
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(engine.view().flow.phase).toBe("held");
+    expect(actions.calls.cancel).toEqual([]);
+  });
+
+  it("plays the part from its start after the press, and the server moves its clock on", async () => {
+    const { actions, deck, engine, clocks } = await heldAtSecond();
+    await vi.advanceTimersByTimeAsync(20_000);
+    deck.parts[1]?.allow();
+    await engine.start();
+    await settle();
+    expect(deck.parts[1]?.plays).toEqual([0, 0]);
+    expect(engine.view().flow).toMatchObject({ phase: "playing", part: 1, seconds: 0 });
+    expect(actions.calls.release).toEqual([{ attemptId: "a-1" }]);
+    expect(clocks.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("stays held when the press does not start it either", async () => {
+    const { deck, engine } = await heldAtSecond();
+    await engine.start();
+    expect(deck.parts[1]?.plays).toEqual([0, 0]);
+    expect(engine.view().flow.phase).toBe("held");
+  });
+
+  it("goes on by the clock after a minute of waiting: the rest is lost (decision 209)", async () => {
+    const { deck, engine } = await heldAtSecond();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(engine.view().flow).toMatchObject({ phase: "resume", part: 1 });
+    await vi.advanceTimersByTimeAsync(10_000);
+    deck.parts[1]?.allow();
+    await engine.start();
+    expect(deck.parts[1]?.plays[1]).toBeGreaterThanOrEqual(9);
+    expect(deck.parts[1]?.plays[1]).toBeLessThanOrEqual(11);
+  });
+
+  it("holds the first part at the press, and starts the timer only when it plays", async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS, "Date"] });
+    const made = engineWith();
+    made.engine.heard();
+    made.deck.parts.forEach((part) => {
+      part.events.onReady();
+    });
+    made.deck.parts[0]?.refuse();
+    await made.engine.start();
+    expect(made.engine.view()).toMatchObject({ flow: { phase: "held", part: 0 }, timed: false });
+    expect(made.actions.calls.start).toEqual([]);
+    expect(made.actions.calls.hold).toEqual([]);
+    // No timer runs yet, so the wait has no end: it is as before the press.
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(made.engine.view().flow.phase).toBe("held");
+    made.deck.parts[0]?.allow();
+    await made.engine.start();
+    expect(made.engine.view()).toMatchObject({ flow: { phase: "playing" }, timed: true });
+    expect(made.actions.calls.start).toEqual([{ attemptId: "a-1" }]);
+  });
+});
+
 describe("a page opened again (story 103)", () => {
   it("carries on from the place the server kept, after a press, without starting again", async () => {
     const { deck, actions, engine } = engineWith(LISTENING_SHEET, {
@@ -194,6 +270,8 @@ describe("a page opened again (story 103)", () => {
     expect(deck.parts[1]?.plays[0]).toBeCloseTo(30, 0);
     expect(engine.view().flow.phase).toBe("playing");
     expect(actions.calls.start).toEqual([]);
+    // A part held when the page closed is let go: the server's clock goes on (decision 246).
+    expect(actions.calls.release).toEqual([{ attemptId: "a-1" }]);
   });
 
   it("counts the wait before the press: the recording went on, into the next part or to its end (decision 209)", async () => {

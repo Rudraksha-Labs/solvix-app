@@ -19,11 +19,15 @@ export type FakePart = {
   readonly events: PartEvents;
   readonly plays: number[];
   readonly volumes: number[];
+  /** How many times it was paused for a checking time. */
+  stops: number;
   destroyed: boolean;
   /** The recording reached this second, of this length. */
   readonly at: (seconds: number, duration: number | null) => void;
   /** The browser will not play this part without a press. */
   readonly refuse: () => void;
+  /** The browser plays this part again (after a press). */
+  readonly allow: () => void;
 };
 
 /** One part driven by hand: it plays from where it is asked unless it is told to refuse. */
@@ -37,6 +41,7 @@ function fakePart(events: PartEvents, parts: FakePart[]): PartPlayer {
     events,
     plays: [],
     volumes: [],
+    stops: 0,
     destroyed: false,
     at: (seconds, duration) => {
       place.seconds = seconds;
@@ -44,6 +49,9 @@ function fakePart(events: PartEvents, parts: FakePart[]): PartPlayer {
     },
     refuse: () => {
       place.refused = true;
+    },
+    allow: () => {
+      place.refused = false;
     },
   };
   parts.push(part);
@@ -55,6 +63,9 @@ function fakePart(events: PartEvents, parts: FakePart[]): PartPlayer {
     position: () => place.seconds,
     duration: () => place.duration,
     setVolume: (volume) => part.volumes.push(volume),
+    stop: () => {
+      part.stops += 1;
+    },
     destroy: () => {
       part.destroyed = true;
     },
@@ -69,12 +80,12 @@ export function fakeDeck(): {
   const made: { parts: FakePart[]; samples: number[] } = { parts: [], samples: [] };
   const deck: Deck = {
     sample: (volume) => made.samples.push(volume),
-    part: (_recording, _mount, events) => fakePart(events, made.parts),
+    parts: (setups) => setups.map(({ events }) => fakePart(events, made.parts)),
   };
   return { deck, ...made };
 }
 
-type Kind = "start" | "report" | "cancel";
+type Kind = "start" | "report" | "cancel" | "release";
 
 const UNREACHED = {
   ok: false,
@@ -85,6 +96,8 @@ type Calls = {
   readonly start: { attemptId: string }[];
   readonly report: RecordingInput[];
   readonly cancel: { attemptId: string; lost?: boolean | undefined }[];
+  readonly hold: { attemptId: string; part: number }[];
+  readonly release: { attemptId: string }[];
 };
 
 type Answering = { readonly failing: Set<Kind>; closing: boolean };
@@ -112,6 +125,15 @@ function actionsOver(
       if (answering.failing.delete("cancel")) return Promise.resolve(UNREACHED);
       return Promise.resolve({ ok: true, data: { ok: true } });
     },
+    hold: (input) => {
+      calls.hold.push({ ...input });
+      return Promise.resolve({ ok: true, data: { ok: true, ...clock } });
+    },
+    release: (input) => {
+      calls.release.push({ ...input });
+      if (answering.failing.delete("release")) return Promise.resolve(UNREACHED);
+      return Promise.resolve({ ok: true, data: { ok: true, ...clock } });
+    },
   };
 }
 
@@ -122,7 +144,7 @@ export function fakeRecordingActions(clock = { deadline: 2000, now: 1000 }): {
   readonly failNext: (kind: Kind) => void;
   readonly closeNext: () => void;
 } {
-  const calls: Calls = { start: [], report: [], cancel: [] };
+  const calls: Calls = { start: [], report: [], cancel: [], hold: [], release: [] };
   const answering: Answering = { failing: new Set(), closing: false };
   return {
     actions: actionsOver(clock, calls, answering),
