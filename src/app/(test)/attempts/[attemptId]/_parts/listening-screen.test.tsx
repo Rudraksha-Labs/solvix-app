@@ -365,12 +365,11 @@ describe("the time and the count, part by part (decision 247)", () => {
     holdTheClock();
     const { deck } = await startPlaying();
     expect(timer()).toHaveAccessibleName("Time left in Part 1");
-    expect(timer()).toHaveTextContent("Part 1");
-    expect(timer()).toHaveTextContent("5:00");
+    // The part and the time read apart, not "Part 15:00".
+    expect(timer()).toHaveTextContent(/^Part 1 5:00$/);
     await endPart(deck, 0);
     expect(timer()).toHaveAccessibleName("Checking time left");
-    expect(timer()).toHaveTextContent("Check");
-    expect(timer()).toHaveTextContent("0:30");
+    expect(timer()).toHaveTextContent(/^Check 0:30$/);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });

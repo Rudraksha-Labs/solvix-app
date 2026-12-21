@@ -26,7 +26,7 @@ export function StepTimer({ time }: StepTimerProps): ReactNode {
       aria-label={checking ? LISTENING.checkTimerName : partTimerName(time.part)}
     >
       <Clock aria-hidden="true" strokeWidth={2.4} />
-      <em>{checking ? LISTENING.checkTimer : partName(time.part)}</em>
+      <em>{checking ? LISTENING.checkTimer : partName(time.part)}</em>{" "}
       <span className={styles["time"]}>{clockWords(time.seconds * 1000)}</span>
     </div>
   );
