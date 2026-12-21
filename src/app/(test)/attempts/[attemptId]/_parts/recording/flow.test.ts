@@ -4,6 +4,7 @@ import {
   hasStarted,
   initialFlow,
   isLastCheck,
+  LOST_SECONDS,
   type Flow,
   type FlowEvent,
 } from "./flow";
@@ -88,6 +89,53 @@ describe("playing (stories 99 to 103)", () => {
     const blocked = after(playing(), { type: "blocked" });
     expect(blocked.phase).toBe("resume");
     expect(after(blocked, { type: "started" }).phase).toBe("playing");
+  });
+
+  it("stops the test only after 30 seconds in a row with no sound (decision 246)", () => {
+    const tick = { type: "progress", seconds: 5, duration: 60 } as const;
+    const held = after(playing(), { type: "waiting", waiting: true });
+    const almost = after(held, ...Array.from({ length: LOST_SECONDS - 1 }, () => tick));
+    expect(LOST_SECONDS).toBe(30);
+    expect(almost).toMatchObject({ phase: "playing", lost: false });
+    expect(after(almost, tick)).toMatchObject({ phase: "broken", lost: true });
+    const flowing = after(almost, { type: "waiting", waiting: false }, tick);
+    expect(flowing).toMatchObject({ phase: "playing", waited: 0 });
+  });
+});
+
+// Decision 246: a part the browser will not start by itself waits at its start for a press.
+describe("a held part (decision 246)", () => {
+  const second = (): Flow =>
+    after(
+      loadedBoth(),
+      { type: "heard" },
+      { type: "started" },
+      { type: "ended", part: 0 },
+      { type: "checked", place: { part: 1, seconds: 0 } },
+    );
+
+  it("waits at the part's start, with its questions open, and plays it from there after a press", () => {
+    const held = after(second(), { type: "held" });
+    expect(held).toMatchObject({ phase: "held", part: 1, seconds: 0, waiting: false });
+    expect(hasStarted(held)).toBe(true);
+    expect(after(held, { type: "started" })).toMatchObject({
+      phase: "playing",
+      part: 1,
+      seconds: 0,
+    });
+  });
+
+  it("never counts the wait as lost sound", () => {
+    const tick = { type: "progress", seconds: 0, duration: 60 } as const;
+    const held = after(second(), { type: "waiting", waiting: true }, { type: "held" });
+    const long = after(held, ...Array.from({ length: LOST_SECONDS * 2 }, () => tick));
+    expect(long).toMatchObject({ phase: "held", lost: false, waited: 0 });
+  });
+
+  it("goes on by the clock once the longest wait has passed", () => {
+    const held = after(second(), { type: "held" });
+    expect(after(held, { type: "unheld" }).phase).toBe("resume");
+    expect(after(second(), { type: "unheld" }).phase).toBe("playing");
   });
 });
 

@@ -93,6 +93,10 @@ export const recordingInput = z.strictObject({
 
 export type RecordingInput = z.input<typeof recordingInput>;
 
+/** A part the browser would not start, waiting at its start for a press (decision 246). */
+export const holdInput = recordingInput.pick({ attemptId: true, part: true });
+export type HoldRecordingInput = z.input<typeof holdInput>;
+
 export const testPageParams = z.strictObject({ testId: z.uuid() });
 export const attemptPageParams = z.strictObject({ attemptId: z.uuid() });
 

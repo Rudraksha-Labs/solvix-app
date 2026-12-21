@@ -58,6 +58,13 @@ export const attempts = pgTable(
     recordingSeconds: doublePrecision("recording_seconds"),
     /** When the last part ended; the checking time runs from here. */
     recordingEndedAt: timestamp("recording_ended_at", { withTimezone: true }),
+    /**
+     * A part the browser would not start waits for a press (decision 246): when it started by
+     * the clock, while it waits; null when nothing waits. The clock waits with it, a minute at
+     * most, and once for each part: the last part held.
+     */
+    recordingHeldAt: timestamp("recording_held_at", { withTimezone: true }),
+    recordingHeldPart: integer("recording_held_part"),
   },
   (table) => [
     // A Student has at most one Attempt in progress (story 80; ADR 0004).

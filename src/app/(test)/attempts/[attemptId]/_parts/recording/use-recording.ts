@@ -11,7 +11,7 @@ import {
   type RecordingEngine,
   type RecordingView,
 } from "./engine";
-import { makePlayer } from "./players";
+import { makePlayers } from "./stretch";
 
 /**
  * The recording of a Listening test as React sees it (ticket 25): the engine made once for the
@@ -28,7 +28,7 @@ function playSample(volume: number): void {
 }
 
 /** The real deck: audio elements and YouTube's player, and the sample from the site. */
-export const BROWSER_DECK: Deck = { part: makePlayer, sample: playSample };
+export const BROWSER_DECK: Deck = { parts: makePlayers, sample: playSample };
 
 type Options = {
   readonly attemptId: string;

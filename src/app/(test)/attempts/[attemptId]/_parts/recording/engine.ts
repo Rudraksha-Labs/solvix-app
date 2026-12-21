@@ -1,10 +1,17 @@
-import type { ActionResult } from "@/lib/entry/server";
-import type { RecordingInput } from "@/lib/forms/attempts";
 import type { ListeningSheet, RecordingState } from "@/modules/attempts";
 
-import type { ClockShown, PlaceShown } from "../../actions";
-import { anchored, catchUp, lockMediaKeys, placeNow, type Anchor } from "./clock";
+import { anchored, catchUp, lockMediaKeys, placeNow } from "./clock";
 import {
+  holdOnServer,
+  lengthsOf,
+  publish,
+  releaseOnServer,
+  report,
+  startOnServer,
+  type Engine,
+} from "./engine-server";
+import {
+  HOLD_MS,
   REPORT_EVERY_TICKS,
   firstView,
   TICK_MS,
@@ -13,7 +20,7 @@ import {
   type RecordingView,
 } from "./engine-types";
 import { allLoaded, flowStep, initialFlow, type Flow, type FlowEvent } from "./flow";
-import type { PartEvents, PartPlayer } from "./players";
+import type { PartEvents } from "./players";
 
 /**
  * The recording of a running Listening test (ticket 25): it follows the steps in `flow.ts`,
@@ -22,9 +29,8 @@ import type { PartEvents, PartPlayer } from "./players";
  * is held up for too long (decision 224). Plain TypeScript with a subscribe and a snapshot.
  */
 
-const RETRY_MS = 3000;
-
 export {
+  HOLD_MS,
   REPORT_EVERY_TICKS,
   START_VOLUME,
   TICK_MS,
@@ -34,58 +40,6 @@ export {
   type RecordingActions,
   type RecordingView,
 } from "./engine-types";
-
-type Engine = {
-  readonly attemptId: string;
-  readonly sheet: ListeningSheet;
-  readonly deck: Deck;
-  ports: Ports;
-  view: RecordingView;
-  players: readonly PartPlayer[];
-  readonly listeners: Set<() => void>;
-  timer: number | undefined;
-  ticks: number;
-  /** A place the recording was at, and when: its place now is this plus the time since. */
-  anchor: Anchor;
-};
-
-const lengthsOf = (e: Pick<Engine, "sheet">): readonly number[] =>
-  e.sheet.parts.map((part) => part.recording.to - part.recording.from);
-
-function publish(e: Engine, change: Partial<RecordingView>): void {
-  e.view = { ...e.view, ...change };
-  e.listeners.forEach((listener) => {
-    listener();
-  });
-}
-
-/** The server's answer: its clock, or the Attempt closed. False when it was not heard. */
-function heardFrom(e: Engine, result: ActionResult<ClockShown | PlaceShown>): boolean {
-  if (!result.ok) return false;
-  if (result.data.ok) e.ports.onClock({ deadline: result.data.deadline, now: result.data.now });
-  else if (result.data.reason === "closed") e.ports.onClosed();
-  return true;
-}
-
-function report(e: Engine, place: Omit<RecordingInput, "attemptId">): void {
-  const seconds = Number.isFinite(place.seconds) ? Math.max(0, place.seconds) : 0;
-  e.ports.actions.report({ attemptId: e.attemptId, ...place, seconds }).then(
-    (result) => heardFrom(e, result),
-    () => false,
-  );
-}
-
-/** Tells the server the recording started; tried again until it is heard (story 98). */
-function startOnServer(e: Engine): void {
-  const again = (): void => {
-    window.setTimeout(() => {
-      startOnServer(e);
-    }, RETRY_MS);
-  };
-  e.ports.actions.start({ attemptId: e.attemptId }).then((result) => {
-    if (!heardFrom(e, result)) again();
-  }, again);
-}
 
 function cancelAttempt(e: Engine): void {
   if (e.view.cancel === "cancelling" || e.view.cancel === "done") return;
@@ -127,10 +81,27 @@ function phaseChanged(e: Engine): void {
     e.timer = window.setInterval(() => {
       checkTick(e);
     }, TICK_MS);
+  if (phase === "held") heldNow(e);
   if (phase === "broken") cancelAttempt(e);
   // Waiting for a press: the recording goes on by the clock, not from the press.
   if (phase === "resume")
     e.anchor = anchored({ part: e.view.flow.part, seconds: e.view.flow.seconds });
+}
+
+/**
+ * A part waits at its start (decision 246): its clock stands still and the server is told; after
+ * `HOLD_MS` the recording goes on by the clock, as when the Student leaves (decision 209).
+ */
+function heldNow(e: Engine): void {
+  const { part } = e.view.flow;
+  e.heldAt = Date.now();
+  e.anchor = anchored({ part, seconds: 0 });
+  // Before the first sound no timer runs: the wait is as before the press, with no end.
+  if (!e.view.timed) return;
+  holdOnServer(e, part);
+  e.timer = window.setInterval(() => {
+    if (Date.now() - e.heldAt >= HOLD_MS) send(e, { type: "unheld" });
+  }, TICK_MS);
 }
 
 function send(e: Engine, event: FlowEvent): Flow {
@@ -143,7 +114,7 @@ function send(e: Engine, event: FlowEvent): Flow {
 async function playPart(e: Engine, part: number, from: number): Promise<void> {
   e.anchor = anchored({ part, seconds: from });
   const played = await (e.players[part]?.play(from) ?? Promise.resolve(false));
-  if (!played) send(e, { type: "blocked" });
+  if (!played) send(e, { type: "held" });
 }
 
 /**
@@ -184,8 +155,12 @@ function eventsOf(e: Engine, part: number): PartEvents {
 function attach(e: Engine, mounts: readonly (HTMLElement | null)[]): () => void {
   const flow = e.view.flow;
   publish(e, { flow: { ...flow, loaded: flow.loaded.map(() => false) } });
-  e.players = e.sheet.parts.map((part, index) =>
-    e.deck.part(part.recording, mounts[index] ?? null, eventsOf(e, index)),
+  e.players = e.deck.parts(
+    e.sheet.parts.map((part, index) => ({
+      recording: part.recording,
+      mount: mounts[index] ?? null,
+      events: eventsOf(e, index),
+    })),
   );
   e.players.forEach((player) => {
     player.setVolume(e.view.volume);
@@ -217,23 +192,41 @@ async function carryOn(e: Engine): Promise<void> {
     report(e, { part, seconds, ended: part >= e.sheet.parts.length - 1 });
     return;
   }
+  releaseOnServer(e);
   const played = await (e.players[part]?.play(seconds) ?? Promise.resolve(false));
   if (played) send(e, { type: "started" });
+}
+
+/** The press on a held part (decision 246): it plays from its start, and nothing is lost. */
+async function playHeld(e: Engine): Promise<void> {
+  const { part } = e.view.flow;
+  const played = await (e.players[part]?.play(0) ?? Promise.resolve(false));
+  if (!played || e.view.flow.phase !== "held") return;
+  e.anchor = anchored({ part, seconds: 0 });
+  if (e.view.timed) releaseOnServer(e);
+  else timeFromNow(e);
+  send(e, { type: "started" });
+}
+
+/** The sound is heard for the first time: the server's timer starts now (decision 223). */
+function timeFromNow(e: Engine): void {
+  e.anchor = anchored({ part: 0, seconds: 0 });
+  startOnServer(e);
+  publish(e, { timed: true });
 }
 
 /** The press shows the questions; the timer starts once the sound plays (decision 219). */
 async function start(e: Engine): Promise<void> {
   const { phase } = e.view.flow;
   if (phase === "resume") return carryOn(e);
+  if (phase === "held") return playHeld(e);
   if (phase !== "ready" || !allLoaded(e.view.flow)) return;
   const sound = e.players[0]?.play(0) ?? Promise.resolve(false);
   send(e, { type: "started" });
   const played = await sound;
   if (e.view.flow.phase === "broken") return;
-  e.anchor = anchored({ part: 0, seconds: 0 });
-  startOnServer(e);
-  publish(e, { timed: true });
-  if (!played) send(e, { type: "blocked" });
+  if (played) timeFromNow(e);
+  else send(e, { type: "held" });
 }
 
 export type RecordingEngine = {
@@ -265,6 +258,7 @@ function engineOf(setup: Setup): Engine {
     timer: undefined,
     ticks: 0,
     anchor: anchored({ part: flow.part, seconds: flow.seconds }),
+    heldAt: 0,
   };
 }
 

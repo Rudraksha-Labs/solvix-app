@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
+import { allowedMove, audioPlayer, type AudioLike, type PartEvents } from "./players";
+import { makePlayers, stretchPlayer, stretchPlayers } from "./stretch";
 import {
-  allowedMove,
-  audioPlayer,
-  stretchPlayer,
-  type AudioLike,
-  type PartEvents,
-} from "./players";
-import { PLAYER_VARS, YOUTUBE_API, YOUTUBE_HOST, YT_STATE, youtubePlayer } from "./youtube";
+  BLOCK_WAIT_MS,
+  HEARD_WAIT_MS,
+  PLAYER_VARS,
+  YOUTUBE_API,
+  YOUTUBE_HOST,
+  YT_STATE,
+  youtubePlayer,
+} from "./youtube";
 import type { YouTubeApi, YouTubeOptions, YouTubeVideo } from "./youtube";
 
 // Ticket 25 (stories 99, 102 and 103; ADR 0005): each part's recording plays once. Nothing can
@@ -28,6 +31,10 @@ class FakeAudio extends EventTarget {
     if (this.refuse) return Promise.reject(new Error("NotAllowedError"));
     this.playing = true;
     return Promise.resolve();
+  }
+  pause(): void {
+    this.playing = false;
+    this.fire("pause");
   }
   load(): void {
     this.loads += 1;
@@ -156,6 +163,8 @@ describe("an audio file", () => {
 });
 
 type FakeVideo = YouTubeVideo & {
+  /** Where YouTube was asked to draw it. */
+  readonly element: HTMLElement;
   readonly calls: string[];
   readonly options: YouTubeOptions;
   /** Whether the video goes forward each time its place is read. */
@@ -175,6 +184,9 @@ function fakeYouTube(): { readonly api: YouTubeApi; readonly made: FakeVideo[] }
     }
     playVideo(): void {
       this.calls.push("play");
+    }
+    pauseVideo(): void {
+      this.calls.push("pause");
     }
     seekTo(seconds: number): void {
       this.calls.push(`seek ${String(seconds)}`);
@@ -351,5 +363,154 @@ describe("a part's stretch of the one recording", () => {
     youtubePlayer("abcdefghijk", document.createElement("div"), events(), { from: 390.4, to: 780 });
     await Promise.resolve();
     expect(youtube.made[0]?.options.playerVars).toEqual({ ...PLAYER_VARS, start: 390, end: 780 });
+  });
+});
+
+// Decision 246: one player for every part of the same recording, so the press on "Start the
+// recording" lets each later part play too; a part the browser will not start is found at once.
+describe("one player for the one recording (decision 246)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    delete window.YT;
+  });
+
+  function sharedAudio() {
+    const element = new FakeAudio();
+    const told = { first: events(), second: events() };
+    const made = vi.fn((inner: PartEvents) =>
+      audioPlayer("https://store.test/read/a", inner, () => element),
+    );
+    const [one, two] = stretchPlayers(made, [
+      { stretch: { from: 0, to: 300 }, events: told.first },
+      { stretch: { from: 305, to: 600 }, events: told.second },
+    ]);
+    if (one === undefined || two === undefined) throw new Error("no players made");
+    return { element, made, ...told, one, two };
+  }
+
+  it("makes one player, says every part is ready, and pauses at each part's end", async () => {
+    vi.useFakeTimers();
+    const { element, made, first, second, one } = sharedAudio();
+    expect(made).toHaveBeenCalledOnce();
+    element.fire("loadedmetadata");
+    expect([first.seen, second.seen]).toEqual([["ready"], ["ready"]]);
+    await one.play(0);
+    element.runTo(300.2);
+    vi.advanceTimersByTime(500);
+    expect(first.seen).toEqual(["ready", "ended"]);
+    expect(second.seen).toEqual(["ready"]);
+    // Paused for the checking time, and it stays paused.
+    expect(element.playing).toBe(false);
+  });
+
+  it("plays the next part from its own start, in the same player", async () => {
+    vi.useFakeTimers();
+    const { element, second, one, two } = sharedAudio();
+    await one.play(0);
+    element.runTo(300.2);
+    vi.advanceTimersByTime(500);
+    expect(await two.play(0)).toBe(true);
+    expect(element.currentTime).toBe(305);
+    expect(element.playing).toBe(true);
+    element.runTo(315);
+    expect(two.position()).toBe(10);
+    element.fire("ended");
+    expect(second.seen).toEqual(["ended"]);
+  });
+
+  it("lets go of the recording once, when the page is done", () => {
+    const { element, one, two } = sharedAudio();
+    one.destroy();
+    two.destroy();
+    expect(element.src).toBe("");
+  });
+
+  it("draws one YouTube player for parts of the same video, started at the first part", async () => {
+    const youtube = fakeYouTube();
+    window.YT = youtube.api;
+    const mounts = [document.createElement("div"), document.createElement("div")];
+    const players = makePlayers([
+      {
+        recording: { kind: "youtube", videoId: "abcdefghijk", from: 10, to: 300 },
+        mount: mounts[0] ?? null,
+        events: events(),
+      },
+      {
+        recording: { kind: "youtube", videoId: "abcdefghijk", from: 305, to: 600 },
+        mount: mounts[1] ?? null,
+        events: events(),
+      },
+    ]);
+    await Promise.resolve();
+    expect(players).toHaveLength(2);
+    expect(youtube.made).toHaveLength(1);
+    expect(youtube.made[0]?.element.parentElement).toBe(mounts[0]);
+    expect(youtube.made[0]?.options.playerVars).toEqual({ ...PLAYER_VARS, start: 10 });
+  });
+});
+
+describe("a video the browser will not start (decision 246)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    delete window.YT;
+  });
+
+  async function video() {
+    const youtube = fakeYouTube();
+    window.YT = youtube.api;
+    const player = youtubePlayer("abcdefghijk", document.createElement("div"), events());
+    await Promise.resolve();
+    const made = youtube.made[0];
+    if (made === undefined) throw new Error("no player made");
+    return { made, player };
+  }
+
+  it("says so at once when YouTube reports the block, and holds the video still", async () => {
+    vi.useFakeTimers();
+    const { made, player } = await video();
+    const played = player.play(0);
+    made.options.events.onAutoplayBlocked?.();
+    expect(await played).toBe(false);
+    expect(made.calls).toContain("pause");
+    // Held still: a pause is not played over.
+    made.options.events.onStateChange({ data: YT_STATE.paused });
+    expect(made.calls.filter((call) => call === "play")).toHaveLength(1);
+  });
+
+  it("says so after a few seconds when the video never begins", async () => {
+    vi.useFakeTimers();
+    const { made, player } = await video();
+    const heard = vi.fn();
+    void player.play(0).then(heard);
+    made.options.events.onStateChange({ data: YT_STATE.unstarted });
+    await vi.advanceTimersByTimeAsync(BLOCK_WAIT_MS - 100);
+    expect(heard).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(heard).toHaveBeenCalledWith(false);
+  });
+
+  it("waits longer while the video loads, and says so if it never plays", async () => {
+    vi.useFakeTimers();
+    const { made, player } = await video();
+    const heard = vi.fn();
+    void player.play(0).then(heard);
+    made.options.events.onStateChange({ data: YT_STATE.buffering });
+    await vi.advanceTimersByTimeAsync(BLOCK_WAIT_MS + 100);
+    expect(heard).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(HEARD_WAIT_MS);
+    expect(heard).toHaveBeenCalledWith(false);
+  });
+
+  it("plays again after a press when it was held", async () => {
+    vi.useFakeTimers();
+    const { made, player } = await video();
+    const first = player.play(0);
+    made.options.events.onAutoplayBlocked?.();
+    await first;
+    const second = player.play(0);
+    made.moving = true;
+    made.options.events.onStateChange({ data: YT_STATE.playing });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await second).toBe(true);
   });
 });

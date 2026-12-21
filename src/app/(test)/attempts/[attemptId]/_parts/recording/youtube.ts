@@ -13,10 +13,11 @@ export const YOUTUBE_API = "https://www.youtube.com/iframe_api";
 export const YOUTUBE_HOST = "https://www.youtube-nocookie.com";
 
 /** YouTube's player states, as its API numbers them. */
-export const YT_STATE = { ended: 0, playing: 1, paused: 2, buffering: 3 } as const;
+export const YT_STATE = { unstarted: -1, ended: 0, playing: 1, paused: 2, buffering: 3 } as const;
 
 export type YouTubeVideo = {
   playVideo: () => void;
+  pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
@@ -37,6 +38,8 @@ export type YouTubeOptions = {
     readonly onReady: () => void;
     readonly onError: () => void;
     readonly onStateChange: (event: { readonly data: number }) => void;
+    /** The browser would not let the video start by itself (decision 246). */
+    readonly onAutoplayBlocked?: () => void;
   };
 };
 
@@ -88,11 +91,16 @@ export const PLAYER_VARS = {
   playsinline: 1,
 } as const;
 
-/** YouTube's own start and end (whole seconds) for a part's stretch, so it stops there too. */
-function varsFor(stretch: { readonly from: number; readonly to: number } | undefined) {
-  return stretch === undefined
-    ? PLAYER_VARS
-    : { ...PLAYER_VARS, start: Math.floor(stretch.from), end: Math.ceil(stretch.to) };
+/**
+ * YouTube's own start and end (whole seconds) for a part's stretch, so it stops there too. A
+ * player shared by several parts has a start only: it is paused at each part's end (decision 246).
+ */
+export type VideoStretch = { readonly from: number; readonly to?: number };
+
+function varsFor(stretch: VideoStretch | undefined) {
+  if (stretch === undefined) return PLAYER_VARS;
+  const start = { ...PLAYER_VARS, start: Math.floor(stretch.from) };
+  return stretch.to === undefined ? start : { ...start, end: Math.ceil(stretch.to) };
 }
 
 type VideoState = {
@@ -101,44 +109,76 @@ type VideoState = {
   video: YouTubeVideo | null;
   started: boolean;
   volume: number;
+  /** YouTube's last state; `null` before it reported one. */
+  last: number | null;
   /** Told when the video is seen to play; `play` waits for it. */
   heard: (() => void) | null;
+  /** Told when the browser would not start the video; `play` says so. */
+  refused: (() => void) | null;
 };
 
-/** How long `play` waits for the video to be seen playing before it goes on anyway. */
+/** How long `play` waits for a video that never begins before it says the browser held it. */
+export const BLOCK_WAIT_MS = 4000;
+/** How long `play` waits for a video that is loading before it says the browser held it. */
 export const HEARD_WAIT_MS = 10_000;
 
 /** How often the place is read to see the video move. */
 const MOVE_CHECK_MS = 100;
 
+/** Whether the video has begun: YouTube said "playing" or "loading" since `play`. */
+const begun = (state: VideoState): boolean =>
+  state.last === YT_STATE.playing || state.last === YT_STATE.buffering;
+
 /**
- * Resolves when the video is seen to move (owner, 16 December 2026: the timer starts with the
- * sound, not with the press). YouTube says "playing" a moment before the sound comes, so after
- * that word the place is read until it has gone forward. After `HEARD_WAIT_MS` it resolves
- * anyway, so that nothing waits for ever.
+ * Resolves true when the video is seen to move (owner, 16 December 2026: the timer starts with
+ * the sound, not with the press). YouTube says "playing" a moment before the sound comes, so
+ * after that word the place is read until it has gone forward. Resolves false when the browser
+ * would not start it (decision 246): at once when YouTube says so, after `BLOCK_WAIT_MS` when it
+ * never began, after `HEARD_WAIT_MS` when it began loading but never played. A held video is
+ * paused, so it cannot start later by itself; the Student's press plays it.
  */
 function whenHeard(state: VideoState): Promise<boolean> {
   return new Promise((resolve) => {
-    const watch: { timer: number | undefined; first: number | null } = {
+    const watch: { timer: number | undefined; first: number | null; waits: number[] } = {
       timer: undefined,
       first: null,
+      waits: [],
     };
-    const done = (): void => {
+    const done = (heard: boolean): void => {
       window.clearInterval(watch.timer);
+      watch.waits.forEach((wait) => {
+        window.clearTimeout(wait);
+      });
       state.heard = null;
-      resolve(true);
+      state.refused = null;
+      if (!heard) hold(state);
+      resolve(heard);
     };
     state.heard = () => {
       watch.timer ??= window.setInterval(() => {
         const now = state.video?.getCurrentTime() ?? 0;
         watch.first ??= now;
-        if (now > watch.first) done();
+        if (now > watch.first) done(true);
       }, MOVE_CHECK_MS);
     };
-    window.setTimeout(() => {
-      if (state.heard !== null) done();
-    }, HEARD_WAIT_MS);
+    state.refused = () => {
+      done(false);
+    };
+    watch.waits = [
+      window.setTimeout(() => {
+        if (!begun(state)) done(false);
+      }, BLOCK_WAIT_MS),
+      window.setTimeout(() => {
+        done(watch.first !== null);
+      }, HEARD_WAIT_MS),
+    ];
   });
+}
+
+/** Stops the video where it is: nothing plays it again until `play` is asked. */
+function hold(state: VideoState): void {
+  state.started = false;
+  state.video?.pauseVideo();
 }
 
 /**
@@ -153,6 +193,7 @@ function captionsOff(video: YouTubeVideo | null): void {
 
 function onState(state: VideoState, events: PartEvents): (event: { data: number }) => void {
   return ({ data }) => {
+    state.last = data;
     if (data === YT_STATE.playing) captionsOff(state.video);
     if (data === YT_STATE.playing) state.heard?.();
     if (data === YT_STATE.ended) events.onEnded();
@@ -180,6 +221,7 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
       },
       onError: events.onFailed,
       onStateChange: onState(state, events),
+      onAutoplayBlocked: () => state.refused?.(),
     },
   });
 }
@@ -188,10 +230,24 @@ function create(api: YouTubeApi, place: HTMLElement, state: VideoState, events: 
 function playFrom(state: VideoState, from: number): Promise<boolean> {
   if (state.video === null) return Promise.resolve(false);
   state.started = true;
+  state.last = null;
   const heard = whenHeard(state);
   state.video.seekTo(from, true);
   state.video.playVideo();
   return heard;
+}
+
+function stateOf(videoId: string, stretch: VideoStretch | undefined): VideoState {
+  return {
+    videoId,
+    playerVars: varsFor(stretch),
+    video: null,
+    started: false,
+    volume: 100,
+    last: null,
+    heard: null,
+    refused: null,
+  };
 }
 
 /** A YouTube video drawn into `mount`, played once from the place asked; a stretch if given. */
@@ -199,17 +255,9 @@ export function youtubePlayer(
   videoId: string,
   mount: HTMLElement | null,
   events: PartEvents,
-  stretch?: { readonly from: number; readonly to: number },
+  stretch?: VideoStretch,
 ): PartPlayer {
-  const playerVars = varsFor(stretch);
-  const state: VideoState = {
-    videoId,
-    playerVars,
-    video: null,
-    started: false,
-    volume: 100,
-    heard: null,
-  };
+  const state = stateOf(videoId, stretch);
   if (mount === null) queueMicrotask(events.onFailed);
   else
     youtubeApi().then((api) => {
@@ -225,6 +273,9 @@ export function youtubePlayer(
     setVolume: (volume) => {
       state.volume = volume;
       state.video?.setVolume(volume);
+    },
+    stop: () => {
+      hold(state);
     },
     destroy: () => {
       state.video?.destroy();

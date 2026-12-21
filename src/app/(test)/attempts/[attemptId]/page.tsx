@@ -11,6 +11,8 @@ import { chooseTheme } from "../../../theme-actions";
 import { TestFrame } from "./_parts/test-frame";
 import {
   cancelMyAttempt,
+  holdMyRecording,
+  releaseMyRecording,
   reportMyRecording,
   saveMyAnswers,
   saveMyWriting,
@@ -59,6 +61,8 @@ export default async function AttemptPage({
         start: startMyRecording,
         report: reportMyRecording,
         cancel: cancelMyAttempt,
+        hold: holdMyRecording,
+        release: releaseMyRecording,
       }}
       chooseTheme={chooseTheme}
     />

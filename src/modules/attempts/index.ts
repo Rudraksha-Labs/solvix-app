@@ -43,6 +43,9 @@ export type { FinishedPage, FinishedPageInput } from "./finished-page";
 export { finishedAttemptsOfTest, submittedOrder } from "./finished-test";
 export type { FinishedOfTestInput, SubmittedOrder } from "./finished-test";
 export { cancelAttempt, reportRecording, SOUND_CHECK_MS, startRecording } from "./listening";
+export { HOLD_SECONDS } from "./listening-clock";
+export { holdRecording, releaseRecording } from "./listening-hold";
+export type { HoldInput, HoldResult } from "./listening-hold";
 export type {
   CancelResult,
   RecordingPlace,

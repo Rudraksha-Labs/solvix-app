@@ -135,6 +135,10 @@ export const LISTENING = {
   resumeText:
     "It carries on from where it is now. The part you missed is not played again, and the timer kept running.",
   carryOn: "Carry on with the recording",
+  heldText:
+    "Your browser did not start the sound by itself. The part plays from its beginning when you press, so you miss nothing.",
+  checkTimer: "Check",
+  checkTimerName: "Checking time left",
   playing: "The recording is playing",
   progress: "How far through the recording",
   endedTitle: "The recording has finished",
@@ -156,6 +160,16 @@ export const LISTENING = {
 /** "Part 2". */
 export function partName(index: number): string {
   return `Part ${String(index + 1)}`;
+}
+
+/** A part waits at its start for a press (decision 246): "Press to hear Part 2". */
+export function heldWords(part: number): string {
+  return `Press to hear ${partName(part)}`;
+}
+
+/** The top timer's name while a part plays (decision 247): "Time left in Part 2". */
+export function partTimerName(part: number): string {
+  return `Time left in ${partName(part)}`;
 }
 
 /** A place in a recording: "4:05". */

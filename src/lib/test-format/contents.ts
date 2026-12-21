@@ -39,7 +39,7 @@ export function answerNumbers(test: TestFile): readonly number[] {
 }
 
 /** How many question numbers a group uses: a "choose two" question uses two (7.3). */
-function numbersUsed(group: QuestionGroup): number {
+export function numbersUsed(group: QuestionGroup): number {
   return group.questions.length * chooseOf(group);
 }
 
