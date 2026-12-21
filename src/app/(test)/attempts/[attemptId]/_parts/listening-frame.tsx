@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { useTimeLeft } from "@/components/test/timer";
+
 import type { ListeningSheet, RecordingState } from "@/modules/attempts";
 
 import {
@@ -20,9 +22,10 @@ import styles from "./frame.module.css";
 import { ListeningQuestions, useListeningPlace, type ListeningPlace } from "./listening-body";
 import listening from "./listening.module.css";
 import { Player } from "./player";
-import { hasStarted } from "./recording/flow";
+import { hasStarted, stepTime } from "./recording/flow";
 import type { Deck, RecordingActions } from "./recording/engine";
 import { useFlags, type Flags } from "./reading-view";
+import { StepTimer } from "./step-timer";
 import { BROWSER_DECK, useRecording, type Recording } from "./recording/use-recording";
 import {
   useAttempt,
@@ -39,7 +42,9 @@ export type { Deck, RecordingActions } from "./recording/engine";
 /**
  * A running Listening test (ticket 25; stories 97 to 108; prototype: Listening test): the bar and
  * foot every test has, the player above the questions, and the questions scrolling under it. The
- * timer is held at the Test's length until the recording starts, then follows the server's clock.
+ * bar's timer shows only the part playing or its checking time, and the foot counts only the
+ * questions open so far (decision 247); the test still ends by the server's deadline, which waits
+ * until the recording starts.
  * Each part is followed by 30 seconds of checking time, and a part's questions show only once it
  * has started (decision 215); after the last checking time the page submits at zero as any test
  * does. A recording that cannot be played before it ever
@@ -190,11 +195,38 @@ function ListeningFoot({ sheet, screen, counted, show }: FootProps): ReactNode {
   );
 }
 
+/**
+ * The questions counted: all of them for the Submit dialog, and only the parts started so far
+ * for the foot's "3 of 20 answered" (decision 247).
+ */
+function countsOf(sheet: ListeningSheet, screen: Screen): { all: Counted; open: Counted } {
+  const { run, flags } = screen;
+  return {
+    all: countOf(sheetNumbers(sheet), run, flags.flagged),
+    open: countOf(sheetNumbers(openSheet(sheet, screen.open)), run, flags.flagged),
+  };
+}
+
+/** The test ends at the server's deadline, though the bar shows only the step's time. */
+function useEndAtDeadline(screen: Screen): void {
+  const { run, dialogs } = screen;
+  useTimeLeft({
+    deadline: run.clock.deadline,
+    serverNow: run.clock.now,
+    held: screen.untimed,
+    onZero: () => {
+      dialogs.show("none");
+      void run.finish("time-up");
+    },
+  });
+}
+
 export function ListeningFrame(props: ListeningProps): ReactNode {
   const { attempt } = props;
   const screen = useScreen(props);
   const { run, dialogs } = screen;
-  const counted = countOf(sheetNumbers(attempt.sheet), run, screen.flags.flagged);
+  useEndAtDeadline(screen);
+  const counted = countsOf(attempt.sheet, screen);
   return (
     <div className={styles["frame"]} data-running-test="" data-m={attempt.module}>
       <Bar
@@ -203,15 +235,20 @@ export function ListeningFrame(props: ListeningProps): ReactNode {
         chooseTheme={props.chooseTheme}
         show={dialogs.show}
         tools={null}
-        held={screen.untimed}
+        timer={<StepTimer time={stepTime(screen.recording.view.flow)} />}
       />
       <Body props={props} screen={screen} />
-      <ListeningFoot sheet={attempt.sheet} screen={screen} counted={counted} show={dialogs.show} />
+      <ListeningFoot
+        sheet={attempt.sheet}
+        screen={screen}
+        counted={counted.open}
+        show={dialogs.show}
+      />
       <Dialogs
         open={dialogs.shown.open}
         show={dialogs.show}
         run={run}
-        counted={counted}
+        counted={counted.all}
         timeLeft={dialogs.shown.timeLeft}
       />
     </div>

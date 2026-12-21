@@ -90,7 +90,8 @@ async function confirmedStudent(page: Page, request: APIRequestContext): Promise
 }
 
 const player = (page: Page) => page.getByRole("region", { name: "The recording" });
-const timer = (page: Page) => page.getByRole("timer", { name: "Time left" });
+/** The bar's timer shows the step: the part's time left, then the checking time (decision 247). */
+const timer = (page: Page) => page.getByRole("timer");
 
 /** The start page says what a Listening test is like; the confirmation says when the timer starts. */
 async function started(page: Page, testId: string): Promise<void> {
@@ -113,7 +114,8 @@ async function listen(page: Page): Promise<void> {
   await expect(player(page).getByRole("heading", { level: 2 })).toHaveText(
     "Step 1 of 2: sound check",
   );
-  await expect(timer(page)).toHaveText("4:30");
+  await expect(timer(page)).toHaveAccessibleName("Time left in Part 1");
+  await expect(timer(page)).toHaveText("Part 1 4:00");
   await player(page).getByRole("button", { name: "Play the test sound" }).click();
   await expect(player(page).getByRole("status")).toContainText("The test sound is playing.");
   await player(page).getByRole("button", { name: "I can hear it" }).click();
@@ -124,7 +126,8 @@ async function listen(page: Page): Promise<void> {
     "After the recording you get 30 seconds to check your answers.",
   );
   await expect(notice).toContainText("The test ends by itself when the time is over.");
-  await expect(timer(page)).toHaveText("4:30");
+  await expect(timer(page)).toHaveAccessibleName("Time left in Part 1");
+  await expect(timer(page)).toHaveText("Part 1 4:00");
   await player(page).getByRole("button", { name: "Start the recording" }).click();
   await expect(player(page).getByRole("heading", { level: 2 })).toHaveText(
     "The recording has finished",
@@ -132,7 +135,8 @@ async function listen(page: Page): Promise<void> {
   );
   await expect(player(page)).toContainText("Half a minute is left to check your answers.");
   await expect(player(page)).toContainText(/The test submits itself in 0:\d\d\./);
-  await expect(timer(page)).toHaveText(/^0:\d\d/);
+  await expect(timer(page)).toHaveAccessibleName("Checking time left");
+  await expect(timer(page)).toHaveText(/^Check 0:\d\d$/);
 }
 
 /** A chosen answer is violet, never green or red, and nothing moves (decision 133). */

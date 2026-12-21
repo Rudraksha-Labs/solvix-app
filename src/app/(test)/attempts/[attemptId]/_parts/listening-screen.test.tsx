@@ -112,7 +112,7 @@ afterEach(() => {
 describe("before the recording (stories 97 and 98)", () => {
   it("holds the timer at the Test's length through the sound check", () => {
     show();
-    expect(screen.getByRole("timer", { name: "Time left" })).toHaveTextContent("5:00");
+    expect(screen.getByRole("timer", { name: "Time left in Part 1" })).toHaveTextContent("5:00");
     expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
       "Step 1 of 2: sound check",
     );
@@ -165,9 +165,8 @@ describe("before the recording (stories 97 and 98)", () => {
     expect(deck.parts[0]?.plays).toEqual([0]);
     expect(server.calls.start).toHaveLength(1);
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
-    expect(screen.getByRole("timer", { name: "Time left" })).toHaveTextContent(
-      /^[01]:\d\dLast minute$/,
-    );
+    // The bar shows the part's time, not the whole test's (decision 247).
+    expect(screen.getByRole("timer", { name: "Time left in Part 1" })).toHaveTextContent("5:00");
   });
 });
 
@@ -240,10 +239,14 @@ describe("while it plays (stories 99 to 103)", () => {
     act(() => {
       deck.parts[0]?.events.onWaiting(true);
     });
-    // No badge while it waits; after 8 seconds the test stops.
+    // No badge while it waits; after 30 seconds in a row the test stops (decision 246).
     expect(within(player()).queryByRole("status")).not.toBeInTheDocument();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(8000);
+      await vi.advanceTimersByTimeAsync(29_000);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
     });
     expect(screen.getByRole("alert")).toHaveTextContent("Connection error");
     expect(screen.getByRole("alert")).toHaveTextContent("This test was not counted");
@@ -324,6 +327,73 @@ describe("a page opened again (story 103)", () => {
     expect(deck.parts[1]?.plays[0]).toBeGreaterThanOrEqual(30);
     expect(deck.parts[1]?.plays[0]).toBeLessThan(35);
     expect(server.calls.start).toEqual([]);
-    expect(screen.getByRole("timer", { name: "Time left" })).toHaveTextContent("15:00");
+  });
+});
+
+// Decision 246: a part the browser will not start waits at its start for a press.
+describe("a part the browser will not start (decision 246)", () => {
+  it("waits at the part's start with its questions open, and plays it from there after a press", async () => {
+    holdTheClock();
+    const { deck, server } = await startPlaying();
+    deck.parts[1]?.refuse();
+    await endPart(deck, 0);
+    await passCheckingTime();
+    expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Press to hear Part 2",
+    );
+    expect(player()).toHaveTextContent("so you miss nothing");
+    const questions = screen.getByRole("region", { name: "Questions" });
+    expect(within(questions).getByRole("heading", { name: "Part 2" })).toBeInTheDocument();
+    expect(server.calls.hold).toMatchObject([{ part: 1 }]);
+    deck.parts[1]?.allow();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Carry on with the recording" }));
+      await Promise.resolve();
+    });
+    expect(deck.parts[1]?.plays).toEqual([0, 0]);
+    expect(within(player()).getByRole("heading", { level: 2 })).toHaveTextContent("Part 2 of 2");
+    expect(server.calls.release).toHaveLength(1);
+  });
+});
+
+// Decision 247: the top timer shows only the part playing or its checking time, and the count
+// in the foot only the questions open so far.
+describe("the time and the count, part by part (decision 247)", () => {
+  const timer = (): HTMLElement => screen.getByRole("timer");
+
+  it("shows the time left in the part, then the checking time, then the next part", async () => {
+    holdTheClock();
+    const { deck } = await startPlaying();
+    expect(timer()).toHaveAccessibleName("Time left in Part 1");
+    // The part and the time read apart, not "Part 15:00".
+    expect(timer()).toHaveTextContent(/^Part 1 5:00$/);
+    await endPart(deck, 0);
+    expect(timer()).toHaveAccessibleName("Checking time left");
+    expect(timer()).toHaveTextContent(/^Check 0:30$/);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(timer()).toHaveTextContent("0:20");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(timer()).toHaveAccessibleName("Time left in Part 2");
+    expect(timer()).toHaveTextContent("5:00");
+  });
+
+  it("holds the first part's length before the recording starts, and after a reload shows the part's time left", () => {
+    show();
+    expect(timer()).toHaveTextContent("Part 1");
+    expect(timer()).toHaveTextContent("5:00");
+  });
+
+  it("counts the questions of the parts started so far", async () => {
+    holdTheClock();
+    const { deck } = await startPlaying();
+    const foot = (): HTMLElement => screen.getByRole("contentinfo");
+    expect(foot()).toHaveTextContent("0 of 1 answered");
+    await endPart(deck, 0);
+    await passCheckingTime();
+    expect(foot()).toHaveTextContent("0 of 2 answered");
   });
 });

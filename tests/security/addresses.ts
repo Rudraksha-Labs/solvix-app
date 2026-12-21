@@ -147,6 +147,8 @@ export const ACTIONS: Readonly<Record<string, Who>> = {
   "(student)/tiers/actions.ts#cancelMyPremiumRequest": "student",
   "(student)/tiers/actions.ts#sendMyPremiumRequest": "student",
   "(test)/attempts/[attemptId]/actions.ts#cancelMyAttempt": "student",
+  "(test)/attempts/[attemptId]/actions.ts#holdMyRecording": "student",
+  "(test)/attempts/[attemptId]/actions.ts#releaseMyRecording": "student",
   "(test)/attempts/[attemptId]/actions.ts#reportMyRecording": "student",
   "(test)/attempts/[attemptId]/actions.ts#saveMyAnswers": "student",
   "(test)/attempts/[attemptId]/actions.ts#saveMyWriting": "student",

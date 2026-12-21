@@ -464,6 +464,14 @@ const ANOTHER_STUDENTS = [
     "(test)/attempts/[attemptId]/actions.ts#reportMyRecording",
     () => ({ attemptId: owned.attemptId, part: 0, seconds: 10, ended: false }),
   ],
+  [
+    "(test)/attempts/[attemptId]/actions.ts#holdMyRecording",
+    () => ({ attemptId: owned.attemptId, part: 0 }),
+  ],
+  [
+    "(test)/attempts/[attemptId]/actions.ts#releaseMyRecording",
+    () => ({ attemptId: owned.attemptId }),
+  ],
   ["(student)/notifications/actions.ts#openNotification", () => ({ id: owned.notificationId })],
   ["(student)/tiers/actions.ts#cancelMyPremiumRequest", () => ({ requestId: owned.requestId })],
   [

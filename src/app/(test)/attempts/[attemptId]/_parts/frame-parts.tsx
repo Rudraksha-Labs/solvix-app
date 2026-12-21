@@ -66,9 +66,12 @@ type BarProps = {
   readonly tools: ReactNode;
   /** A Listening timer waits for its recording (ticket 25): it shows the full length, still. */
   readonly held?: boolean;
+  /** A timer of the screen's own in place of the test's (Listening, decision 247). */
+  readonly timer?: ReactNode;
 };
 
-export function Bar({ facts, run, chooseTheme, show, tools, held = false }: BarProps): ReactNode {
+export function Bar(props: BarProps): ReactNode {
+  const { facts, run, chooseTheme, show, tools } = props;
   return (
     <header className={styles["bar"]}>
       <button
@@ -89,22 +92,29 @@ export function Bar({ facts, run, chooseTheme, show, tools, held = false }: BarP
         </div>
       </div>
       <div className={styles["right"]}>
-        <Timer
-          deadline={held ? run.clock.now + facts.minutes * 60_000 : run.clock.deadline}
-          serverNow={run.clock.now}
-          minutes={facts.minutes}
-          held={held}
-          onZero={() => {
-            show("none");
-            void run.finish("time-up");
-          }}
-        />
+        {props.timer ?? <TestTimer {...props} />}
         <span className={styles["theme"]}>
           <ThemeSwitch onChoose={chooseTheme} />
         </span>
       </div>
       {tools}
     </header>
+  );
+}
+
+/** The test's own timer: the time left of the whole test, by the server's deadline. */
+function TestTimer({ facts, run, show, held = false }: BarProps): ReactNode {
+  return (
+    <Timer
+      deadline={held ? run.clock.now + facts.minutes * 60_000 : run.clock.deadline}
+      serverNow={run.clock.now}
+      minutes={facts.minutes}
+      held={held}
+      onZero={() => {
+        show("none");
+        void run.finish("time-up");
+      }}
+    />
   );
 }
 

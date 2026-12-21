@@ -6,6 +6,7 @@ import type { Database, Transaction } from "@/lib/db";
 import type { BandTable } from "@/lib/forms/band-tables";
 import {
   groupsOf,
+  numbersUsed,
   questionCount,
   sectionCount,
   testMinutes,
@@ -98,7 +99,8 @@ export async function startFacts(db: Database, input: StartInput): Promise<Start
     passages: sectionCount(test),
     questions: questionCount(test),
     passageTitle: test.module === "reading" ? (test.reading.passages[0]?.title ?? null) : null,
-    parts: groupsOf(test).map((group) => ({ type: group.type, questions: group.questions.length })),
+    // By question numbers, as the count above it: a "choose two" question is two (decision 248).
+    parts: groupsOf(test).map((group) => ({ type: group.type, questions: numbersUsed(group) })),
     tasks: tasksOf(test),
     decision,
     inProgress,

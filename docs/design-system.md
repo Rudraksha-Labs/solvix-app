@@ -455,6 +455,7 @@ On the Student side a small confirmation is said in place instead (a "Saved" lin
 - **Timer** (`.timer`): in the test bar, min-height 44 px, padding 0 `--sp-4`, radius 12 px, `--sunk`, 2 px `--line`, a clock icon and the time in `--display` 600 (`--fs-2xl`; 22 px from 760 px), tabular figures. The time comes from the server (ADR 0004); the browser only counts down between updates.
   - Last five minutes (`data-u="five"`): `--warn-soft` ground, `--writing-edge` border, `--warn` text, and the words "5 min left" beside the time.
   - Last minute (`data-u="one"`): `--ink` ground and border, `--paper` text, the words "Last minute", and a slow pulse (opacity to 0.55 and back over 1 s), the one animation besides the saving sign allowed in a test. (Not red: no red in a running test, 2.5.)
+  - Listening (decision 247): the same box shows only the step, the part's name in the small upper-case words (`em`) and its time left ("PART 2 4:12"), then "CHECK 0:30" in each checking time. It has no five-minute or last-minute look; the checking step under it says the time left to submit.
 - **Saving sign** (`.saved`): `--fs-sm` 600 with a 15 px icon, beside the test's title. `role="status"`. At first "Answers save as you go" in `--ink-2`; after each save "Saved" with a tick in `--ink`, fading in over 0.5 s (`.flash`). If a save fails, a short line with the warn icon in `--warn` says it will try again (the wording is the Attempt ticket's). (Not green, 2.5.)
 
 ### 10.10 Inside a test: the question strip, questions and tools

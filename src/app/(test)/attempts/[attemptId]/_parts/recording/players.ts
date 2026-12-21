@@ -1,7 +1,5 @@
 import type { SheetRecording } from "@/modules/attempts";
 
-import { youtubePlayer } from "./youtube";
-
 /**
  * How one part's recording is played (ticket 25; ADR 0005): an uploaded audio file by an audio
  * element with no controls, or a YouTube video by YouTube's own player under a cover. Both are
@@ -29,15 +27,20 @@ export type PartPlayer = {
   readonly duration: () => number | null;
   /** From 0 to 100. */
   readonly setVolume: (volume: number) => void;
+  /** Pauses it where it is, for a checking time; `play` starts it again (decision 246). */
+  readonly stop: () => void;
   readonly destroy: () => void;
 };
 
-/** Makes the player of one part; a video is drawn into `mount`. */
-export type MakePlayer = (
-  recording: SheetRecording,
-  mount: HTMLElement | null,
-  events: PartEvents,
-) => PartPlayer;
+/** One part to be played: its stretch of the recording, where a video is drawn, and its events. */
+export type PartSetup = {
+  readonly recording: SheetRecording;
+  readonly mount: HTMLElement | null;
+  readonly events: PartEvents;
+};
+
+/** Makes the players of every part, in the parts' order. */
+export type MakePlayers = (parts: readonly PartSetup[]) => readonly PartPlayer[];
 
 /** The parts of an audio element a player uses (a fake one in tests). */
 export type AudioLike = Pick<
@@ -45,6 +48,7 @@ export type AudioLike = Pick<
   | "addEventListener"
   | "removeEventListener"
   | "play"
+  | "pause"
   | "load"
   | "currentTime"
   | "duration"
@@ -153,6 +157,10 @@ export function audioPlayer(
     setVolume: (volume) => {
       audio.volume = Math.min(1, Math.max(0, volume / 100));
     },
+    stop: () => {
+      state.started = false;
+      audio.pause();
+    },
     destroy: () => {
       window.clearTimeout(state.retry);
       unlisten();
@@ -160,59 +168,3 @@ export function audioPlayer(
     },
   };
 }
-
-/** Where a part starts and ends in the Test's one recording, in seconds (decision 204). */
-export type Stretch = { readonly from: number; readonly to: number };
-
-/** How often the place is looked at to end a part at its `to`. */
-const END_CHECK_MS = 250;
-
-type StretchState = { ended: boolean; timer: number | undefined };
-
-/**
- * A part as a stretch of the recording (decision 204): it plays from `from` plus the place asked,
- * tells the place within the part, and ends the part once, at `to`, even when the recording plays
- * on (or at the recording's own end, whichever comes first).
- */
-export function stretchPlayer(
-  make: (events: PartEvents) => PartPlayer,
-  stretch: Stretch,
-  events: PartEvents,
-): PartPlayer {
-  const state: StretchState = { ended: false, timer: undefined };
-  const end = (): void => {
-    window.clearInterval(state.timer);
-    if (state.ended) return;
-    state.ended = true;
-    events.onEnded();
-  };
-  const inner = make({ ...events, onEnded: end });
-  const length = stretch.to - stretch.from;
-  return {
-    play: async (place) => {
-      const playing = await inner.play(stretch.from + Math.max(0, place));
-      state.timer ??= window.setInterval(() => {
-        if (inner.position() >= stretch.to) end();
-      }, END_CHECK_MS);
-      return playing;
-    },
-    position: () => Math.min(length, Math.max(0, inner.position() - stretch.from)),
-    duration: () => length,
-    setVolume: inner.setVolume,
-    destroy: () => {
-      window.clearInterval(state.timer);
-      inner.destroy();
-    },
-  };
-}
-
-/** The real players: an audio element for a file, YouTube's player for a video; each a stretch. */
-export const makePlayer: MakePlayer = (recording, mount, events) =>
-  stretchPlayer(
-    (inner) =>
-      recording.kind === "audio"
-        ? audioPlayer(recording.url, inner)
-        : youtubePlayer(recording.videoId, mount, inner, recording),
-    recording,
-    events,
-  );

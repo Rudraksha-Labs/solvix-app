@@ -6,6 +6,7 @@ import { partStretches, type ListeningTest } from "@/lib/test-format";
 import { returnAllowance } from "@/modules/entitlements";
 import { unstartVersion } from "@/modules/question-bank";
 
+import { clockStart } from "./listening-clock";
 import { ownAttempt, pastGrace, type AttemptRow } from "./rows";
 import { versionOf } from "./running";
 import { attempts } from "./tables";
@@ -39,16 +40,16 @@ export type RecordingState = {
   readonly ended: boolean;
 };
 
-type Own = { readonly studentId: string; readonly attemptId: string; readonly at: Date };
+export type Own = { readonly studentId: string; readonly attemptId: string; readonly at: Date };
 
-type Refusal<R extends string> = { readonly ok: false; readonly reason: R };
+export type Refusal<R extends string> = { readonly ok: false; readonly reason: R };
 
 type Found =
   | { readonly ok: true; readonly row: AttemptRow; readonly test: ListeningTest }
   | Refusal<"not_found" | "closed">;
 
 /** The Student's own Listening Attempt, locked, while it is still open. */
-async function openListening(tx: Transaction, input: Own): Promise<Found> {
+export async function openListening(tx: Transaction, input: Own): Promise<Found> {
   const row = await ownAttempt(tx, input.studentId, input.attemptId, true);
   if (row?.module !== "listening") return { ok: false, reason: "not_found" };
   if (row.submittedAt !== null || pastGrace(row, input.at)) return { ok: false, reason: "closed" };
@@ -67,7 +68,7 @@ function keptPlace(row: AttemptRow): RecordingPlace | null {
 /** The Test's parts' lengths in seconds, and the time now: what the recording's clock needs. */
 export type RecordingClock = { readonly test: ListeningTest; readonly at: Date };
 
-const lengthsOf = (test: ListeningTest): readonly number[] =>
+export const lengthsOf = (test: ListeningTest): readonly number[] =>
   partStretches(test.listening).map((each) => each.to - each.from);
 
 /** The place once the last part has ended: in its checking time, by the clock since its end. */
@@ -79,7 +80,7 @@ function afterTheEnd(lengths: readonly number[], endedAt: Date, at: Date): Recor
 
 /** The place by the clock on the timetable, never earlier than the place reported. */
 function placeByClock(row: AttemptRow, lengths: readonly number[], at: Date): RecordingPlace {
-  const since = (at.getTime() - (row.recordingStartedAt ?? at).getTime()) / 1000;
+  const since = (at.getTime() - clockStart(row, at).getTime()) / 1000;
   const onTime = furthest(
     keptPlace(row),
     timetableAfter(lengths, { part: 0, seconds: 0 }, since).place,
@@ -163,8 +164,7 @@ async function keepPlace(
   row: AttemptRow,
   test: ListeningTest,
 ): Promise<Kept> {
-  const startedAt = row.recordingStartedAt ?? input.at;
-  const place = furthest(recordingState(row).place, heardPlace(input, startedAt));
+  const place = furthest(recordingState(row).place, heardPlace(input, clockStart(row, input.at)));
   const last = input.ended && input.part === test.listening.parts.length - 1;
   const deadline = last ? checkingDeadline(row, input.at) : row.deadline;
   const recordingEndedAt = last ? (row.recordingEndedAt ?? input.at) : row.recordingEndedAt;
