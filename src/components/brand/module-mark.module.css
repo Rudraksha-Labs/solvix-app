@@ -15,3 +15,16 @@
   width: var(--icon-xs);
   height: var(--icon-xs);
 }
+
+/* Large (.ax-mod.lg): 44 px, the glyph 26 px, beside a title or a choice of two lines. */
+.mark[data-size="large"] {
+  width: var(--mark-size-large);
+  height: var(--mark-size-large);
+  border-width: var(--border);
+  border-radius: var(--r-sm);
+}
+
+.mark[data-size="large"] > svg {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+}

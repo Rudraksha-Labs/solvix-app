@@ -4,7 +4,7 @@ import { ArrowLeft, CircleAlert, CircleCheck, Eye, EyeOff, List, Upload } from "
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 
-import { ModuleChip } from "@/components/brand/module-chip";
+import { ModuleMark } from "@/components/brand/module-mark";
 import { Button } from "@/components/form/button";
 import { workCount } from "@/lib/test-form";
 import type { TestState } from "@/modules/question-bank";
@@ -126,7 +126,7 @@ export function Bar(
         <ArrowLeft aria-hidden="true" width={16} height={16} /> Question Bank
       </Link>
       <div className={styles["barRow"]}>
-        <ModuleChip module={work.module} />
+        <ModuleMark module={work.module} size="large" />
         <div className={styles["barTitle"]}>
           <h1>{work.title.trim() === "" ? "Untitled Test" : work.title}</h1>
           <p className={styles["small"]}>

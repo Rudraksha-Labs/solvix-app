@@ -265,6 +265,28 @@ async function answerPartOne(page: Page): Promise<void> {
   await pane.getByRole("combobox", { name: "Answer to question 5" }).selectOption("B");
 }
 
+/** From now on the first address asked for a map is refused, as one that ran out would be. */
+async function refuseFirstMap(page: Page): Promise<void> {
+  let first: string | null = null;
+  await page.route(/X-Amz-Expires=/, async (route) => {
+    const url = route.request().url();
+    if (route.request().resourceType() === "image") first ??= url;
+    if (url === first) await route.abort();
+    else await route.continue();
+  });
+}
+
+/** The map comes by an address that lasts an hour; "Try again" gets a new one (decision 249). */
+async function mapComesBack(page: Page): Promise<void> {
+  const pane = questions(page);
+  await expect(pane.getByText("The diagram did not load.")).toBeVisible();
+  // The signature's time is in seconds: a new address differs from the page's own.
+  await pane.getByRole("button", { name: "Try again" }).click();
+  const map = pane.getByRole("img", { name: /Label the map below/ });
+  await expect(map).toHaveJSProperty("naturalWidth", 320);
+  await expect(map).toHaveAttribute("src", /X-Amz-Expires=3600/);
+}
+
 /** Part 2: a place on the map and two picks, three right numbers. */
 async function answerPartTwo(page: Page): Promise<void> {
   const pane = questions(page);
@@ -317,10 +339,12 @@ test("a Student takes a Listening Module Mock of four stretches of one recording
   await expect(player(page)).toContainText(/Part 2 starts in \d+ seconds?\./);
   await expect(player(page).getByRole("button")).toHaveCount(0);
   await answerPartOne(page);
+  await refuseFirstMap(page);
   // Part 2 starts by itself and its questions open; Part 1 stays open and can be changed.
   await expect(heading(page)).toContainText("Part 2 of 4", { timeout: 40_000 });
   await expect(strip(page)).toHaveCount(20);
   await expect(questions(page).getByRole("heading", { name: "Part 2" })).toBeInViewport();
+  await mapComesBack(page);
   await answerPartTwo(page);
   const first = questions(page).getByRole("textbox", { name: "Answer to question 1" });
   await first.fill("59");

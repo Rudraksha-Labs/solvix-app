@@ -66,15 +66,17 @@ function show(answers: Readonly<Record<number, string>> = {}) {
     answers,
     sheet: SHEET(),
   };
-  render(
-    <TestFrame
-      attempt={attempt}
-      save={save}
-      submit={submit}
-      chooseTheme={() => Promise.resolve()}
-    />,
+  const frame = (shown: ShownAttempt) => (
+    <TestFrame attempt={shown} save={save} submit={submit} chooseTheme={() => Promise.resolve()} />
   );
-  return { save };
+  const page = render(frame(attempt));
+  return {
+    save,
+    /** The page as the server draws it again after a refresh, with the groups as they are now. */
+    drawnAgain: (): void => {
+      page.rerender(frame({ ...attempt, sheet: SHEET() }));
+    },
+  };
 }
 
 const box = (number: number) =>
@@ -140,6 +142,22 @@ describe("Diagram Label Completion", () => {
     expect(screen.getByText("The diagram did not load.").closest("[role=status]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(screen.getByRole("img", { name: DIAGRAM.instruction })).toBeInTheDocument();
+  });
+
+  it("asks for a new address on Try again, so one that ran out is replaced", () => {
+    const { drawnAgain } = show({ 1: "chain" });
+    router.refresh.mockClear();
+    fireEvent.error(screen.getByRole("img", { name: DIAGRAM.instruction }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    // The old address fails once more before the new one comes: the new one still shows.
+    fireEvent.error(screen.getByRole("img", { name: DIAGRAM.instruction }));
+    groups = [{ ...DIAGRAM, image: "https://files.example/diagram.png?signature=new" }];
+    drawnAgain();
+    const picture = screen.getByRole("img", { name: DIAGRAM.instruction });
+    expect(picture.getAttribute("src")).toContain("signature=new");
+    expect(screen.queryByText("The diagram did not load.")).toBeNull();
+    expect(box(1)).toHaveValue("chain");
   });
 
   it("says so when the diagram cannot be had, and asks the page again", () => {

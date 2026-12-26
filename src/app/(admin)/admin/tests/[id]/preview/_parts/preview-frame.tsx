@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { ChooseTheme } from "@/app/(test)/attempts/[attemptId]/_parts/frame-parts";
 import type { Deck } from "@/app/(test)/attempts/[attemptId]/_parts/recording/engine";
 import { TestFrame } from "@/app/(test)/attempts/[attemptId]/_parts/test-frame";
-import { ModuleChip } from "@/components/brand/module-chip";
+import { ModuleMark } from "@/components/brand/module-mark";
 import { Button } from "@/components/form/button";
 import type { TestSheet } from "@/modules/attempts";
 
@@ -80,7 +80,7 @@ function Facts({ test }: Readonly<{ test: PreviewTest }>): ReactNode {
       <div>
         <dt>Module</dt>
         <dd className={bank["fact"]}>
-          <ModuleChip module={test.module} />
+          <ModuleMark module={test.module} />
           {MODULE_WORDS[test.module]}
         </dd>
       </div>

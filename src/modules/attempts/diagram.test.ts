@@ -118,6 +118,15 @@ describe("a diagram in a Reading Attempt (ticket 09)", () => {
     expect(JSON.stringify(opened.sheet)).not.toContain("drainage layer");
   });
 
+  it("has an address that lasts an hour, for a part that opens late in the test", async () => {
+    const opened = await open(student, attemptId, at(1));
+    if (opened?.state !== "running" || opened.sheet.module !== "reading")
+      throw new Error("not a running Reading Attempt");
+    const groups = opened.sheet.passages.flatMap((passage) => passage.groups);
+    const image = groups.find((group) => group.type === "diagram_label_completion")?.image ?? "";
+    expect(new URL(image).searchParams.get("expires")).toBe("3600");
+  });
+
   it("is never given to another Student", async () => {
     expect(await open(await addUser("student"), attemptId, at(1))).toBeNull();
   });
