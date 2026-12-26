@@ -6,6 +6,12 @@ settings:
 
 overrides:
   '@esbuild-kit/core-utils>esbuild': 0.28.2
+  pg-boss>cron-parser: 5.10.7
+
+patchedDependencies:
+  pg-boss@10.4.2:
+    hash: b542fae72aecdb44014dcf2188bda55a68b938b61070747ababfa79a73d12560
+    path: patches/pg-boss@10.4.2.patch
 
 importers:
 
@@ -64,7 +70,7 @@ importers:
         version: 8.23.1
       pg-boss:
         specifier: 10.4.2
-        version: 10.4.2
+        version: 10.4.2(patch_hash=b542fae72aecdb44014dcf2188bda55a68b938b61070747ababfa79a73d12560)
       pino:
         specifier: 10.4.0
         version: 10.4.0
@@ -2988,10 +2994,9 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  cron-parser@4.9.0:
-    resolution: {integrity: sha512-p0SaNjrHOnQeR8/VnfGbmg9te2kfyYSQ7Sc/j/6DtPL3JQvKxmjO9TSjNFpujqV3vEYYBvNNvXSxzyksBWAx1Q==}
-    engines: {node: '>=12.0.0'}
-    deprecated: v4 is no longer maintained, upgrade to v5
+  cron-parser@5.10.7:
+    resolution: {integrity: sha512-ST6Y7vq40qyah/5sGTKpj2DpABiRL9khy8xC+amICUXbwAWXzzzWs11wxyV/hG+SVQHMLyUKRxBZpqElsJo8+Q==}
+    engines: {node: '>=18'}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -8247,7 +8252,7 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  cron-parser@4.9.0:
+  cron-parser@5.10.7:
     dependencies:
       luxon: 3.7.2
 
@@ -9788,9 +9793,9 @@ snapshots:
 
   pathe@2.0.3: {}
 
-  pg-boss@10.4.2:
+  pg-boss@10.4.2(patch_hash=b542fae72aecdb44014dcf2188bda55a68b938b61070747ababfa79a73d12560):
     dependencies:
-      cron-parser: 4.9.0
+      cron-parser: 5.10.7
       pg: 8.23.1
       serialize-error: 8.1.0
     transitivePeerDependencies:
