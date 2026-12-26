@@ -39,18 +39,27 @@ function Failed({ onAgain }: Readonly<{ onAgain: () => void }>): ReactNode {
   );
 }
 
-/** Whether the picture failed, how many times it was tried, and trying again. */
+/**
+ * Whether the picture failed, how many times it was tried, and trying again. Trying again also
+ * asks the server for a new address, as the old one may have run out; only the address that
+ * failed counts as failed, so the new one shows as soon as it comes (decision 249). A running
+ * test keeps its answers, clock and recording through that refresh.
+ */
 function useTries(src: string | null) {
   const router = useRouter();
-  const [state, setState] = useState({ tries: 0, failed: false });
+  const [state, setState] = useState<{ tries: number; failedSrc: string | null }>({
+    tries: 0,
+    failedSrc: null,
+  });
   return {
-    ...state,
+    tries: state.tries,
+    failed: src !== null && state.failedSrc === src,
     fail: (): void => {
-      setState((now) => ({ ...now, failed: true }));
+      setState((now) => ({ ...now, failedSrc: src }));
     },
     again: (): void => {
-      setState((now) => ({ tries: now.tries + 1, failed: false }));
-      if (src === null) router.refresh();
+      setState((now) => ({ tries: now.tries + 1, failedSrc: null }));
+      router.refresh();
     },
   };
 }

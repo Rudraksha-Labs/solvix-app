@@ -4,7 +4,7 @@ import { ArrowRight, Upload } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 
-import { ModuleChip } from "@/components/brand/module-chip";
+import { ModuleMark } from "@/components/brand/module-mark";
 import { Button } from "@/components/form/button";
 import { MODULE_RULES, type FormKind, type FormModule } from "@/lib/test-form";
 
@@ -48,7 +48,7 @@ function ModuleStep({
                 if (item.id !== "speaking") setModule(item.id);
               }}
             />
-            <ModuleChip module={item.id} />
+            <ModuleMark module={item.id} size="large" />
             <span>
               <b>{MODULE_WORDS[item.id]}</b>
               <span className={styles["hint"]}>{item.line}</span>
