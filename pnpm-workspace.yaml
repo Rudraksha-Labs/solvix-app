@@ -7,5 +7,12 @@ onlyBuiltDependencies:
 
 # drizzle-kit's old loader pins esbuild 0.18, which has a known advisory (GHSA-67mh-4wv8-2f99);
 # the current esbuild works for it and keeps `pnpm audit` clean.
+#
+# pg-boss 10 asks for cron-parser 4, which has a known advisory (GHSA-r9w7-75q6-r884) patched only
+# in 5; the patch below makes pg-boss call cron-parser 5. Remove both when pg-boss is 12 or later.
 overrides:
   "@esbuild-kit/core-utils>esbuild": "0.28.2"
+  "pg-boss>cron-parser": "5.10.7"
+
+patchedDependencies:
+  pg-boss@10.4.2: patches/pg-boss@10.4.2.patch
