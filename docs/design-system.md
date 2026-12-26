@@ -679,7 +679,7 @@ The admin side is the same family (tokens, type, the mark, the pressable piece, 
 
 - **One level of box.** Cards have a 1.5 px border and no edge; anything inside a card is a plain row separated by 1.5 px hairlines, never a box in a box.
 - **One status style.** Status is always the small `.ax-st` pill (a word and an icon on its soft ground); Tier badges are the quiet `.ax-tier` (2.6).
-- **Colour is rare.** Neutral grounds; the primary action is `.btn.ink`; violet only for links and the focus ring; Module colours only in the small Module mark (`.ax-mod`, 24 px, or 44 px large).
+- **Colour is rare.** Neutral grounds; the primary action is `.btn.ink`; violet only for links and the focus ring; Module colours only in the small Module mark (`.ax-mod`, 24 px beside a fact, or 44 px large beside a page's title or a two-line choice). The Student side's Module chip is never used here.
 - **The page head**: the title, one line of explanation (`--fs-md`, at most 70 characters wide), and the main action at the top right.
 - **Filters and search in one bar** above a list (10.20); a count line under it ("12 Students, 3 waiting").
 - **Secondary actions in a "More" menu** (`.ax-moremenu`): a pop-over list of 44 px rows (`--shadow-pop`, radius 12 px), dangerous ones in `--bad`; on a phone a short sheet just above the bottom bar.

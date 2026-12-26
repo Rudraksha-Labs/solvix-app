@@ -11,6 +11,13 @@ describe("the small Module mark of the admin area (design system 13, .ax-mod)", 
     expect(mark?.querySelector("svg")).not.toBeNull();
   });
 
+  it("is 24 px by default and has a large size of 44 px", () => {
+    const small = render(<ModuleMark module="reading" />).container.firstElementChild;
+    const large = render(<ModuleMark module="reading" size="large" />).container.firstElementChild;
+    expect(small).not.toHaveAttribute("data-size");
+    expect(large).toHaveAttribute("data-size", "large");
+  });
+
   it("is not the sign-up board's chip", () => {
     const { container } = render(<ModuleMark module="reading" />);
     expect(container.firstElementChild).not.toHaveAttribute("data-module");

@@ -764,7 +764,8 @@
   cursor: default;
 }
 
-.pick label > span {
+/* The words only: the Module mark before them keeps its own size. */
+.pick label > span:last-child {
   display: grid;
   flex: 1;
   gap: var(--sp-half);

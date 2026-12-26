@@ -40,7 +40,7 @@ export async function attachFile(db: Executor, fileId: string, at: Date): Promis
  * A short-lived address on the store to read a kept file, given only when the calling module's
  * check (`mayRead`) allows this reader; null for a file unknown, unchecked or not allowed alike.
  * It lasts five minutes, an hour for a recording, or `seconds` (at most an hour) when the caller
- * shows the file longer (a payment picture in a pop-up left open).
+ * shows the file longer (a payment picture in a pop-up left open, a picture in a running test).
  */
 export async function readAddress(
   db: Executor,

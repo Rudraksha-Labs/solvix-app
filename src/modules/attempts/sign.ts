@@ -9,6 +9,12 @@ import { versionFile } from "@/modules/question-bank";
 
 export type Signing = { readonly storage: FileStorage; readonly at: Date };
 
+/**
+ * An hour, the longest an address may last: a Listening part's map is first asked for when its
+ * part starts, long after the page was opened (decision 249).
+ */
+const TEST_FILE_SECONDS = 60 * 60;
+
 /** Each named file's short-lived address, in order (null where none is named or kept). */
 export async function addresses(
   db: Executor,
@@ -21,7 +27,12 @@ export async function addresses(
     names.map(async (name) => {
       const fileId = name === undefined ? null : await versionFile(db, versionId, name);
       if (fileId === null) return null;
-      const address = await readAddress(db, storage, { fileId, at, mayRead: () => true });
+      const address = await readAddress(db, storage, {
+        fileId,
+        at,
+        mayRead: () => true,
+        seconds: TEST_FILE_SECONDS,
+      });
       return address?.url ?? null;
     }),
   );
